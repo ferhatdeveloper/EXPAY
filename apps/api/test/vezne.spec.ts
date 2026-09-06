@@ -56,6 +56,11 @@ const mockPrisma: any = {
     findFirst: vi.fn(),
     findUnique: vi.fn(),
   },
+  cashAccount: {
+    findFirst: vi.fn(async () => null),
+    count: vi.fn(async () => 0),
+    create: vi.fn(async ({ data }: any) => ({ id: 'cash-acc-' + Date.now(), ...data })),
+  },
   branch: {
     findUnique: vi.fn(async () => ({
       id: 'b1',
@@ -78,10 +83,14 @@ const mockPrisma: any = {
   },
   cashTransaction: {
     create: vi.fn(async ({ data }: any) => ({ id: 'ctx', ...data })),
+    createMany: vi.fn(async ({ data }: any) => data),
     aggregate: vi.fn(async () => ({ _sum: { debit: 100, credit: 0 } })),
   },
   vezneBanknoteCount: {
     create: vi.fn(async ({ data }: any) => ({ id: 'bc', ...data })),
+  },
+  customer: {
+    findUnique: vi.fn(async () => null),
   },
   customerMovement: {
     create: vi.fn(async ({ data }: any) => ({ id: 'cm-' + Date.now(), ...data })),
@@ -128,12 +137,14 @@ mockPrisma.$transaction = vi.fn(async (arg: any) => {
 vi.mock('../src/prisma/prisma.service', () => ({
   PrismaService: class {
     cashDrawer = mockPrisma.cashDrawer;
+    cashAccount = mockPrisma.cashAccount;
     vezneReceipt = mockPrisma.vezneReceipt;
     vezneReceiptSequence = mockPrisma.vezneReceiptSequence;
     branch = mockPrisma.branch;
     vezneTransfer = mockPrisma.vezneTransfer;
     cashTransaction = mockPrisma.cashTransaction;
     vezneBanknoteCount = mockPrisma.vezneBanknoteCount;
+    customer = mockPrisma.customer;
     customerMovement = mockPrisma.customerMovement;
     accountingAccount = mockPrisma.accountingAccount;
     accountingVoucher = mockPrisma.accountingVoucher;
@@ -370,6 +381,13 @@ describe('VezneService', () => {
   // ===============================================================
 
   it('R-02: bulkTransferToMain runs in a single transaction', async () => {
+    // R-21: cashAccount.findFirst artık true dönüyor (yeni davranış: her döviz
+    // için ayrı cashTransaction yazılır).
+    mockPrisma.cashAccount.findFirst.mockResolvedValueOnce({
+      id: 'acc-1',
+      code: 'K-USD-01',
+      currencyCode: 'USD',
+    });
     await service.bulkTransferToMain(
       {
         branchId: 'b1',
@@ -459,7 +477,7 @@ describe('VezneService', () => {
           {
             id: 'vl1',
             accountId: 'acc-120',
-            currencyCode: 'TRY',
+            currencyCode: 'IQD',
             debit: 100,
             credit: 0,
             description: 'Kur farkı',
@@ -467,7 +485,7 @@ describe('VezneService', () => {
           {
             id: 'vl2',
             accountId: 'acc-646',
-            currencyCode: 'TRY',
+            currencyCode: 'IQD',
             debit: 0,
             credit: 100,
             description: 'Kur farkı',

@@ -55,6 +55,7 @@ export const UpsertExchangeRateSchema = z.object({
 
 export const CreateVezneReceiptSchema = z.object({
   branchId: z.string().uuid(),
+  cashDrawerId: z.string().uuid().optional(),
   currencyCode: z.nativeEnum(CurrencyCode),
   receiptType: z.nativeEnum(ReceiptType),
   foreignAmount: z.number().positive(),
@@ -62,6 +63,9 @@ export const CreateVezneReceiptSchema = z.object({
   tryAmount: z.number().positive(),
   customerId: z.string().uuid().optional(),
   customerName: z.string().max(150).optional(),
+  customerPhone: z.string().max(30).optional(),
+  idType: z.enum(['ID_CARD', 'PASSPORT', 'DRIVER_LICENSE', 'OTHER']).optional(),
+  idNumber: z.string().max(40).optional(),
   description: z.string().max(255).optional(),
   taxCountry: z.enum(['TR', 'IQ']).optional(),
   taxExempted: z.boolean().optional(),
@@ -69,6 +73,7 @@ export const CreateVezneReceiptSchema = z.object({
 
 export const DraftVezneReceiptSchema = z.object({
   branchId: z.string().uuid(),
+  cashDrawerId: z.string().uuid().optional(),
   currencyCode: z.nativeEnum(CurrencyCode),
   receiptType: z.nativeEnum(ReceiptType),
   foreignAmount: z.number().positive(),
@@ -76,6 +81,9 @@ export const DraftVezneReceiptSchema = z.object({
   tryAmount: z.number().positive(),
   customerId: z.string().uuid().optional(),
   customerName: z.string().max(150).optional(),
+  customerPhone: z.string().max(30).optional(),
+  idType: z.enum(['ID_CARD', 'PASSPORT', 'DRIVER_LICENSE', 'OTHER']).optional(),
+  idNumber: z.string().max(40).optional(),
   description: z.string().max(255).optional(),
   taxCountry: z.enum(['TR', 'IQ']).optional(),
   taxExempted: z.boolean().optional(),
@@ -138,7 +146,7 @@ export const CreateCashAccountSchema = z.object({
   branchId: z.string().uuid(),
   code: z.string().min(2).max(20),
   name: z.string().min(2).max(150),
-  currencyCode: z.nativeEnum(CurrencyCode).default(CurrencyCode.TRY),
+  currencyCode: z.nativeEnum(CurrencyCode).default(CurrencyCode.IQD),
   active: z.boolean().default(true),
 });
 
@@ -159,6 +167,8 @@ export const CreateCustomerSchema = z.object({
   email: z.string().email().optional(),
   taxNumber: z.string().max(30).optional(),
   address: z.string().max(255).optional(),
+  idType: z.enum(['ID_CARD', 'PASSPORT', 'DRIVER_LICENSE', 'OTHER']).optional(),
+  idNumber: z.string().max(40).optional(),
   active: z.boolean().default(true),
 });
 
@@ -176,7 +186,7 @@ export const CreateAccountingAccountSchema = z.object({
   name: z.string().min(2).max(150),
   parentCode: z.string().max(20).optional(),
   type: z.enum(['ASSET', 'LIABILITY', 'EQUITY', 'INCOME', 'EXPENSE']),
-  currencyCode: z.nativeEnum(CurrencyCode).default(CurrencyCode.TRY),
+  currencyCode: z.nativeEnum(CurrencyCode).default(CurrencyCode.IQD),
   active: z.boolean().default(true),
 });
 
@@ -189,7 +199,7 @@ export const CreateAccountingVoucherSchema = z.object({
     .array(
       z.object({
         accountCode: z.string().min(2).max(20),
-        currencyCode: z.nativeEnum(CurrencyCode).default(CurrencyCode.TRY),
+        currencyCode: z.nativeEnum(CurrencyCode).default(CurrencyCode.IQD),
         debit: z.number().nonnegative().default(0),
         credit: z.number().nonnegative().default(0),
         description: z.string().max(255).optional(),

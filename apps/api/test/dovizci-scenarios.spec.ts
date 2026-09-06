@@ -107,6 +107,11 @@ const mockPrisma: any = {
     findFirst: vi.fn(),
     findUnique: vi.fn(),
   },
+  cashAccount: {
+    findFirst: vi.fn(async () => null),
+    count: vi.fn(async () => 0),
+    create: vi.fn(async ({ data }: any) => ({ id: 'cash-acc-' + Date.now(), ...data })),
+  },
   branch: {
     findUnique: vi.fn(async () => ({
       id: 'b1',
@@ -131,10 +136,14 @@ const mockPrisma: any = {
   },
   cashTransaction: {
     create: vi.fn(async ({ data }: any) => ({ id: 'ctx', ...data })),
+    createMany: vi.fn(async ({ data }: any) => data),
     aggregate: vi.fn(async () => ({ _sum: { debit: 0, credit: 0 } })),
   },
   vezneBanknoteCount: {
     create: vi.fn(async ({ data }: any) => ({ id: 'bc', ...data })),
+  },
+  customer: {
+    findUnique: vi.fn(async () => null),
   },
   customerMovement: {
     create: vi.fn(async ({ data }: any) => ({
@@ -200,12 +209,14 @@ mockPrisma.$use = vi.fn();
 vi.mock('../src/prisma/prisma.service', () => ({
   PrismaService: class {
     cashDrawer = mockPrisma.cashDrawer;
+    cashAccount = mockPrisma.cashAccount;
     vezneReceipt = mockPrisma.vezneReceipt;
     vezneReceiptSequence = mockPrisma.vezneReceiptSequence;
     branch = mockPrisma.branch;
     vezneTransfer = mockPrisma.vezneTransfer;
     cashTransaction = mockPrisma.cashTransaction;
     vezneBanknoteCount = mockPrisma.vezneBanknoteCount;
+    customer = mockPrisma.customer;
     customerMovement = mockPrisma.customerMovement;
     accountingAccount = mockPrisma.accountingAccount;
     accountingVoucher = mockPrisma.accountingVoucher;
@@ -332,7 +343,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
   // ===============================================================
   // 3. R-03 — customerId=var → 2 customerTransaction
   // ===============================================================
-  it('R-03: createReceipt customerId=var → TRY CREDIT + foreign DEBIT (BUY)', async () => {
+  it('R-03: createReceipt customerId=var → IQD CREDIT + foreign DEBIT (BUY)', async () => {
     await vezne.createReceipt(
       {
         branchId: 'b1',
@@ -346,11 +357,11 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
       baseUser(),
     );
     const cm = mockPrisma.customerMovement.create.mock.calls;
-    const tryMoves = cm.filter((c) => c[0].data.currencyCode === 'TRY');
+    const tryMoves = cm.filter((c) => c[0].data.currencyCode === 'IQD');
     const fxMoves = cm.filter((c) => c[0].data.currencyCode === 'USD');
     expect(tryMoves.length).toBeGreaterThanOrEqual(1);
     expect(fxMoves.length).toBeGreaterThanOrEqual(1);
-    // BUY: müşteri yabancı sattı → biz TRY borçluyuz → müşteri alacaklandı (CREDIT)
+    // BUY: müşteri yabancı sattı → biz IQD borçluyuz → müşteri alacaklandı (CREDIT)
     expect(tryMoves[0][0].data.direction).toBe('CREDIT');
     expect(fxMoves[0][0].data.foreignCurrency).toBe('USD');
   });
@@ -377,7 +388,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         id: 'cm-1',
         direction: 'CREDIT',
         amount: 3200,
-        currency: 'TRY',
+        currency: 'IQD',
         refType: 'VEZNE_RECEIPT',
         refId: 'orig-1',
         customerId: 'cust-1',
@@ -499,7 +510,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         id: 'cm-x',
         direction: 'CREDIT',
         amount: 3200,
-        currency: 'TRY',
+        currency: 'IQD',
         refType: 'VEZNE_RECEIPT',
         refId: 'orig-v',
         customerId: 'cust-1',

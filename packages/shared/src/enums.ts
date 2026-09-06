@@ -1,5 +1,4 @@
 export enum CurrencyCode {
-  TRY = 'TRY',
   USD = 'USD',
   EUR = 'EUR',
   GBP = 'GBP',
@@ -44,6 +43,8 @@ export enum RateType {
 export enum ReceiptType {
   BUY = 'BUY',
   SELL = 'SELL',
+  /** Sayım farkı (R-08) — banknoteCount sonrası oluşan düzeltme fişleri. */
+  ADJUSTMENT = 'ADJUSTMENT',
 }
 
 export enum TransferStatus {
@@ -78,6 +79,7 @@ export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 export const RTL_LANGUAGES: Language[] = ['ar', 'ku', 'fa'];
 
 export const DEFAULT_CURRENCIES: CurrencyCode[] = [
+  CurrencyCode.IQD,
   CurrencyCode.USD,
   CurrencyCode.EUR,
   CurrencyCode.GBP,
@@ -91,5 +93,4 @@ export const DEFAULT_CURRENCIES: CurrencyCode[] = [
   CurrencyCode.RUB,
   CurrencyCode.CNY,
   CurrencyCode.IRR,
-  CurrencyCode.IQD,
 ];

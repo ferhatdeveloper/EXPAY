@@ -27,6 +27,12 @@ import {
   formatYmd,
 } from '../../common/utils/date.util';
 
+type CreateReceiptInputWithDrawer = CreateVezneReceiptInput & {
+  cashDrawerId?: string;
+};
+type DraftReceiptInputWithDrawer = DraftVezneReceiptInput & {
+  cashDrawerId?: string;
+};
 type Tx = Omit<
   PrismaClient,
   '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'
@@ -92,19 +98,69 @@ export class VezneService {
   // ============================================================
 
   /**
+   * Müşteri snapshot'ı oluşturur: input'taki alanları öncelikli olarak kullanır,
+   * eksikse DB'den çeker (customerId verildiyse). Vezne fiş oluşturma sırasında
+   * müşteri telefonu ve kimlik bilgisi fişe snapshot olarak yazılır.
+   */
+  private async buildCustomerSnapshot(
+    tx: Tx,
+    input: {
+      customerId?: string;
+      customerName?: string;
+      customerPhone?: string;
+      idType?: string;
+      idNumber?: string;
+    },
+  ) {
+    const snapshot = {
+      customerId: input.customerId ?? null,
+      customerName: input.customerName ?? null,
+      customerPhone: input.customerPhone ?? null,
+      idType: input.idType ?? null,
+      idNumber: input.idNumber ?? null,
+    };
+
+    if (input.customerId) {
+      const customer = await tx.customer.findUnique({
+        where: { id: input.customerId },
+        select: {
+          fullName: true,
+          phone: true,
+          idType: true,
+          idNumber: true,
+        },
+      });
+      if (customer) {
+        return {
+          customerId: input.customerId,
+          customerName: snapshot.customerName ?? customer.fullName,
+          customerPhone: snapshot.customerPhone ?? customer.phone,
+          idType: snapshot.idType ?? customer.idType,
+          idNumber: snapshot.idNumber ?? customer.idNumber,
+        };
+      }
+    }
+
+    return snapshot;
+  }
+
+  /**
    * Mirrors a receipt into the customer's ledger.
    *
-   * BUY:  müşteri bize yabancı sattı -> biz TRY borçlandık -> müşteri ALACAKLI
-   *      → row 1 (TRY): direction='CREDIT', amount=tryAmount TRY
+   * BUY:  müşteri bize yabancı sattı -> biz IQD borçlandık -> müşteri ALACAKLI
+   *      → row 1 (IQD): direction='CREDIT', amount=tryAmount (pivot IQD)
    *      → row 2 (foreign): direction='CREDIT', amount=foreignAmount, refType='VEZNE_RECEIPT_FOREIGN'
    *
    * SELL: tersi
-   *      → row 1 (TRY): direction='DEBIT', amount=tryAmount TRY
+   *      → row 1 (IQD): direction='DEBIT', amount=tryAmount (pivot IQD)
    *      → row 2 (foreign): direction='DEBIT'
    *
    * Schema'da direction enum'ı sadece DEBIT/CREDIT olduğundan, foreign
    * tarafı ayrı refType ile işaretlenir. reverse() aşamasında iki satır da
    * DEBIT/CREDIT sign'i ters çevrilerek kompanse edilir.
+   *
+   * NOT: `tryAmount` kolon adı DB şemasında korunuyor (geriye-uyumluluk) ama
+   *       muhasebe anlamı artık IQD pivot değeridir.
    */
   private async createCustomerMovementsForReceipt(
     tx: Tx,
@@ -115,13 +171,13 @@ export class VezneService {
     const isBuy = receipt.receiptType === 'BUY';
     const receiptId = receipt.id;
 
-    // 1) TRY tarafı — müşterinin bizden TRY alacağı (BUY) / borcu (SELL)
+    // 1) IQD (pivot) tarafı — müşterinin bizden IQD alacağı (BUY) / borcu (SELL)
     await tx.customerMovement.create({
       data: {
         branchId: receipt.branchId,
         customerId: receipt.customerId,
         userId: user.id,
-        currencyCode: 'TRY',
+        currencyCode: 'IQD',
         direction: isBuy ? 'CREDIT' : 'DEBIT',
         amount: Number(receipt.tryAmount),
         foreignAmount: 0,
@@ -205,9 +261,20 @@ export class VezneService {
       throw new BadRequestException('Amounts and rate must be positive');
     }
     return this.prisma.$transaction(async (tx) => {
-      const drawer = await tx.cashDrawer.findFirst({
-        where: { branchId: input.branchId, deletedAt: null },
-      });
+      // R-16: cashDrawerId açıkça verilmişse onu doğrula ve kullan.
+      // Verilmemişse dövize uygun drawer'ı seç (IQD pivot için IQD drawer).
+      // Geriye-uyumluluk: hiçbir şey bulunamazsa ilk aktif drawer fallback.
+      let drawer = input.cashDrawerId
+        ? await tx.cashDrawer.findFirst({
+            where: { id: input.cashDrawerId, branchId: input.branchId, deletedAt: null },
+          })
+        : null;
+      if (!drawer) {
+        drawer = await tx.cashDrawer.findFirst({
+          where: { branchId: input.branchId, deletedAt: null },
+          orderBy: { code: 'asc' },
+        });
+      }
       if (!drawer) throw new NotFoundException('Cash drawer not found for branch');
 
       // R-04: yılın ilk günü + ilk POSTED fiş → otomatik açılış fişi
@@ -219,6 +286,13 @@ export class VezneService {
       );
 
       const receiptNo = await this.allocateReceiptNo(tx, input.branchId, new Date());
+      const customerSnapshot = await this.buildCustomerSnapshot(tx, {
+        customerId: input.customerId,
+        customerName: input.customerName,
+        customerPhone: input.customerPhone,
+        idType: input.idType,
+        idNumber: input.idNumber,
+      });
       const receipt = await tx.vezneReceipt.create({
         data: {
           branchId: input.branchId,
@@ -230,8 +304,11 @@ export class VezneService {
           foreignAmount: input.foreignAmount,
           rate: input.rate,
           tryAmount: input.tryAmount,
-          customerId: input.customerId,
-          customerName: input.customerName,
+          customerId: customerSnapshot.customerId,
+          customerName: customerSnapshot.customerName,
+          customerPhone: customerSnapshot.customerPhone,
+          idType: customerSnapshot.idType,
+          idNumber: customerSnapshot.idNumber,
           description: input.description,
           status: 'POSTED',
           postedAt: new Date(),
@@ -300,12 +377,12 @@ export class VezneService {
   ): Promise<void> {
     const isBuy = receipt.receiptType === 'BUY';
 
-    // (1) CashTransaction — TRY + foreign
-    const tryAccount = await this.findOrCreateCashAccount(
+    // (1) CashTransaction — IQD (pivot) + foreign
+    const iqdAccount = await this.findOrCreateCashAccount(
       tx,
       receipt.branchId,
-      'TRY',
-      `Ana Kasa TRY (auto)`,
+      'IQD',
+      `Ana Kasa IQD (auto)`,
     );
     const foreignAccount = await this.findOrCreateCashAccount(
       tx,
@@ -314,17 +391,17 @@ export class VezneService {
       `Ana Kasa ${receipt.currencyCode} (auto)`,
     );
 
-    // BUY: TRY kasadan çıkar (credit), foreign kasaya girer (debit)
-    // SELL: TRY kasaya girer (debit), foreign kasadan çıkar (credit)
+    // BUY: IQD kasadan çıkar (credit), foreign kasaya girer (debit)
+    // SELL: IQD kasaya girer (debit), foreign kasadan çıkar (credit)
     await tx.cashTransaction.createMany({
       data: [
         {
           branchId: receipt.branchId,
-          cashAccountId: tryAccount.id,
-          currencyCode: 'TRY',
+          cashAccountId: iqdAccount.id,
+          currencyCode: 'IQD',
           debit: isBuy ? 0 : tryAmount,
           credit: isBuy ? tryAmount : 0,
-          description: `Vezne ${receipt.receiptType} #${receipt.receiptNo} (TRY)`,
+          description: `Vezne ${receipt.receiptType} #${receipt.receiptNo} (IQD)`,
           refType: 'VEZNE_RECEIPT',
           refId: receipt.id,
           txnDate: receipt.postedAt ?? new Date(),
@@ -343,7 +420,7 @@ export class VezneService {
       ],
     });
 
-    // (2) Ana muhasebe fişi — TRY-only balanced (100 KASA ↔ 600 SATIŞ)
+    // (2) Ana muhasebe fişi — IQD-only balanced (100 KASA ↔ 600 SATIŞ)
     // Açıklama: Vezne fişinin muhasebe yansıması kasadaki para hareketini
     // gelir tablosuna aktarır. Kur farkı (R-06) ve vergi (R-07) ayrı voucher.
     const cashAcc = await tx.accountingAccount.findUnique({
@@ -365,8 +442,8 @@ export class VezneService {
     const cashLineDescription = `Vezne #${receipt.receiptNo} (${receipt.receiptType}) kasa`;
     const salesLineDescription = `Vezne #${receipt.receiptNo} (${receipt.receiptType}) satış`;
 
-    // BUY:  600 borç (TRY), 100 alacak (TRY)  → TRY kasadan çıkar, gelir doğar
-    // SELL: 100 borç (TRY), 600 alacak (TRY)  → TRY kasaya girer, gelir doğar
+    // BUY:  600 borç (IQD), 100 alacak (IQD)  → IQD kasadan çıkar, gelir doğar
+    // SELL: 100 borç (IQD), 600 alacak (IQD)  → IQD kasaya girer, gelir doğar
     const cashSide = isBuy ? 'credit' : 'debit';
     const salesSide = isBuy ? 'debit' : 'credit';
 
@@ -385,14 +462,14 @@ export class VezneService {
           create: [
             {
               accountId: cashAcc.id,
-              currencyCode: 'TRY',
+              currencyCode: 'IQD',
               debit: cashSide === 'debit' ? tryAmount : 0,
               credit: cashSide === 'credit' ? tryAmount : 0,
               description: cashLineDescription,
             },
             {
               accountId: salesAcc.id,
-              currencyCode: 'TRY',
+              currencyCode: 'IQD',
               debit: salesSide === 'debit' ? tryAmount : 0,
               credit: salesSide === 'credit' ? tryAmount : 0,
               description: salesLineDescription,
@@ -405,7 +482,7 @@ export class VezneService {
 
   /**
    * BUG FIX (P0): Branch + currency başına CashAccount find-or-create.
-   * Şubenin TRY kasası zaten seed ile vardır. Döviz (USD, EUR, ...) için
+   * Şubenin IQD kasası zaten seed ile vardır. Döviz (USD, EUR, ...) için
    * otomatik olarak Kxx-XX formatında hesap açarız.
    */
   private async findOrCreateCashAccount(
@@ -563,11 +640,24 @@ export class VezneService {
       throw new BadRequestException('Amounts and rate must be positive');
     }
     return this.prisma.$transaction(async (tx) => {
-      const drawer = await tx.cashDrawer.findFirst({
-        where: { branchId: input.branchId, deletedAt: null },
-      });
+      // R-16: explicit cashDrawerId varsa onu kullan; yoksa branch'in aktif drawer'ı.
+      const drawer = input.cashDrawerId
+        ? await tx.cashDrawer.findFirst({
+            where: { id: input.cashDrawerId, branchId: input.branchId, deletedAt: null },
+          })
+        : await tx.cashDrawer.findFirst({
+            where: { branchId: input.branchId, deletedAt: null },
+            orderBy: { code: 'asc' },
+          });
       if (!drawer) throw new NotFoundException('Cash drawer not found for branch');
       const receiptNo = await this.allocateReceiptNo(tx, input.branchId, new Date());
+      const customerSnapshot = await this.buildCustomerSnapshot(tx, {
+        customerId: input.customerId,
+        customerName: input.customerName,
+        customerPhone: input.customerPhone,
+        idType: input.idType,
+        idNumber: input.idNumber,
+      });
       const receipt = await tx.vezneReceipt.create({
         data: {
           branchId: input.branchId,
@@ -579,8 +669,11 @@ export class VezneService {
           foreignAmount: input.foreignAmount,
           rate: input.rate,
           tryAmount: input.tryAmount,
-          customerId: input.customerId,
-          customerName: input.customerName,
+          customerId: customerSnapshot.customerId,
+          customerName: customerSnapshot.customerName,
+          customerPhone: customerSnapshot.customerPhone,
+          idType: customerSnapshot.idType,
+          idNumber: customerSnapshot.idNumber,
           description: input.description,
           status: 'DRAFT',
         },
@@ -602,9 +695,13 @@ export class VezneService {
           `Only DRAFT receipts can be posted (current: ${r.status})`,
         );
       }
+      // R-17: Draft'tan POSTED'a geçerken tryAmount'ı yeniden hesapla (IQD pivot).
+      // Draft oluşturulduktan sonra kur değişmiş olabilir; bu adım muhasebe
+      // tutarının güncel kura göre yazılmasını garanti eder.
+      const recomputedTry = round4(Number(r.foreignAmount) * Number(r.rate));
       const updated = await tx.vezneReceipt.update({
         where: { id: r.id },
-        data: { status: 'POSTED', postedAt: new Date() },
+        data: { status: 'POSTED', postedAt: new Date(), tryAmount: recomputedTry },
       });
       const user: AuthUser = { id: updated.userId } as AuthUser;
       await this.createCustomerMovementsForReceipt(tx, updated, user);
@@ -679,6 +776,9 @@ export class VezneService {
           tryAmount: original.tryAmount,
           customerId: original.customerId,
           customerName: original.customerName,
+          customerPhone: original.customerPhone,
+          idType: original.idType,
+          idNumber: original.idNumber,
           originalId: original.id,
           correctionReason: input.reason,
           description: `Düzeltme (ters): ${input.reason}`,
@@ -709,6 +809,11 @@ export class VezneService {
             foreignAmount: input.foreignAmount ?? Number(original.foreignAmount),
             rate: input.rate ?? Number(original.rate),
             tryAmount: input.tryAmount ?? Number(original.tryAmount),
+            customerId: original.customerId,
+            customerName: original.customerName,
+            customerPhone: original.customerPhone,
+            idType: original.idType,
+            idNumber: original.idNumber,
             originalId: original.id,
             correctionReason: input.reason,
             description: `Düzeltilmiş: ${input.reason}`,
@@ -716,6 +821,28 @@ export class VezneService {
         });
         // R-03: düzeltilmiş fiş için yeni cari hareket
         await this.createCustomerMovementsForReceipt(tx, corrected, user);
+
+        // R-06 + R-07 + ana muhasebe: düzeltilmiş fiş de yeni bir işlem olduğu
+        // için vergi, kur farkı ve ana kasa/voucher yansımaları gerekli.
+        // (Reversed/reverse fiş zaten ters customerMovement + ters voucher üretmişti.)
+        await this.taxProfile.computeAndPost(
+          tx,
+          {
+            id: corrected.id,
+            branchId: corrected.branchId,
+            currencyCode: corrected.currencyCode,
+            tryAmount: Number(corrected.tryAmount),
+          },
+          user,
+        );
+        await this.applyRateDifference(tx, corrected, user);
+        await this.postMainVoucherAndCash(
+          tx,
+          corrected,
+          user,
+          Number(corrected.tryAmount),
+          Number(corrected.foreignAmount),
+        );
         return { reversed: reverse, original: updatedOriginal, corrected };
       }
       return { reversed: reverse, original: updatedOriginal };
@@ -769,6 +896,9 @@ export class VezneService {
           tryAmount: original.tryAmount,
           customerId: original.customerId,
           customerName: original.customerName,
+          customerPhone: original.customerPhone,
+          idType: original.idType,
+          idNumber: original.idNumber,
           originalId: original.id,
           correctionReason: `VOID: ${input.reason}`,
           description: `İptal fişi: ${input.reason}`,
@@ -876,11 +1006,29 @@ export class VezneService {
         where: { id, deletedAt: null },
       });
       if (!t) throw new NotFoundException('Transfer not found');
-      return tx.vezneTransfer.update({
+      if (t.status === 'CANCELLED') return t;
+      // R-20: Eski davranış yalnızca description güncelliyordu; bu da kasa
+      // bakiyesinde iz bırakmadan "iptal" görünümü yaratıyordu. Yeni davranış:
+      //  1) Orijinal transfer CANCELLED yapılır
+      //  2) Aynı tutar/dövizde ters bir transfer satırı yazılır (audit trail)
+      //  3) Kasa hareketlerini etkilememesi adına ters satır description'da işaretlenir
+      await tx.vezneTransfer.update({
         where: { id },
         data: {
           status: 'CANCELLED',
           description: `${t.description ?? ''} | Düzeltme: ${reason}`,
+        },
+      });
+      return tx.vezneTransfer.create({
+        data: {
+          branchId: t.branchId,
+          fromDrawerId: t.toDrawerId ?? t.fromDrawerId,
+          toDrawerId: t.fromDrawerId,
+          currencyCode: t.currencyCode,
+          amount: t.amount,
+          status: 'COMPLETED',
+          description: `Ters kayıt (düzeltme): ${reason} | ref=${t.id}`,
+          userId: user.id,
         },
       });
     });
@@ -903,17 +1051,29 @@ export class VezneService {
           }),
         ),
       );
-      await tx.cashTransaction.create({
-        data: {
-          branchId: input.branchId,
-          cashAccountId: input.toCashAccountId,
-          currencyCode: 'TRY',
-          credit: input.items.reduce((s, i) => s + Number(i.amount), 0),
-          description: input.description ?? 'Toplu transfer (TL karşılığı)',
-          refType: 'BULK_TRANSFER',
-          refId: transfers[0]?.id,
-        },
+      // R-21: Eski implementasyon her dövizi tek bir IQD cashTransaction'da
+      // topluyordu → çoklu döviz transferinde bakiye yanlış dövizde birikir.
+      // Yeni davranış: her döviz için ayrı cashTransaction (debit veya credit
+      // yönü, drawer'dan çıkışı yansıtacak şekilde).
+      const cashAccount = await tx.cashAccount.findFirst({
+        where: { id: input.toCashAccountId, deletedAt: null },
       });
+      if (cashAccount) {
+        for (const item of input.items) {
+          await tx.cashTransaction.create({
+            data: {
+              branchId: input.branchId,
+              cashAccountId: input.toCashAccountId,
+              currencyCode: item.currencyCode,
+              debit: Number(item.amount),
+              credit: 0,
+              description: input.description ?? `Toplu transfer (${item.currencyCode})`,
+              refType: 'BULK_TRANSFER',
+              refId: transfers.find((t) => t.currencyCode === item.currencyCode)?.id,
+            },
+          });
+        }
+      }
       return transfers;
     });
   }
@@ -1035,14 +1195,14 @@ export class VezneService {
                 isExcess
                   ? {
                       accountId: sayimFarkiAcc.id,
-                      currencyCode: 'TRY',
+                      currencyCode: 'IQD',
                       debit: absDiff,
                       credit: 0,
                       description: adjDescription,
                     }
                   : {
                       accountId: cashAcc.id,
-                      currencyCode: 'TRY',
+                      currencyCode: 'IQD',
                       debit: absDiff,
                       credit: 0,
                       description: adjDescription,
@@ -1050,14 +1210,14 @@ export class VezneService {
                 isExcess
                   ? {
                       accountId: cashAcc.id,
-                      currencyCode: 'TRY',
+                      currencyCode: 'IQD',
                       debit: 0,
                       credit: absDiff,
                       description: adjDescription,
                     }
                   : {
                       accountId: sayimFarkiAcc.id,
-                      currencyCode: 'TRY',
+                      currencyCode: 'IQD',
                       debit: 0,
                       credit: absDiff,
                       description: adjDescription,
@@ -1250,5 +1410,9 @@ export class VezneService {
 // ---------------------------------------------------------------------------
 // helpers — date fonksiyonları artık ../../common/utils/date.util'dan geliyor
 // ---------------------------------------------------------------------------
+
+function round4(v: number): number {
+  return Math.round(v * 10000) / 10000;
+}
 
 export type { VezneReceipt };

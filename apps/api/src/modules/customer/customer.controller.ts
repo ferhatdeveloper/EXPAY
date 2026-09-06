@@ -30,8 +30,8 @@ export class CustomerController {
 
   @Get(':id/detail')
   @RequirePermission('customer.detail')
-  detail(@Param('id') id: string) {
-    return this.service.detail(id);
+  detail(@Param('id') id: string, @Query('branchId') branchId?: string) {
+    return this.service.detail(id, branchId);
   }
 
   @Post()

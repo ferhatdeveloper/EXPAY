@@ -14,16 +14,16 @@ export class CustomerService {
   /**
    * R-03: helper — per-currency customer bakiyesi.
    *
-   * İmzalı tutar yaklaşımı:
-   *  - TRY satırları: amount (imzalı) ile gruplanır.
-   *      BUY  → TRY bakiyesi + (müşteri döviz sattı, biz TRY ödedik → müşterinin alacağı arttı)
-   *      SELL → TRY bakiyesi - (müşteri döviz aldı, biz TRY aldık → müşterinin borcu arttı)
+   * İmzalı tutar yaklaşımı (Irak pazarı, pivot IQD):
+   *  - Pivot satırlar (currencyCode = IQD): amount (imzalı) ile gruplanır.
+   *      BUY  → IQD bakiyesi + (müşteri döviz sattı, biz IQD ödedik → müşterinin alacağı arttı)
+   *      SELL → IQD bakiyesi - (müşteri döviz aldı, biz IQD aldık → müşterinin borcu arttı)
    *  - Foreign satırlar: foreignAmount (imzalı) ile gruplanır.
    *      BUY  → foreign bakiyesi - (müşteri döviz sattı, döviz bakiyesi azaldı)
    *      SELL → foreign bakiyesi + (müşteri döviz aldı, döviz bakiyesi arttı)
    *
    * `direction` alanına güvenmek yerine `refType/refId` çiftini ya da doğrudan
-   * işaretli tutarı esas alıyoruz — tek satırda hem TRY hem foreign imzalı toplam.
+   * işaretli tutarı esas alıyoruz — tek satırda hem pivot hem foreign imzalı toplam.
    */
   private async computeBalances(customerId: string) {
     const movements = await this.prisma.customerMovement.groupBy({
@@ -43,8 +43,8 @@ export class CustomerService {
           (balancesByCurrency.get(cur) ?? 0) + Number(m._sum.foreignAmount ?? 0),
         );
       } else {
-        // TRY tarafı — amount (imzalı)
-        const cur = m.currencyCode || 'TRY';
+        // Pivot tarafı (IQD) — amount (imzalı)
+        const cur = m.currencyCode || 'IQD';
         balancesByCurrency.set(
           cur,
           (balancesByCurrency.get(cur) ?? 0) + Number(m._sum.amount ?? 0),
@@ -210,10 +210,17 @@ export class CustomerService {
     return out;
   }
 
-  async detail(customerId: string) {
+  async detail(customerId: string, branchId?: string) {
     const customer = await this.get(customerId);
+    // R-18: tenant izolasyonu — branch filtresi verilmişse uygula,
+    // verilmemişse customer.branchId üzerinden implicit filtre koy.
+    const effectiveBranchId = branchId ?? customer.branchId;
     const movements = await this.prisma.customerMovement.findMany({
-      where: { customerId, deletedAt: null },
+      where: {
+        customerId,
+        branchId: effectiveBranchId,
+        deletedAt: null,
+      },
       include: {
         currency: true,
         user: { select: { id: true, username: true, fullName: true } },
