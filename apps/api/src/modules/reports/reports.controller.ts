@@ -79,6 +79,23 @@ export class ReportsController {
     });
   }
 
+  @Get('commission-income')
+  @RequirePermission('report.commission')
+  commissionIncome(
+    @Query('branchId') branchId?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('source') source?: 'ALL' | 'VEZNE' | 'TRANSFER',
+  ) {
+    return this.service.commissionIncome({
+      branchId,
+      source,
+      ...this.parseRange(startDate, endDate, from, to),
+    });
+  }
+
   @Get('personnel')
   @RequirePermission('report.personnel')
   personnel(

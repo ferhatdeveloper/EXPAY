@@ -21,6 +21,7 @@ import { RateDeviationPage } from '@/pages/rate/RateDeviationPage';
 import { ReceiptListReportPage } from '@/pages/reports/ReceiptListReportPage';
 import { DailyDetailReportPage } from '@/pages/reports/DailyDetailReportPage';
 import { ProfitabilityReportPage } from '@/pages/reports/ProfitabilityReportPage';
+import { CommissionIncomeReportPage } from '@/pages/reports/CommissionIncomeReportPage';
 import { PersonnelReportPage } from '@/pages/reports/PersonnelReportPage';
 import { CashLedgerPage } from '@/pages/reports/CashLedgerPage';
 import { ChangeReportPage } from '@/pages/reports/ChangeReportPage';
@@ -42,9 +43,15 @@ import { UsersPage } from '@/pages/admin/UsersPage';
 import { RolesPage } from '@/pages/admin/RolesPage';
 import { BranchesPage } from '@/pages/admin/BranchesPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
+import { DocsPage } from '@/pages/docs/DocsPage';
+import { TransferListPage } from '@/pages/transfer/TransferListPage';
+import { TransferNewPage } from '@/pages/transfer/TransferNewPage';
+import { TransferDetailPage } from '@/pages/transfer/TransferDetailPage';
+import { PwaInstallBanner } from '@/components/shared/PwaInstallBanner';
 
 export default function App() {
   return (
+    <>
     <Routes>
       <Route path="/login" element={<LoginPage />} />
 
@@ -80,6 +87,7 @@ export default function App() {
         <Route path="/reports/receipt-list" element={<ReceiptListReportPage />} />
         <Route path="/reports/daily-detail" element={<DailyDetailReportPage />} />
         <Route path="/reports/profitability" element={<ProfitabilityReportPage />} />
+        <Route path="/reports/commission-income" element={<CommissionIncomeReportPage />} />
         <Route path="/reports/personnel" element={<PersonnelReportPage />} />
         <Route path="/reports/cash-ledger" element={<CashLedgerPage />} />
         <Route path="/reports/changes" element={<ChangeReportPage />} />
@@ -95,6 +103,10 @@ export default function App() {
         <Route path="/cari/emanet/new" element={<EmanetNewPage />} />
         <Route path="/cari/emanet/:id" element={<EmanetDetailPage />} />
 
+        <Route path="/transfer" element={<TransferListPage />} />
+        <Route path="/transfer/new" element={<TransferNewPage />} />
+        <Route path="/transfer/:id" element={<TransferDetailPage />} />
+
         <Route path="/accounting/accounts" element={<AccountingAccountsPage />} />
         <Route path="/accounting/vouchers" element={<VouchersPage />} />
         <Route path="/accounting/fiscal-years" element={<FiscalYearsPage />} />
@@ -102,9 +114,13 @@ export default function App() {
 
         <Route path="/settings" element={<SettingsPage />} />
 
+        <Route path="/docs" element={<DocsPage />} />
+
         <Route path="/teknik" element={<TechnicalPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    <PwaInstallBanner />
+    </>
   );
 }

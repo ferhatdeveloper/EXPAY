@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
   CalendarDays,
@@ -17,7 +18,7 @@ import {
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
 import { exportToCSV, exportToExcel, printHtml } from '@/components/shared/exporters';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, currentNumberLocale, formatTime } from '@/lib/format';
 import { CurrencyCode } from '@doviz/shared';
 import {
   Card,
@@ -29,6 +30,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useBranchId } from '@/hooks/use-branch-id';
 
 interface DayDetailItem {
   id: string;
@@ -51,7 +53,8 @@ interface DayGroup {
 }
 
 export function DailyDetailReportPage() {
-  const branchId = useAuthStore((s) => s.user?.defaultBranchId) ?? '';
+  const { t } = useTranslation();
+  const branchId = useBranchId() ?? '';
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [userId, setUserId] = useState('');
@@ -116,14 +119,14 @@ export function DailyDetailReportPage() {
   }, [arr]);
 
   const exportColumns = [
-    { key: 'date' as const, header: 'Tarih' },
-    { key: 'receiptNo' as const, header: 'Fiş No' },
-    { key: 'type' as const, header: 'Tip' },
-    { key: 'currency' as const, header: 'Döviz' },
-    { key: 'foreignAmount' as const, header: 'Miktar' },
-    { key: 'rate' as const, header: 'Kur' },
-    { key: 'tryAmount' as const, header: 'TRY' },
-    { key: 'time' as const, header: 'Zaman' },
+    { key: 'date' as const, header: t('common.date') },
+    { key: 'receiptNo' as const, header: t('vezne.receiptNo') },
+    { key: 'type' as const, header: t('reports.tip') },
+    { key: 'currency' as const, header: t('reports.fx') },
+    { key: 'foreignAmount' as const, header: t('reports.quantity') },
+    { key: 'rate' as const, header: t('common.rate') },
+    { key: 'tryAmount' as const, header: 'IQD' },
+    { key: 'time' as const, header: t('reports.time') },
   ];
 
   const handlePrint = () => {
@@ -133,22 +136,22 @@ export function DailyDetailReportPage() {
           `<tr><td>${String(r.date)}</td><td>${String(r.receiptNo)}</td><td>${String(r.type)}</td><td>${String(r.currency)}</td><td>${String(r.foreignAmount)}</td><td>${String(r.rate)}</td><td>${String(r.tryAmount)}</td></tr>`,
       )
       .join('');
-    const html = `<h2>Günlük Detay Raporu</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>Tarih</th><th>Fiş No</th><th>Tip</th><th>Döviz</th><th>Miktar</th><th>Kur</th><th>TRY</th></tr></thead><tbody>${rows}</tbody></table>`;
-    printHtml('Günlük Detay', html);
+    const html = `<h2>${t('reports.dailyDetailReport')}</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>${t('common.date')}</th><th>${t('vezne.receiptNo')}</th><th>${t('reports.tip')}</th><th>${t('reports.fx')}</th><th>${t('reports.quantity')}</th><th>${t('common.rate')}</th><th>IQD</th></tr></thead><tbody>${rows}</tbody></table>`;
+    printHtml(t('reports.dailyDetail'), html);
   };
 
   return (
-    <div className="-mx-6 -my-6 min-h-[calc(100vh-3.5rem)] bg-gray-50 p-6 dark:bg-slate-950">
+    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-slate-50">
               <CalendarDays className="h-6 w-6 text-blue-600" />
-              Günlük Detay Raporu
+              {t('reports.dailyDetailReport')}
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-              Tarihe göre gruplanmış işlem detayları — günü tıklayarak detayları açın
+              {t('reports.dailyDetailDesc')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -169,7 +172,7 @@ export function DailyDetailReportPage() {
               <FileDown className="mr-2 h-4 w-4" /> CSV
             </Button>
             <Button variant="outline" size="sm" onClick={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" /> Yazdır
+              <Printer className="mr-2 h-4 w-4" /> {t('common.print')}
             </Button>
             <Button
               size="sm"
@@ -191,10 +194,10 @@ export function DailyDetailReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.totalCount.toLocaleString('tr-TR')}
+                {stats.totalCount.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Toplam İşlem</div>
-              <div className="mt-2 text-xs text-blue-600 font-medium">{arr.length} gün</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.totalTransactions')}</div>
+              <div className="mt-2 text-xs text-blue-600 font-medium">{t('reports.dayCount', { count: arr.length })}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -205,10 +208,10 @@ export function DailyDetailReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {formatCurrency(stats.grossProfit, CurrencyCode.TRY, 'tr')}
+                {formatCurrency(stats.grossProfit, CurrencyCode.IQD)}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Brüt Kâr</div>
-              <div className="mt-2 text-xs text-emerald-600">Spread geliri</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.grossProfit')}</div>
+              <div className="mt-2 text-xs text-emerald-600">{t('reports.spreadIncome')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -219,10 +222,10 @@ export function DailyDetailReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {formatCurrency(stats.commission, CurrencyCode.TRY, 'tr')}
+                {formatCurrency(stats.commission, CurrencyCode.IQD)}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Komisyon</div>
-              <div className="mt-2 text-xs text-violet-600">Hesaplanan</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('transfer.fee')}</div>
+              <div className="mt-2 text-xs text-violet-600">{t('reports.calculated')}</div>
             </CardContent>
           </Card>
         </div>
@@ -232,14 +235,14 @@ export function DailyDetailReportPage() {
           <CardHeader className="border-b border-gray-200 dark:border-slate-800">
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <Filter className="h-4 w-4 text-blue-600" />
-              Filtreler
+              {t('common.filters')}
             </CardTitle>
-            <CardDescription>Tarih aralığı ve kullanıcı filtresi</CardDescription>
+            <CardDescription>{t('reports.dailyFilterHint')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div className="space-y-2">
-                <Label>Başlangıç</Label>
+                <Label>{t('common.from')}</Label>
                 <Input
                   type="date"
                   value={startDate}
@@ -248,7 +251,7 @@ export function DailyDetailReportPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Bitiş</Label>
+                <Label>{t('common.to')}</Label>
                 <Input
                   type="date"
                   value={endDate}
@@ -257,7 +260,7 @@ export function DailyDetailReportPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Kullanıcı ID</Label>
+                <Label>{t('reports.userId')}</Label>
                 <Input
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
@@ -274,10 +277,10 @@ export function DailyDetailReportPage() {
           <CardHeader className="border-b border-gray-200 dark:border-slate-800">
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <CalendarDays className="h-4 w-4 text-blue-600" />
-              Günlük Özet
+              {t('reports.dailySummary')}
             </CardTitle>
             <CardDescription>
-              {arr.length} gün, {stats.totalCount} işlem — detay için tıklayın
+              {t('reports.dailySummaryHint', { days: arr.length, count: stats.totalCount })}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 p-4">
@@ -292,7 +295,7 @@ export function DailyDetailReportPage() {
               </div>
             ) : arr.length === 0 ? (
               <div className="px-4 py-12 text-center text-sm text-gray-400">
-                Filtreye uyan gün yok
+                {t('reports.noMatchingDays')}
               </div>
             ) : (
               arr.map((g) => {
@@ -317,20 +320,20 @@ export function DailyDetailReportPage() {
                           {g.date}
                         </span>
                         <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                          {g.count} fiş
+                          {t('reports.receiptCount', { count: g.count })}
                         </span>
                       </div>
                       <div className="flex items-center gap-6 text-sm">
                         <div>
-                          <span className="text-xs text-gray-500">Yabancı: </span>
+                          <span className="text-xs text-gray-500">{t('reports.foreignLabel')} </span>
                           <span className="font-mono font-medium">
                             {g.totalForeign.toFixed(2)}
                           </span>
                         </div>
                         <div>
-                          <span className="text-xs text-gray-500">TRY: </span>
+                          <span className="text-xs text-gray-500">IQD: </span>
                           <span className="font-mono font-semibold text-gray-900 dark:text-slate-100">
-                            {formatCurrency(g.totalTry, CurrencyCode.TRY, 'tr')}
+                            {formatCurrency(g.totalTry, CurrencyCode.IQD)}
                           </span>
                         </div>
                       </div>
@@ -341,28 +344,28 @@ export function DailyDetailReportPage() {
                           <thead>
                             <tr className="border-b border-gray-100 bg-gray-50 dark:border-slate-800">
                               <th className="px-4 py-2 text-left text-xs font-semibold text-gray-600">
-                                Zaman
+                                {t('reports.time')}
                               </th>
                               <th className="px-4 py-2 text-left text-xs font-semibold text-gray-600">
-                                Fiş No
+                                {t('vezne.receiptNo')}
                               </th>
                               <th className="px-4 py-2 text-left text-xs font-semibold text-gray-600">
-                                Tip
+                                {t('reports.tip')}
                               </th>
                               <th className="px-4 py-2 text-left text-xs font-semibold text-gray-600">
-                                Döviz
+                                {t('reports.fx')}
                               </th>
                               <th className="px-4 py-2 text-right text-xs font-semibold text-gray-600">
-                                Miktar
+                                {t('reports.quantity')}
                               </th>
                               <th className="px-4 py-2 text-right text-xs font-semibold text-gray-600">
-                                Kur
+                                {t('common.rate')}
                               </th>
                               <th className="px-4 py-2 text-right text-xs font-semibold text-gray-600">
-                                TRY
+                                IQD
                               </th>
                               <th className="px-4 py-2 text-left text-xs font-semibold text-gray-600">
-                                Kullanıcı
+                                {t('common.user')}
                               </th>
                             </tr>
                           </thead>
@@ -373,7 +376,7 @@ export function DailyDetailReportPage() {
                                   colSpan={8}
                                   className="px-4 py-6 text-center text-sm text-gray-400"
                                 >
-                                  Bu günde işlem yok
+                                  {t('reports.noTxnsThisDay')}
                                 </td>
                               </tr>
                             ) : (
@@ -383,10 +386,7 @@ export function DailyDetailReportPage() {
                                   className="border-b border-gray-100 hover:bg-gray-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
                                 >
                                   <td className="px-4 py-2 font-mono text-xs text-gray-600 dark:text-slate-400">
-                                    {new Date(i.receiptDate).toLocaleTimeString('tr-TR', {
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                    })}
+                                    {formatTime(i.receiptDate)}
                                   </td>
                                   <td className="px-4 py-2 font-mono text-sm font-medium text-gray-900 dark:text-slate-100">
                                     {i.receiptNo}
@@ -394,11 +394,13 @@ export function DailyDetailReportPage() {
                                   <td className="px-4 py-2">
                                     {i.receiptType === 'BUY' ? (
                                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                                        <TrendingDown className="h-3 w-3" />A
+                                        <TrendingDown className="h-3 w-3" />
+                                        {t('reports.buyAbbr')}
                                       </span>
                                     ) : (
                                       <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
-                                        <TrendingUp className="h-3 w-3" />S
+                                        <TrendingUp className="h-3 w-3" />
+                                        {t('reports.sellAbbr')}
                                       </span>
                                     )}
                                   </td>
@@ -414,7 +416,7 @@ export function DailyDetailReportPage() {
                                     {Number(i.rate).toFixed(4)}
                                   </td>
                                   <td className="px-4 py-2 text-right font-mono text-sm font-semibold">
-                                    {formatCurrency(Number(i.tryAmount), CurrencyCode.TRY, 'tr')}
+                                    {formatCurrency(Number(i.tryAmount), CurrencyCode.IQD, 'tr')}
                                   </td>
                                   <td className="px-4 py-2 text-sm text-gray-700 dark:text-slate-300">
                                     {i.user?.fullName ?? '—'}

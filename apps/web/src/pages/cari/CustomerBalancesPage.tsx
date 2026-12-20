@@ -1,11 +1,30 @@
-import { useTranslation } from 'react-i18next';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import {
+  Wallet2,
+  RefreshCw,
+  TrendingUp,
+  TrendingDown,
+  Scale,
+  Users,
+  Search,
+  Coins,
+  Clock,
+} from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { DataTable, Column } from '@/components/shared/data-table';
+import { PageShell } from '@/components/ui/page-shell';
+import { StatCard } from '@/components/ui/stat-card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
-import { formatCurrency } from '@/lib/format';
-import { CurrencyCode } from '@doviz/shared';
+import { formatNumber, formatDate } from '@/lib/format';
+import { useBranchId } from '@/hooks/use-branch-id';
 
 interface BalRow {
   customerId: string;
@@ -13,31 +32,264 @@ interface BalRow {
   balances: Array<{ currencyCode: string; balance: number }>;
 }
 
+interface CustomerTotal {
+  customerId: string;
+  fullName: string;
+  iqdBalance: number;
+  usdBalance: number;
+  eurBalance: number;
+  total: number;
+  lastMovementDate?: string | null;
+  movementCount: number;
+}
+
 export function CustomerBalancesPage() {
   const { t } = useTranslation();
-  const branchId = useAuthStore((s) => s.user?.defaultBranchId);
-  const { data: items = [] } = useQuery({
+  const user = useAuthStore((s) => s.user);
+  const branchId = useBranchId();
+  const [search, setSearch] = useState('');
+
+  const balancesQ = useQuery({
     queryKey: ['customer-balances', branchId],
-    queryFn: () => api.get('/customers/balances/all', { params: { branchId } }).then((r) => r.data),
+    queryFn: () => api.get('/customers/balances/all', { params: { branchId } }).then((r) => (Array.isArray(r.data) ? r.data : []) as BalRow[]),
+    enabled: !!branchId,
   });
 
-  const rows = (items as BalRow[]).flatMap((c) => c.balances.map((b) => ({
-    id: `${c.customerId}-${b.currencyCode}`,
-    name: c.fullName,
-    currencyCode: b.currencyCode,
-    balance: b.balance,
-  })));
+  const movementsQ = useQuery({
+    queryKey: ['customer-movements', branchId],
+    queryFn: () => api.get('/customers/movements/list', { params: { branchId } }).then((r) => (Array.isArray(r.data) ? r.data : []) as Array<{ customerId?: string; customer?: { id?: string }; movementDate: string }>),
+    enabled: !!branchId,
+  });
 
-  const columns: Column<{ id: string; name: string; currencyCode: string; balance: number }>[] = [
-    { key: 'name', header: 'Musteri', render: (r) => r.name },
-    { key: 'cur', header: 'Doviz', render: (r) => r.currencyCode },
-    { key: 'bal', header: 'Bakiye', render: (r) => formatCurrency(r.balance, CurrencyCode.TRY, 'tr') },
-  ];
+  const rows = useMemo<CustomerTotal[]>(() => {
+    const items = balancesQ.data ?? [];
+    const movements = movementsQ.data ?? [];
+
+    const lastDateByCustomer = new Map<string, { date: string; count: number }>();
+    movements.forEach((m) => {
+      const id = m.customerId ?? m.customer?.id;
+      if (!id) return;
+      const prev = lastDateByCustomer.get(id);
+      if (!prev || new Date(m.movementDate) > new Date(prev.date)) {
+        lastDateByCustomer.set(id, { date: m.movementDate, count: (prev?.count ?? 0) + 1 });
+      } else {
+        lastDateByCustomer.set(id, { date: prev.date, count: prev.count + 1 });
+      }
+    });
+
+    return items.map((c) => {
+      const iqdBalance = c.balances.find((b) => b.currencyCode === 'IQD')?.balance ?? 0;
+      const usdBalance = c.balances.find((b) => b.currencyCode === 'USD')?.balance ?? 0;
+      const eurBalance = c.balances.find((b) => b.currencyCode === 'EUR')?.balance ?? 0;
+      const total = iqdBalance + usdBalance + eurBalance;
+      const last = lastDateByCustomer.get(c.customerId);
+      return {
+        customerId: c.customerId,
+        fullName: c.fullName,
+        iqdBalance,
+        usdBalance,
+        eurBalance,
+        total,
+        lastMovementDate: last?.date ?? null,
+        movementCount: last?.count ?? 0,
+      };
+    });
+  }, [balancesQ.data, movementsQ.data]);
+
+  const filtered = useMemo(() => {
+    if (!search) return rows;
+    const s = search.toLowerCase();
+    return rows.filter((r) => r.fullName.toLowerCase().includes(s));
+  }, [rows, search]);
+
+  const stats = useMemo(() => {
+    let totalReceivable = 0;
+    let totalDebt = 0;
+    rows.forEach((r) => {
+      r.iqdBalance > 0 ? (totalReceivable += r.iqdBalance) : (totalDebt += Math.abs(r.iqdBalance));
+    });
+    return {
+      totalReceivable,
+      totalDebt,
+      net: totalReceivable - totalDebt,
+      customerCount: rows.length,
+    };
+  }, [rows]);
 
   return (
-    <div>
-      <PageHeader title={t('cari.balance')} />
-      <DataTable columns={columns} data={rows} rowKey={(r) => r.id} />
-    </div>
+    <PageShell>
+      <PageHeader
+        title={t('cari.balances')}
+        description={t('cari.balancesDesc')}
+        icon={Wallet2}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => balancesQ.refetch()}
+            disabled={balancesQ.isFetching}
+            className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${balancesQ.isFetching ? 'animate-spin' : ''}`} />
+            {t('common.refresh')}
+          </Button>
+        }
+      />
+
+      {/* Stat Cards */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title={t('cari.totalCredit')}
+          value={formatNumber(stats.totalReceivable, undefined, 2)}
+          icon={<TrendingUp className="h-5 w-5" />}
+          tone="green"
+          sublabel={t('cari.iqdBased')}
+        />
+        <StatCard
+          title={t('cari.totalDebit')}
+          value={formatNumber(stats.totalDebt, undefined, 2)}
+          icon={<TrendingDown className="h-5 w-5" />}
+          tone="red"
+          sublabel={t('cari.iqdBased')}
+        />
+        <StatCard
+          title={t('cari.netPosition')}
+          value={formatNumber(stats.net, undefined, 2)}
+          icon={<Scale className="h-5 w-5" />}
+          tone={stats.net >= 0 ? 'blue' : 'red'}
+          sublabel={stats.net >= 0 ? t('cari.creditFavor') : t('cari.debitFavor')}
+        />
+        <StatCard
+          title={t('cari.customerCount')}
+          value={stats.customerCount.toString()}
+          icon={<Users className="h-5 w-5" />}
+          tone="purple"
+          sublabel={t('cari.withBalance')}
+        />
+      </div>
+
+      {/* Search Filter */}
+      <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm">
+        <CardContent className="p-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="space-y-1 md:col-span-2">
+              <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.searchCustomer')}</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <Input
+                  className="w-full pl-9 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
+                  placeholder={t('cari.searchByName')}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex items-end justify-end text-xs text-gray-500">
+              {t('cari.customerCountLabel', { filtered: filtered.length, total: rows.length })}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Balances Table */}
+      <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm">
+        <CardHeader className="p-4 border-b border-gray-200 dark:border-slate-800">
+          <CardTitle className="flex items-center justify-between text-base text-gray-900 dark:text-slate-50">
+            <span className="flex items-center gap-2">
+              <Coins className="h-5 w-5 text-blue-600" />
+              {t('cari.balances')}
+            </span>
+            <Badge variant="outline" className="font-mono">
+              {t('common.recordCount', { count: filtered.length })}
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          {balancesQ.isLoading ? (
+            <div className="p-8 text-center text-sm text-gray-500">{t('common.loading')}</div>
+          ) : filtered.length === 0 ? (
+            <EmptyState
+              title={t('cari.noBalanceRecords')}
+              description={t('cari.balancesEmptyDesc')}
+              icon={Wallet2}
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-gray-50 border-b border-gray-200 dark:bg-slate-900/40 dark:border-slate-800">
+                    <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('common.customer')}</th>
+                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">IQD</th>
+                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">USD</th>
+                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">EUR</th>
+                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">{t('cari.totalIqdEquivalent')}</th>
+                    <th className="px-4 py-3 text-center text-xs text-gray-600 dark:text-slate-400">{t('cari.lastMovement')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((r) => (
+                    <tr
+                      key={r.customerId}
+                      className="border-b border-gray-100 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800/40 cursor-pointer transition-colors"
+                    >
+                      <td className="px-4 py-3">
+                        <div className="text-sm font-medium text-gray-900 dark:text-slate-50">{r.fullName}</div>
+                        {r.movementCount > 0 && (
+                          <div className="text-xs text-gray-500 dark:text-slate-400">{t('cari.movementCountLabel', { count: r.movementCount })}</div>
+                        )}
+                      </td>
+                      <td
+                        className={`px-4 py-3 text-right font-mono text-sm font-semibold ${
+                          r.iqdBalance >= 0
+                            ? 'text-green-600 dark:text-green-400'
+                            : 'text-red-600 dark:text-red-400'
+                        }`}
+                      >
+                        {formatNumber(r.iqdBalance, undefined, 2)}
+                      </td>
+                      <td
+                        className={`px-4 py-3 text-right font-mono text-sm font-semibold ${
+                          r.usdBalance >= 0
+                            ? 'text-green-600 dark:text-green-400'
+                            : 'text-red-600 dark:text-red-400'
+                        }`}
+                      >
+                        {formatNumber(r.usdBalance, undefined, 2)}
+                      </td>
+                      <td
+                        className={`px-4 py-3 text-right font-mono text-sm font-semibold ${
+                          r.eurBalance >= 0
+                            ? 'text-green-600 dark:text-green-400'
+                            : 'text-red-600 dark:text-red-400'
+                        }`}
+                      >
+                        {formatNumber(r.eurBalance, undefined, 2)}
+                      </td>
+                      <td
+                        className={`px-4 py-3 text-right font-mono text-sm font-bold ${
+                          r.total >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-red-600 dark:text-red-400'
+                        }`}
+                      >
+                        {formatNumber(r.total, undefined, 2)}
+                      </td>
+                      <td className="px-4 py-3 text-center text-xs text-gray-600 dark:text-slate-400">
+                        {r.lastMovementDate ? (
+                          <div className="flex items-center justify-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {formatDate(r.lastMovementDate)}
+                          </div>
+                        ) : (
+                          <span className="text-gray-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </PageShell>
   );
 }

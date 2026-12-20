@@ -21,6 +21,7 @@ import { SettingsModule } from './modules/settings/settings.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { EmanetModule } from './modules/emanet/emanet.module';
+import { MoneyTransferModule } from './modules/money-transfer/money-transfer.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { EmanetModule } from './modules/emanet/emanet.module';
     DashboardModule,
     QueueModule,
     EmanetModule,
+    MoneyTransferModule,
   ],
 })
 export class AppModule implements NestModule {

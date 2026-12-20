@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
   History,
@@ -16,7 +17,7 @@ import {
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
 import { exportToCSV, exportToExcel, printHtml } from '@/components/shared/exporters';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, currentNumberLocale } from '@/lib/format';
 import {
   Card,
   CardContent,
@@ -27,6 +28,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useBranchId } from '@/hooks/use-branch-id';
 
 interface ChangeRow {
   id: string;
@@ -40,32 +42,33 @@ interface ChangeRow {
 
 const ACTION_META: Record<
   string,
-  { label: string; classes: string; icon: typeof Edit3 }
+  { labelKey: string; classes: string; icon: typeof Edit3 }
 > = {
   CREATE: {
-    label: 'CREATE',
+    labelKey: 'reports.actionCreate',
     classes: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
     icon: Edit3,
   },
   UPDATE: {
-    label: 'UPDATE',
+    labelKey: 'reports.actionUpdate',
     classes: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
     icon: Edit3,
   },
   DELETE: {
-    label: 'DELETE',
+    labelKey: 'reports.actionDelete',
     classes: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
     icon: Trash2,
   },
   READ: {
-    label: 'READ',
+    labelKey: 'reports.actionRead',
     classes: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
     icon: Eye,
   },
 };
 
 export function ChangeReportPage() {
-  const branchId = useAuthStore((s) => s.user?.defaultBranchId) ?? '';
+  const { t } = useTranslation();
+  const branchId = useBranchId() ?? '';
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [action, setAction] = useState('');
@@ -98,36 +101,36 @@ export function ChangeReportPage() {
   }, [arr]);
 
   const exportColumns = [
-    { key: 'createdAt' as const, header: 'Tarih' },
-    { key: 'user' as const, header: 'Kullanıcı' },
-    { key: 'model' as const, header: 'Model' },
-    { key: 'action' as const, header: 'Action' },
-    { key: 'reason' as const, header: 'Sebep' },
+    { key: 'createdAt' as const, header: t('common.date') },
+    { key: 'user' as const, header: t('common.user') },
+    { key: 'model' as const, header: t('reports.model') },
+    { key: 'action' as const, header: t('reports.action') },
+    { key: 'reason' as const, header: t('reports.reason') },
   ];
 
   const handlePrint = () => {
     const rows = arr
       .map(
         (r) =>
-          `<tr><td>${new Date(r.createdAt).toLocaleString('tr-TR')}</td><td>${r.user?.fullName ?? '-'}</td><td>${r.model}</td><td>${r.action}</td><td>${r.reason ?? ''}</td></tr>`,
+          `<tr><td>${formatDateTime(r.createdAt)}</td><td>${r.user?.fullName ?? '-'}</td><td>${r.model}</td><td>${ACTION_META[r.action] ? t(ACTION_META[r.action].labelKey) : r.action}</td><td>${r.reason ?? ''}</td></tr>`,
       )
       .join('');
-    const html = `<h2>Değişiklik Raporu</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>Tarih</th><th>Kullanıcı</th><th>Model</th><th>Action</th><th>Sebep</th></tr></thead><tbody>${rows}</tbody></table>`;
-    printHtml('Değişiklik Raporu', html);
+    const html = `<h2>${t('reports.changes')}</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>${t('common.date')}</th><th>${t('common.user')}</th><th>${t('reports.model')}</th><th>${t('reports.action')}</th><th>${t('reports.reason')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    printHtml(t('reports.changes'), html);
   };
 
   return (
-    <div className="-mx-6 -my-6 min-h-[calc(100vh-3.5rem)] bg-gray-50 p-6 dark:bg-slate-950">
+    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-slate-50">
               <History className="h-6 w-6 text-blue-600" />
-              Değişiklik Raporu
+              {t('reports.changes')}
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-              Audit log — tüm CRUD işlemleri ve kullanıcı hareketleri
+              {t('reports.changeDesc')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +153,7 @@ export function ChangeReportPage() {
               <FileDown className="mr-2 h-4 w-4" /> CSV
             </Button>
             <Button variant="outline" size="sm" onClick={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" /> Yazdır
+              <Printer className="mr-2 h-4 w-4" /> {t('common.print')}
             </Button>
             <Button
               size="sm"
@@ -172,10 +175,10 @@ export function ChangeReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.total.toLocaleString('tr-TR')}
+                {stats.total.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Toplam Hareket</div>
-              <div className="mt-2 text-xs text-blue-600">Tüm aksiyonlar</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.totalMovements')}</div>
+              <div className="mt-2 text-xs text-blue-600">{t('reports.allActions')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -186,10 +189,10 @@ export function ChangeReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.updates.toLocaleString('tr-TR')}
+                {stats.updates.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">UPDATE</div>
-              <div className="mt-2 text-xs text-amber-600">Düzeltme / Değişiklik</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.actionUpdate')}</div>
+              <div className="mt-2 text-xs text-amber-600">{t('reports.updateHint')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -200,10 +203,10 @@ export function ChangeReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.deletes.toLocaleString('tr-TR')}
+                {stats.deletes.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">DELETE</div>
-              <div className="mt-2 text-xs text-rose-600">Silme işlemi</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.actionDelete')}</div>
+              <div className="mt-2 text-xs text-rose-600">{t('reports.deleteHint')}</div>
             </CardContent>
           </Card>
         </div>
@@ -213,37 +216,37 @@ export function ChangeReportPage() {
           <CardHeader className="border-b border-gray-200 dark:border-slate-800">
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <Filter className="h-4 w-4 text-blue-600" />
-              Filtreler
+              {t('common.filters')}
             </CardTitle>
-            <CardDescription>Model, aksiyon ve tarih filtresi</CardDescription>
+            <CardDescription>{t('reports.changeFilterHint')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
               <div className="space-y-2">
-                <Label>Model</Label>
+                <Label>{t('reports.model')}</Label>
                 <Input
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
-                  placeholder="Receipt, User..."
+                  placeholder={t('reports.modelPlaceholder')}
                   className="bg-gray-50"
                 />
               </div>
               <div className="space-y-2">
-                <Label>Action</Label>
+                <Label>{t('reports.action')}</Label>
                 <select
                   value={action}
                   onChange={(e) => setAction(e.target.value)}
                   className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 hover:bg-white"
                 >
-                  <option value="">Tümü</option>
-                  <option value="CREATE">CREATE</option>
-                  <option value="UPDATE">UPDATE</option>
-                  <option value="DELETE">DELETE</option>
-                  <option value="READ">READ</option>
+                  <option value="">{t('common.all')}</option>
+                  <option value="CREATE">{t('reports.actionCreate')}</option>
+                  <option value="UPDATE">{t('reports.actionUpdate')}</option>
+                  <option value="DELETE">{t('reports.actionDelete')}</option>
+                  <option value="READ">{t('reports.actionRead')}</option>
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>Başlangıç</Label>
+                <Label>{t('common.from')}</Label>
                 <Input
                   type="date"
                   value={startDate}
@@ -252,7 +255,7 @@ export function ChangeReportPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Bitiş</Label>
+                <Label>{t('common.to')}</Label>
                 <Input
                   type="date"
                   value={endDate}
@@ -269,9 +272,9 @@ export function ChangeReportPage() {
           <CardHeader className="border-b border-gray-200 dark:border-slate-800">
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <History className="h-4 w-4 text-blue-600" />
-              Audit Trail
+              {t('reports.auditTrail')}
             </CardTitle>
-            <CardDescription>{stats.total} kayıt listeleniyor</CardDescription>
+            <CardDescription>{t('reports.recordsListed', { count: stats.total })}</CardDescription>
           </CardHeader>
           <div className="overflow-x-auto">
             {isLoading ? (
@@ -288,19 +291,19 @@ export function ChangeReportPage() {
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Tarih
+                      {t('common.date')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Kullanıcı
+                      {t('common.user')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Model
+                      {t('reports.model')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Action
+                      {t('reports.action')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Sebep
+                      {t('reports.reason')}
                     </th>
                   </tr>
                 </thead>
@@ -311,13 +314,13 @@ export function ChangeReportPage() {
                         colSpan={5}
                         className="px-4 py-12 text-center text-sm text-gray-400"
                       >
-                        Filtreye uyan kayıt yok
+                        {t('reports.noMatchingRecords')}
                       </td>
                     </tr>
                   ) : (
                     arr.map((r) => {
                       const meta = ACTION_META[r.action] ?? {
-                        label: r.action,
+                        labelKey: '',
                         classes: 'bg-gray-100 text-gray-700',
                         icon: AlertCircle,
                       };
@@ -341,7 +344,7 @@ export function ChangeReportPage() {
                                   .toUpperCase()}
                               </div>
                               <span className="text-sm text-gray-700 dark:text-slate-300">
-                                {r.user?.fullName ?? 'Sistem'}
+                                {r.user?.fullName ?? t('common.system')}
                               </span>
                             </div>
                           </td>
@@ -358,7 +361,7 @@ export function ChangeReportPage() {
                               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${meta.classes}`}
                             >
                               <Icon className="h-3 w-3" />
-                              {meta.label}
+                              {meta.labelKey ? t(meta.labelKey) : r.action}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-sm text-gray-600 dark:text-slate-400">

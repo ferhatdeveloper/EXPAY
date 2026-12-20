@@ -47,7 +47,7 @@ describe('Zod schemas', () => {
         voucherType: 'NORMAL',
         date: new Date(),
         description: 'Test',
-        lines: [{ accountCode: '100', currencyCode: 'TRY', debit: 100, credit: 0 }],
+        lines: [{ accountCode: '100', currencyCode: 'IQD', debit: 100, credit: 0 }],
       }),
     ).toThrow(); // min 2 lines
   });

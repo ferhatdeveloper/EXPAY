@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   Wrench,
@@ -29,6 +30,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatDateTime } from '@/lib/format';
 
 type Tab = 'jobs' | 'phones' | 'permissions' | 'files' | 'backup' | 'format';
 
@@ -74,44 +76,45 @@ interface Backup {
   status: 'OK' | 'FAIL';
 }
 
-const TABS: { key: Tab; label: string; icon: typeof Wrench }[] = [
-  { key: 'jobs', label: 'Jobs (Cron)', icon: Briefcase },
-  { key: 'phones', label: 'Telefonlar', icon: Phone },
-  { key: 'permissions', label: 'İzinler', icon: Key },
-  { key: 'files', label: 'Dosyalar', icon: FileText },
-  { key: 'backup', label: 'Yedekleme', icon: Database },
-  { key: 'format', label: 'Format / Sıfırla', icon: Settings },
+const TABS: { key: Tab; labelKey: string; icon: typeof Wrench }[] = [
+  { key: 'jobs', labelKey: 'teknik.jobsCron', icon: Briefcase },
+  { key: 'phones', labelKey: 'teknik.phones', icon: Phone },
+  { key: 'permissions', labelKey: 'teknik.permissionsLabel', icon: Key },
+  { key: 'files', labelKey: 'teknik.files', icon: FileText },
+  { key: 'backup', labelKey: 'teknik.backup', icon: Database },
+  { key: 'format', labelKey: 'teknik.formatReset', icon: Settings },
 ];
 
 export function TechnicalPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>('jobs');
 
   return (
-    <div className="-mx-6 -my-6 min-h-[calc(100vh-3.5rem)] bg-gray-50 p-6 dark:bg-slate-950">
+    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
         {/* HEADER */}
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-slate-50">
             <Wrench className="h-6 w-6 text-blue-600" />
-            Teknik İşlemler
+            {t('teknik.title')}
           </h1>
           <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-            Sistem bakımı, cron jobs, telefon tanımları ve yedekleme yönetimi
+            {t('teknik.jobsSubtitle')}
           </p>
         </div>
 
         {/* TAB BAR */}
         <div className="border-b border-gray-200 dark:border-slate-800">
           <nav className="-mb-px flex flex-wrap gap-2">
-            {TABS.map((t) => {
-              const Icon = t.icon;
-              const active = tab === t.key;
+            {TABS.map((tabItem) => {
+              const Icon = tabItem.icon;
+              const active = tab === tabItem.key;
               return (
                 <button
-                  key={t.key}
+                  key={tabItem.key}
                   type="button"
-                  onClick={() => setTab(t.key)}
+                  onClick={() => setTab(tabItem.key)}
                   className={cn(
                     'inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
                     active
@@ -120,7 +123,7 @@ export function TechnicalPage() {
                   )}
                 >
                   <Icon className="h-4 w-4" />
-                  {t.label}
+                  {t(tabItem.labelKey)}
                 </button>
               );
             })}
@@ -141,6 +144,7 @@ export function TechnicalPage() {
 
 // ============ JOBS ============
 function JobsTab() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { register, handleSubmit, reset } = useForm<{
     code: string;
@@ -158,7 +162,7 @@ function JobsTab() {
     mutationFn: (data: { code: string; name: string; cron: string }) =>
       api.post('/technical/jobs', data).then((r) => r.data),
     onSuccess: () => {
-      toast.success('İş tanımı eklendi');
+      toast.success(t('teknik.jobAdded'));
       queryClient.invalidateQueries({ queryKey: ['tech-jobs'] });
       reset();
     },
@@ -171,7 +175,7 @@ function JobsTab() {
   const run = useMutation({
     mutationFn: (id: string) =>
       api.post(`/technical/jobs/${id}/run`).then((r) => r.data),
-    onSuccess: () => toast.success('Job tetiklendi'),
+    onSuccess: () => toast.success(t('teknik.jobTriggered')),
   });
 
   return (
@@ -179,9 +183,9 @@ function JobsTab() {
       <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <CardHeader className="border-b border-gray-200 dark:border-slate-800">
           <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
-            <Plus className="h-4 w-4 text-blue-600" /> Yeni İş Tanımı
+            <Plus className="h-4 w-4 text-blue-600" /> {t('teknik.newJob')}
           </CardTitle>
-          <CardDescription>Periyodik çalışacak cron job'lar</CardDescription>
+          <CardDescription>{t('teknik.jobsDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="pt-4">
           <form
@@ -189,25 +193,25 @@ function JobsTab() {
             className="grid grid-cols-1 gap-3 md:grid-cols-3"
           >
             <div className="space-y-1.5">
-              <Label>Kod</Label>
+              <Label>{t('teknik.code')}</Label>
               <Input
-                placeholder="DAILY_CLOSE"
+                placeholder={t('teknik.codePlaceholder')}
                 className="bg-gray-50"
                 {...register('code', { required: true })}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>İsim</Label>
+              <Label>{t('teknik.name')}</Label>
               <Input
-                placeholder="Günlük Kasa Kapatma"
+                placeholder={t('teknik.namePlaceholder')}
                 className="bg-gray-50"
                 {...register('name', { required: true })}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Cron İfadesi</Label>
+              <Label>{t('teknik.cron')}</Label>
               <Input
-                placeholder="0 23 * * *"
+                placeholder={t('teknik.cronPlaceholder')}
                 className="bg-gray-50 font-mono"
                 {...register('cron', { required: true })}
               />
@@ -218,7 +222,7 @@ function JobsTab() {
                 disabled={add.isPending}
                 className="bg-blue-600 text-white hover:bg-blue-700"
               >
-                <Plus className="mr-2 h-4 w-4" /> İş Ekle
+                <Plus className="mr-2 h-4 w-4" /> {t('teknik.addJob')}
               </Button>
             </div>
           </form>
@@ -228,31 +232,36 @@ function JobsTab() {
       <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <CardHeader className="border-b border-gray-200 dark:border-slate-800">
           <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
-            <Briefcase className="h-4 w-4 text-blue-600" /> İş Tanımları
+            <Briefcase className="h-4 w-4 text-blue-600" /> {t('teknik.jobsList')}
           </CardTitle>
-          <CardDescription>{(jobs as Job[]).length} iş listeleniyor</CardDescription>
+          <CardDescription>
+            {t('teknik.jobsListed', {
+              count: (jobs as Job[]).length,
+              defaultValue: '{{count}} iş listeleniyor',
+            })}
+          </CardDescription>
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                  Kod
+                  {t('teknik.code')}
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                  İsim
+                  {t('teknik.name')}
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                  Cron
+                  {t('teknik.cron')}
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                  Son
+                  {t('teknik.last')}
                 </th>
                 <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-slate-400">
-                  Aktif
+                  {t('teknik.active')}
                 </th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                  İşlem
+                  {t('common.action', { defaultValue: 'İşlem' })}
                 </th>
               </tr>
             </thead>
@@ -263,7 +272,7 @@ function JobsTab() {
                     colSpan={6}
                     className="px-4 py-12 text-center text-sm text-gray-400"
                   >
-                    Henüz iş tanımı yok
+                    {t('teknik.jobsEmpty')}
                   </td>
                 </tr>
               ) : (
@@ -283,10 +292,7 @@ function JobsTab() {
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-gray-600">
                       {j.lastRunAt
-                        ? new Date(j.lastRunAt).toLocaleString('tr-TR', {
-                            dateStyle: 'short',
-                            timeStyle: 'short',
-                          })
+                        ? formatDateTime(j.lastRunAt)
                         : '—'}
                     </td>
                     <td className="px-4 py-3 text-center">
@@ -331,6 +337,7 @@ function JobsTab() {
 
 // ============ PHONES ============
 function PhonesTab() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { register, handleSubmit, reset } = useForm<{ label: string; number: string }>();
   const { data: phones = [] } = useQuery({
@@ -344,7 +351,7 @@ function PhonesTab() {
     mutationFn: (data: { label: string; number: string }) =>
       api.post('/technical/phones', data).then((r) => r.data),
     onSuccess: () => {
-      toast.success('Telefon eklendi');
+      toast.success(t('teknik.phoneAdded'));
       queryClient.invalidateQueries({ queryKey: ['tech-phones'] });
       reset();
     },
@@ -353,7 +360,7 @@ function PhonesTab() {
     mutationFn: (id: string) =>
       api.delete(`/technical/phones/${id}`).then((r) => r.data),
     onSuccess: () => {
-      toast.success('Silindi');
+      toast.success(t('teknik.phoneDeleted'));
       queryClient.invalidateQueries({ queryKey: ['tech-phones'] });
     },
   });
@@ -362,9 +369,9 @@ function PhonesTab() {
     <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <CardHeader className="border-b border-gray-200 dark:border-slate-800">
         <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
-          <Plus className="h-4 w-4 text-blue-600" /> Telefon Tanımları
+          <Plus className="h-4 w-4 text-blue-600" /> {t('teknik.phonesLabel')}
         </CardTitle>
-        <CardDescription>Acil durum ve dahili numaralar</CardDescription>
+        <CardDescription>{t('teknik.phonesSubtitle')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 pt-4">
         <form
@@ -372,17 +379,17 @@ function PhonesTab() {
           className="grid grid-cols-1 gap-3 md:grid-cols-3"
         >
           <div className="space-y-1.5">
-            <Label>Etiket</Label>
+            <Label>{t('teknik.label')}</Label>
             <Input
-              placeholder="Polis"
+              placeholder={t('teknik.labelPlaceholder')}
               className="bg-gray-50"
               {...register('label', { required: true })}
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Numara</Label>
+            <Label>{t('teknik.number')}</Label>
             <Input
-              placeholder="155"
+              placeholder={t('teknik.numberPlaceholder')}
               className="bg-gray-50"
               {...register('number', { required: true })}
             />
@@ -393,7 +400,7 @@ function PhonesTab() {
               disabled={add.isPending}
               className="w-full bg-blue-600 text-white hover:bg-blue-700"
             >
-              <Plus className="mr-2 h-4 w-4" /> Ekle
+              <Plus className="mr-2 h-4 w-4" /> {t('teknik.addPhone')}
             </Button>
           </div>
         </form>
@@ -402,13 +409,13 @@ function PhonesTab() {
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800">
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600">
-                  Etiket
+                  {t('teknik.label')}
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600">
-                  Numara
+                  {t('teknik.number')}
                 </th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">
-                  İşlem
+                  {t('common.action', { defaultValue: 'İşlem' })}
                 </th>
               </tr>
             </thead>
@@ -419,7 +426,7 @@ function PhonesTab() {
                     colSpan={3}
                     className="px-4 py-12 text-center text-sm text-gray-400"
                   >
-                    Henüz telefon tanımı yok
+                    {t('teknik.phonesEmpty')}
                   </td>
                 </tr>
               ) : (
@@ -457,6 +464,7 @@ function PhonesTab() {
 
 // ============ PERMISSIONS ============
 function PermissionsTab() {
+  const { t } = useTranslation();
   const { data: perms = [] } = useQuery({
     queryKey: ['tech-permissions'],
     queryFn: () =>
@@ -476,13 +484,13 @@ function PermissionsTab() {
     <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <CardHeader className="border-b border-gray-200 dark:border-slate-800">
         <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
-          <Key className="h-4 w-4 text-blue-600" /> Sistem İzinleri
+          <Key className="h-4 w-4 text-blue-600" /> {t('teknik.systemPermissions')}
         </CardTitle>
-        <CardDescription>Tüm permission code'ları ve grupları</CardDescription>
+        <CardDescription>{t('teknik.permsList')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 p-4">
         {Object.entries(grouped).length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-400">Henüz izin tanımı yok</p>
+          <p className="py-8 text-center text-sm text-gray-400">{t('teknik.noPermissions')}</p>
         ) : (
           Object.entries(grouped).map(([group, list]) => (
             <div
@@ -494,7 +502,7 @@ function PermissionsTab() {
                   {group}
                 </span>
                 <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                  {list.length} izin
+                  {list.length} {t('teknik.permissionsCount')}
                 </span>
               </div>
               <div className="grid grid-cols-1 gap-2 p-3 md:grid-cols-2 lg:grid-cols-3">
@@ -522,6 +530,7 @@ function PermissionsTab() {
 
 // ============ FILES ============
 function FilesTab() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const { data: files = [] } = useQuery({
     queryKey: ['tech-files'],
@@ -541,12 +550,17 @@ function FilesTab() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
-              <FileText className="h-4 w-4 text-blue-600" /> Dosyalar
+              <FileText className="h-4 w-4 text-blue-600" /> {t('teknik.filesList')}
             </CardTitle>
-            <CardDescription>{filtered.length} dosya listeleniyor</CardDescription>
+            <CardDescription>
+              {t('teknik.filesListed', {
+                count: filtered.length,
+                defaultValue: '{{count}} dosya listeleniyor',
+              })}
+            </CardDescription>
           </div>
           <Input
-            placeholder="Dosya ara..."
+            placeholder={t('teknik.fileSearchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-9 w-64 bg-gray-50"
@@ -558,16 +572,16 @@ function FilesTab() {
           <thead>
             <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                Dosya
+                {t('teknik.file', { defaultValue: 'Dosya' })}
               </th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                Kategori
+                {t('teknik.category')}
               </th>
               <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                Boyut
+                {t('teknik.size')}
               </th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                Tarih
+                {t('common.date')}
               </th>
             </tr>
           </thead>
@@ -578,7 +592,7 @@ function FilesTab() {
                   colSpan={4}
                   className="px-4 py-12 text-center text-sm text-gray-400"
                 >
-                  Dosya bulunamadı
+                  {t('teknik.noFiles')}
                 </td>
               </tr>
             ) : (
@@ -599,10 +613,7 @@ function FilesTab() {
                     {(f.size / 1024).toFixed(1)} KB
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-gray-600 dark:text-slate-400">
-                    {new Date(f.uploadedAt).toLocaleString('tr-TR', {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                    })}
+                    {formatDateTime(f.uploadedAt)}
                   </td>
                 </tr>
               ))
@@ -616,6 +627,7 @@ function FilesTab() {
 
 // ============ BACKUP ============
 function BackupTab() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { data: backups = [] } = useQuery({
     queryKey: ['tech-backups'],
@@ -627,7 +639,7 @@ function BackupTab() {
   const take = useMutation({
     mutationFn: () => api.post('/technical/backups').then((r) => r.data),
     onSuccess: () => {
-      toast.success('Yedekleme başlatıldı');
+      toast.success(t('teknik.backupStarted'));
       queryClient.invalidateQueries({ queryKey: ['tech-backups'] });
     },
   });
@@ -638,10 +650,13 @@ function BackupTab() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
-              <Database className="h-4 w-4 text-blue-600" /> Yedekleme Kayıtları
+              <Database className="h-4 w-4 text-blue-600" /> {t('teknik.backupsList')}
             </CardTitle>
             <CardDescription>
-              {(backups as Backup[]).length} yedek listeleniyor
+              {t('teknik.backupsListed', {
+                count: (backups as Backup[]).length,
+                defaultValue: '{{count}} yedek listeleniyor',
+              })}
             </CardDescription>
           </div>
           <Button
@@ -649,7 +664,7 @@ function BackupTab() {
             disabled={take.isPending}
             className="bg-blue-600 text-white hover:bg-blue-700"
           >
-            <Database className="mr-2 h-4 w-4" /> Şimdi Yedekle
+            <Database className="mr-2 h-4 w-4" /> {t('teknik.backupNow')}
           </Button>
         </div>
       </CardHeader>
@@ -658,16 +673,16 @@ function BackupTab() {
           <thead>
             <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                Dosya
+                {t('teknik.file', { defaultValue: 'Dosya' })}
               </th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                Tarih
+                {t('common.date')}
               </th>
               <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                Boyut
+                {t('teknik.size')}
               </th>
               <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-slate-400">
-                Durum
+                {t('common.status')}
               </th>
             </tr>
           </thead>
@@ -678,7 +693,7 @@ function BackupTab() {
                   colSpan={4}
                   className="px-4 py-12 text-center text-sm text-gray-400"
                 >
-                  Henüz yedek yok
+                  {t('teknik.noBackups')}
                 </td>
               </tr>
             ) : (
@@ -691,10 +706,7 @@ function BackupTab() {
                     {b.filename}
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-gray-600 dark:text-slate-400">
-                    {new Date(b.createdAt).toLocaleString('tr-TR', {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                    })}
+                    {formatDateTime(b.createdAt)}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-xs text-gray-600 dark:text-slate-400">
                     {(b.size / 1024 / 1024).toFixed(2)} MB
@@ -708,7 +720,7 @@ function BackupTab() {
                           : 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
                       )}
                     >
-                      {b.status === 'OK' ? 'OK' : 'Hata'}
+                      {b.status === 'OK' ? t('teknik.ok') : t('teknik.error')}
                     </span>
                   </td>
                 </tr>
@@ -723,34 +735,36 @@ function BackupTab() {
 
 // ============ FORMAT ============
 function FormatTab() {
+  const { t } = useTranslation();
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <Card className="border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base text-amber-900 dark:text-amber-200">
-            <Activity className="h-4 w-4" /> Cache Temizle
+            <Activity className="h-4 w-4" /> {t('teknik.cacheClear')}
           </CardTitle>
           <CardDescription className="text-amber-800 dark:text-amber-300">
-            Uygulama cache, rate cache ve session'lar temizlenir
+            {t('teknik.cacheClearDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Button
             variant="outline"
             className="bg-white text-amber-900 hover:bg-amber-100"
-            onClick={() => toast.info('Cache temizleme isteği gönderildi')}
+            onClick={() => toast.info(t('teknik.cacheCleared'))}
           >
-            <Trash2 className="mr-2 h-4 w-4" /> Cache Temizle
+            <Trash2 className="mr-2 h-4 w-4" /> {t('teknik.cacheClearBtn')}
           </Button>
         </CardContent>
       </Card>
       <Card className="border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/30">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base text-rose-900 dark:text-rose-200">
-            <Settings className="h-4 w-4" /> Sıfırla
+            <Settings className="h-4 w-4" /> {t('teknik.reset')}
           </CardTitle>
           <CardDescription className="text-rose-800 dark:text-rose-300">
-            <strong>Tehlikeli işlem:</strong> Tüm demo verileri silinir
+            <strong>{t('teknik.dangerousOp', { defaultValue: 'Tehlikeli işlem:' })}</strong>{' '}
+            {t('teknik.resetDescRest', { defaultValue: 'Tüm demo verileri silinir' })}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -758,12 +772,12 @@ function FormatTab() {
             variant="outline"
             className="border-rose-300 bg-white text-rose-700 hover:bg-rose-100"
             onClick={() =>
-              toast.error('Demo veriler sıfırlanıyor - onay gerekli', {
-                description: 'Bu işlem geri alınamaz',
+              toast.error(t('teknik.resetConfirm'), {
+                description: t('teknik.resetConfirmDesc'),
               })
             }
           >
-            <Trash2 className="mr-2 h-4 w-4" /> Demo Verileri Sıfırla
+            <Trash2 className="mr-2 h-4 w-4" /> {t('teknik.resetBtn')}
           </Button>
         </CardContent>
       </Card>

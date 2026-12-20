@@ -481,6 +481,8 @@ export class ExchangeRatesService {
       rawSellRate?: number;
     }>;
     userId: string;
+    source?: 'MANUAL' | 'MARKET';
+    applyToAllBranches?: boolean;
   }) {
     const branchId = this.requireBranchId(input.branchId);
     if (!input.rates || input.rates.length === 0) {
@@ -511,6 +513,11 @@ export class ExchangeRatesService {
             `Invalid rate values for ${r.currency}`,
           );
         }
+        if (['USD', 'EUR', 'GBP'].includes(r.currency) && (r.buyRate < 100 || r.sellRate < 100)) {
+          throw new BadRequestException(
+            `${r.currency} kuru IQD piyasasına uymuyor (${r.buyRate}/${r.sellRate}). Irak piyasa kurunu girin.`,
+          );
+        }
         const existing = await tx.exchangeRate.findFirst({
           where: {
             branchId,
@@ -536,7 +543,7 @@ export class ExchangeRatesService {
               sellRate: r.sellRate,
               rawBuyRate: r.rawBuyRate ?? null,
               rawSellRate: r.rawSellRate ?? null,
-              source: 'MANUAL',
+              source: input.source ?? 'MANUAL',
               enteredBy: input.userId,
               enteredAt: new Date(),
               effectiveAt,
@@ -552,7 +559,7 @@ export class ExchangeRatesService {
               sellRate: r.sellRate,
               rawBuyRate: r.rawBuyRate ?? null,
               rawSellRate: r.rawSellRate ?? null,
-              source: 'MANUAL',
+              source: input.source ?? 'MANUAL',
               enteredBy: input.userId,
               enteredAt: new Date(),
               effectiveAt,
@@ -563,6 +570,22 @@ export class ExchangeRatesService {
         results.push(record);
       }
       return { updated: results.length, items: results };
+    }).then(async (primary) => {
+      if (!input.applyToAllBranches) return primary;
+      const others = await this.prisma.branch.findMany({
+        where: { deletedAt: null, active: true, id: { not: branchId } },
+        select: { id: true },
+      });
+      let updated = primary.updated;
+      for (const branch of others) {
+        const copied = await this.dailyInput({
+          ...input,
+          branchId: branch.id,
+          applyToAllBranches: false,
+        });
+        updated += copied.updated;
+      }
+      return { ...primary, updated, branches: others.length + 1 };
     });
   }
 
@@ -663,7 +686,7 @@ export class ExchangeRatesService {
     const branchIdSafe = this.requireBranchId(branchId);
 
     const currencies = await this.prisma.currency.findMany({
-      where: { active: true, code: { not: 'TRY' } },
+      where: { active: true },
       orderBy: { code: 'asc' },
     });
 

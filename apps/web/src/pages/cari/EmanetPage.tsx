@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -27,6 +28,7 @@ import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatNumber, formatDate } from '@/lib/format';
+import { useBranchId } from '@/hooks/use-branch-id';
 
 interface EmanetItem {
   id: string;
@@ -57,16 +59,10 @@ interface Branch {
   name: string;
 }
 
-const STATUS_TONE: Record<string, { label: string; cls: string }> = {
-  OPEN: { label: 'Açık', cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
-  PARTIAL: { label: 'Kısmi', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
-  CLOSED: { label: 'Kapalı', cls: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' },
-  FORFEIT: { label: 'Müsadere', cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
-};
-
 export function EmanetPage() {
+  const { t, i18n } = useTranslation();
   const user = useAuthStore((s) => s.user);
-  const branchId = user?.defaultBranchId;
+  const branchId = useBranchId();
   const navigate = useNavigate();
 
   const [filterBranch, setFilterBranch] = useState<string>('all');
@@ -88,6 +84,13 @@ export function EmanetPage() {
 
   const items = emanetQ.data ?? [];
   const branches = branchesQ.data ?? [];
+
+  const STATUS_TONE: Record<string, { key: string; cls: string }> = {
+    OPEN: { key: 'status.open', cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
+    PARTIAL: { key: 'status.partialRelease', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
+    CLOSED: { key: 'status.closed', cls: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' },
+    FORFEIT: { key: 'status.forfeit', cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
+  };
 
   const filtered = useMemo(() => {
     return items.filter((e) => {
@@ -112,7 +115,7 @@ export function EmanetPage() {
     const total = items.length;
     const open = items.filter((e) => e.status === 'OPEN' || e.status === 'PARTIAL').length;
     const closed = items.filter((e) => e.status === 'CLOSED').length;
-    const openTRY = items
+    const openBase = items
       .filter((e) => e.status === 'OPEN' || e.status === 'PARTIAL')
       .reduce((sum, e) => {
         const ratio = Number(e.currentAmount) / Number(e.initialAmount || 1);
@@ -120,7 +123,7 @@ export function EmanetPage() {
       }, 0);
     const today = new Date().toDateString();
     const todayOpened = items.filter((e) => new Date(e.openedAt).toDateString() === today).length;
-    return { total, open, closed, openTRY, todayOpened };
+    return { total, open, closed, openBase, todayOpened };
   }, [items]);
 
   const currencies = useMemo(() => {
@@ -128,11 +131,13 @@ export function EmanetPage() {
     return Array.from(set).sort();
   }, [items]);
 
+  const loc = (i18n.language || 'tr').split('-')[0];
+
   return (
     <PageShell>
       <PageHeader
-        title="Emanet (Trust / Custody)"
-        description="Müşteri emanetlerini yönetin — döviz ve kıymetli maden"
+        title={t('cari.emanet')}
+        description={t('cari.title')}
         icon={Box}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -144,7 +149,7 @@ export function EmanetPage() {
               className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
             >
               <RefreshCw className={`mr-2 h-4 w-4 ${emanetQ.isFetching ? 'animate-spin' : ''}`} />
-              Yenile
+              {t('common.refresh')}
             </Button>
             <Button
               onClick={() => navigate('/cari/emanet/new')}
@@ -152,36 +157,36 @@ export function EmanetPage() {
               className="bg-blue-600 text-white hover:bg-blue-700 transition-colors"
             >
               <Plus className="mr-2 h-4 w-4" />
-              Yeni Emanet
+              {t('cari.newEmanet')}
             </Button>
           </div>
         }
       />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Toplam Emanet"
+          <StatCard
+          title={t('cari.totalEmanet')}
           value={stats.total.toString()}
           icon={<Box className="h-5 w-5" />}
           tone="blue"
-          sublabel="Tüm zamanlar"
+          sublabel={t('cari.allTime')}
         />
         <StatCard
-          title="Açık Emanet"
+          title={t('cari.openEmanetCount')}
           value={stats.open.toString()}
           icon={<Clock className="h-5 w-5" />}
           tone="orange"
-          sublabel="OPEN + PARTIAL"
+          sublabel={`${t('status.open')} + ${t('status.partial')}`}
         />
         <StatCard
-          title="Açık TRY Değeri"
-          value={formatNumber(stats.openTRY, "tr", 2)}
+          title={t('cari.openBaseValue')}
+          value={formatNumber(stats.openBase, loc as any, 2)}
           icon={<Coins className="h-5 w-5" />}
           tone="green"
-          sublabel="Anlık piyasa kuru ile"
+          sublabel={t('common.today')}
         />
         <StatCard
-          title="Bugün Açılan"
+          title={t('cari.openedToday')}
           value={stats.todayOpened.toString()}
           icon={<Calendar className="h-5 w-5" />}
           tone="purple"
@@ -193,13 +198,13 @@ export function EmanetPage() {
         <CardContent className="p-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
             <div className="space-y-1">
-              <Label className="text-xs text-gray-600 dark:text-slate-400">Şube</Label>
+              <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.branch')}</Label>
               <select
                 value={filterBranch}
                 onChange={(e) => setFilterBranch(e.target.value)}
                 className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
               >
-                <option value="all">Tüm Şubeler</option>
+                <option value="all">{t('cari.all')}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.code} - {b.name}
@@ -208,27 +213,27 @@ export function EmanetPage() {
               </select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-gray-600 dark:text-slate-400">Durum</Label>
+              <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.status')}</Label>
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
                 className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
               >
-                <option value="all">Tümü</option>
-                <option value="OPEN">Açık</option>
-                <option value="PARTIAL">Kısmi İade</option>
-                <option value="CLOSED">Kapalı</option>
-                <option value="FORFEIT">Müsadere</option>
+                <option value="all">{t('common.all')}</option>
+                <option value="OPEN">{t('status.open')}</option>
+                <option value="PARTIAL">{t('status.partialRelease')}</option>
+                <option value="CLOSED">{t('status.closed')}</option>
+                <option value="FORFEIT">{t('status.forfeit')}</option>
               </select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-gray-600 dark:text-slate-400">Currency</Label>
+              <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.currency')}</Label>
               <select
                 value={filterCurrency}
                 onChange={(e) => setFilterCurrency(e.target.value)}
                 className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
               >
-                <option value="all">Tümü</option>
+                <option value="all">{t('common.all')}</option>
                 {currencies.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -237,11 +242,11 @@ export function EmanetPage() {
               </select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-gray-600 dark:text-slate-400">Arama</Label>
+              <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.search')}</Label>
               <div className="relative">
                 <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
                 <Input
-                  placeholder="Ref No / Müşteri / Currency"
+                  placeholder={t('cari.searchPlaceholder')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="w-full pl-8 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
@@ -257,7 +262,7 @@ export function EmanetPage() {
           <CardTitle className="flex items-center justify-between text-base text-gray-900 dark:text-slate-50">
             <span className="flex items-center gap-2">
               <Box className="h-5 w-5 text-blue-600" />
-              Emanet Listesi
+              {t('cari.emanetList')}
             </span>
             <Badge variant="outline" className="font-mono">
               {filtered.length} / {items.length}
@@ -266,24 +271,24 @@ export function EmanetPage() {
         </CardHeader>
         <CardContent className="p-0">
           {emanetQ.isLoading ? (
-            <div className="p-8 text-center text-sm text-gray-500">Yükleniyor…</div>
+            <div className="p-8 text-center text-sm text-gray-500">{t('common.loading')}</div>
           ) : filtered.length === 0 ? (
-            <EmptyState title="Emanet bulunamadı" description="Yeni emanet açarak başlayın" icon={Box} />
+            <EmptyState title={t('cari.noEmanet')} description={t('cari.noEmanetDesc')} icon={Box} />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200 dark:bg-slate-900/40 dark:border-slate-800">
-                    <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">Referans No</th>
-                    <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">Müşteri</th>
-                    <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">Şube</th>
-                    <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">Tür</th>
-                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">Başlangıç</th>
-                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">Kalan</th>
-                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">Başlangıç TRY</th>
-                    <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">Açılış</th>
-                    <th className="px-4 py-3 text-center text-xs text-gray-600 dark:text-slate-400">Durum</th>
-                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">İşlem</th>
+                    <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('cari.referenceNo')}</th>
+                    <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('common.customer')}</th>
+                    <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('common.branch')}</th>
+                    <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('cari.kind')}</th>
+                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">{t('common.initial')}</th>
+                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">{t('common.remaining')}</th>
+                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">{t('cari.initialAmount')} IQD</th>
+                    <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('common.open')}</th>
+                    <th className="px-4 py-3 text-center text-xs text-gray-600 dark:text-slate-400">{t('common.status')}</th>
+                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">{t('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -315,13 +320,13 @@ export function EmanetPage() {
                           )}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-sm text-gray-700 dark:text-slate-300">
-                          {formatNumber(Number(e.initialAmount), "tr", 4)} {e.currency}
+                          {formatNumber(Number(e.initialAmount), loc as any, 4)} {e.currency}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-sm font-semibold text-gray-900 dark:text-slate-50">
-                          {formatNumber(Number(e.currentAmount), "tr", 4)} {e.currency}
+                          {formatNumber(Number(e.currentAmount), loc as any, 4)} {e.currency}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-sm text-gray-700 dark:text-slate-300">
-                          {formatNumber(Number(e.entryTRYEquivalent), "tr", 2)} ₺
+                          {formatNumber(Number(e.entryTRYEquivalent), loc as any, 2)} IQD
                         </td>
                         <td className="px-4 py-3 text-xs text-gray-600 dark:text-slate-400">
                           {formatDate(e.openedAt)}
@@ -334,7 +339,7 @@ export function EmanetPage() {
                             {e.status === 'PARTIAL' && <ArrowDownToLine className="w-3 h-3" />}
                             {e.status === 'CLOSED' && <CheckCircle2 className="w-3 h-3" />}
                             {e.status === 'FORFEIT' && <Lock className="w-3 h-3" />}
-                            {tone.label}
+                            {t(tone.key)}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right">

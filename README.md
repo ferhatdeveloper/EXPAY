@@ -1,11 +1,11 @@
 # Doviz Burosu Yönetim Sistemi
 
-PostgreSQL + NestJS + React tabanlı, çok şubeli, çok dilli (TR/EN/AR/KU/FA, RTL destekli) bir döviz bürosu yönetim sistemi.
+PostgreSQL + NestJS + React tabanlı, çok şubeli, çok dilli (TR/EN/AR/KU/CKB/FA, RTL destekli) bir döviz bürosu yönetim sistemi.
 
 ## İçerik
 
 - **Backend:** NestJS 10, TypeScript, Prisma ORM, PostgreSQL 16, JWT auth, Zod validation, Pino logger
-- **Frontend:** Vite 5, React 18, Tailwind CSS, shadcn/ui stil bileşenler, Zustand, TanStack Query/Table, i18next (5 dil), Recharts, ExcelJS
+- **Frontend:** Vite 5, React 18, Tailwind CSS, shadcn/ui stil bileşenler, Zustand, TanStack Query/Table, i18next (6 dil: TR/EN/AR/Kurmancî/Sorani/FA), Recharts, ExcelJS
 - **Araçlar:** pnpm workspaces, Vitest, Docker Compose
 
 ## Modüller
@@ -126,6 +126,6 @@ Doviz/
 │           └── stores/     Zustand
 ├── packages/
 │   ├── shared/             Tipler, enum'lar, Zod şemaları, utils
-│   └── i18n/               Çeviri dosyaları (5 dil)
+│   └── i18n/               Çeviri dosyaları (6 dil)
 └── docker/                 docker-compose + Dockerfile
 ```

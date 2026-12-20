@@ -1,7 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Request } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionGuard } from '../../common/guards/permission.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { ensureAuditReason } from '../../common/guards/audit-context.middleware';
 import { TechnicalService } from './technical.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthUser } from "@doviz/shared";
@@ -32,8 +34,13 @@ export class TechnicalController {
 
   @Delete('phones/:id')
   @RequirePermission('tech.phone')
-  deletePhone(@Param('id') id: string) {
-    return this.service.deletePhone(id);
+  deletePhone(@Param('id') id: string, @Req() req: Request) {
+    // R-12: audit reason zorunlu — header veya body.auditReason
+    const reason = ensureAuditReason(
+      (req.headers['x-audit-reason'] as string) ||
+        (req.body as { auditReason?: string } | undefined)?.auditReason,
+    );
+    return this.service.deletePhone(id, reason);
   }
 
   // Backups
@@ -83,7 +90,12 @@ export class TechnicalController {
 
   @Delete('jobs/:id')
   @RequirePermission('tech.jobDefinition')
-  deleteJob(@Param('id') id: string) {
-    return this.service.deleteJob(id);
+  deleteJob(@Param('id') id: string, @Req() req: Request) {
+    // R-12: audit reason zorunlu — header veya body.auditReason
+    const reason = ensureAuditReason(
+      (req.headers['x-audit-reason'] as string) ||
+        (req.body as { auditReason?: string } | undefined)?.auditReason,
+    );
+    return this.service.deleteJob(id, reason);
   }
 }

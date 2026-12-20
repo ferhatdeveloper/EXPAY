@@ -1,8 +1,10 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Request } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionGuard } from '../../common/guards/permission.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
+import { ensureAuditReason } from '../../common/guards/audit-context.middleware';
 import { CreateBranchSchema } from '@doviz/shared';
 import { BranchesService } from './branches.service';
 
@@ -37,7 +39,12 @@ export class BranchesController {
 
   @Delete(':id')
   @RequirePermission('admin.branches')
-  remove(@Param('id') id: string) {
-    return this.branches.softDelete(id);
+  remove(@Param('id') id: string, @Req() req: Request) {
+    // R-12: audit reason zorunlu — header veya body.auditReason
+    const reason = ensureAuditReason(
+      (req.headers['x-audit-reason'] as string) ||
+        (req.body as { auditReason?: string } | undefined)?.auditReason,
+    );
+    return this.branches.softDelete(id, reason);
   }
 }

@@ -73,10 +73,10 @@ export enum DayEndStatus {
   CLOSED = 'CLOSED',
 }
 
-export const SUPPORTED_LANGUAGES = ['tr', 'en', 'ar', 'ku', 'fa'] as const;
+export const SUPPORTED_LANGUAGES = ['tr', 'en', 'ar', 'ku', 'ckb', 'fa'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
-export const RTL_LANGUAGES: Language[] = ['ar', 'ku', 'fa'];
+export const RTL_LANGUAGES: Language[] = ['ar', 'ckb', 'fa'];
 
 export const DEFAULT_CURRENCIES: CurrencyCode[] = [
   CurrencyCode.IQD,

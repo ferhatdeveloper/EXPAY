@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { CreateBranchInput } from '@doviz/shared';
 
 @Injectable()
 export class BranchesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   async list() {
     return this.prisma.branch.findMany({
@@ -30,8 +34,12 @@ export class BranchesService {
     return this.prisma.branch.update({ where: { id }, data: input });
   }
 
-  async softDelete(id: string) {
+  async softDelete(id: string, reason?: string) {
     await this.get(id);
+    // R-12: reason'ı audit context'e set et
+    if (reason) {
+      this.audit.setReason(reason);
+    }
     return this.prisma.branch.update({ where: { id }, data: { deletedAt: new Date(), active: false } });
   }
 }

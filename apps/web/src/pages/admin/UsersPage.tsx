@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   Users,
@@ -31,6 +32,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { currentNumberLocale, formatDateTime } from '@/lib/format';
 
 interface User {
   id: string;
@@ -55,24 +57,24 @@ interface Branch {
   name: string;
 }
 
-const ROLE_TONES: Record<string, { label: string; bg: string; tone: string }> = {
+const ROLE_TONES: Record<string, { labelKey: string; bg: string; tone: string }> = {
   ADMIN: {
-    label: 'Admin',
+    labelKey: 'admin.roleAdmin',
     bg: 'bg-violet-100 dark:bg-violet-900/40',
     tone: 'text-violet-700 dark:text-violet-300',
   },
   MANAGER: {
-    label: 'Müdür',
+    labelKey: 'admin.manager',
     bg: 'bg-blue-100 dark:bg-blue-900/40',
     tone: 'text-blue-700 dark:text-blue-300',
   },
   CASHIER: {
-    label: 'Veznedar',
+    labelKey: 'vezne.veznedar',
     bg: 'bg-emerald-100 dark:bg-emerald-900/40',
     tone: 'text-emerald-700 dark:text-emerald-300',
   },
   ACCOUNTANT: {
-    label: 'Muhasebeci',
+    labelKey: 'admin.roleAccountant',
     bg: 'bg-amber-100 dark:bg-amber-900/40',
     tone: 'text-amber-700 dark:text-amber-300',
   },
@@ -81,6 +83,7 @@ const ROLE_TONES: Record<string, { label: string; bg: string; tone: string }> = 
 const PIE_COLORS = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
 
 export function UsersPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState('');
@@ -117,7 +120,7 @@ export function UsersPage() {
   const create = useMutation({
     mutationFn: (data: unknown) => api.post('/users', data).then((r) => r.data),
     onSuccess: () => {
-      toast.success('Kullanıcı oluşturuldu');
+      toast.success(t('admin.userCreated', { defaultValue: 'Kullanıcı oluşturuldu' }));
       queryClient.invalidateQueries({ queryKey: ['users'] });
       setShowForm(false);
       reset();
@@ -165,24 +168,37 @@ export function UsersPage() {
       counts[code] = (counts[code] ?? 0) + 1;
     }
     return Object.entries(counts).map(([code, value]) => ({
-      name: ROLE_TONES[code]?.label ?? code,
+      name: ROLE_TONES[code]?.labelKey
+        ? t(ROLE_TONES[code].labelKey, {
+            defaultValue:
+              code === 'ADMIN'
+                ? 'Admin'
+                : code === 'MANAGER'
+                  ? 'Müdür'
+                  : code === 'CASHIER'
+                    ? 'Veznedar'
+                    : code === 'ACCOUNTANT'
+                      ? 'Muhasebeci'
+                      : code,
+          })
+        : code,
       code,
       value,
     }));
-  }, [items]);
+  }, [items, t]);
 
   return (
-    <div className="-mx-6 -my-6 min-h-[calc(100vh-3.5rem)] bg-gray-50 p-6 dark:bg-slate-950">
+    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-slate-50">
               <Users className="h-6 w-6 text-blue-600" />
-              Kullanıcılar
+              {t('admin.users')}
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-              Sistem kullanıcılarını, rolleri ve şube atamalarını yönetin
+              {t('admin.usersSubtitle')}
             </p>
           </div>
           <Button
@@ -190,7 +206,7 @@ export function UsersPage() {
             className="bg-blue-600 text-white hover:bg-blue-700"
           >
             <Plus className="mr-2 h-4 w-4" />
-            {showForm ? 'İptal' : 'Yeni Kullanıcı'}
+            {showForm ? t('common.cancel') : t('admin.newUser')}
           </Button>
         </div>
 
@@ -204,10 +220,10 @@ export function UsersPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.total.toLocaleString('tr-TR')}
+                {stats.total.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Toplam Kullanıcı</div>
-              <div className="mt-2 text-xs text-blue-600">Sistem genelinde</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('admin.totalUsers')}</div>
+              <div className="mt-2 text-xs text-blue-600">{t('admin.systemWide')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -218,9 +234,9 @@ export function UsersPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.active.toLocaleString('tr-TR')}
+                {stats.active.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Aktif</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('admin.activeUsers')}</div>
               <div className="mt-2 text-xs text-emerald-600">
                 {stats.total
                   ? `%${Math.round((stats.active / stats.total) * 100)}`
@@ -236,10 +252,10 @@ export function UsersPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.inactive.toLocaleString('tr-TR')}
+                {stats.inactive.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Pasif</div>
-              <div className="mt-2 text-xs text-rose-600">Devre dışı</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('admin.inactiveUsers')}</div>
+              <div className="mt-2 text-xs text-rose-600">{t('admin.disabled')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -250,10 +266,10 @@ export function UsersPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.todayLogins.toLocaleString('tr-TR')}
+                {stats.todayLogins.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Bugün Giriş</div>
-              <div className="mt-2 text-xs text-violet-600">Son 24 saat</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('admin.todayLogins')}</div>
+              <div className="mt-2 text-xs text-violet-600">{t('admin.last24h')}</div>
             </CardContent>
           </Card>
         </div>
@@ -266,15 +282,21 @@ export function UsersPage() {
                 <div>
                   <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                     <Users className="h-4 w-4 text-blue-600" />
-                    Kullanıcı Listesi
+                    {t('admin.userList')}
                   </CardTitle>
-                  <CardDescription>{filtered.length} / {stats.total} kullanıcı</CardDescription>
+                  <CardDescription>
+                    {t('admin.usersShown', {
+                      shown: filtered.length,
+                      total: stats.total,
+                      defaultValue: '{{shown}} / {{total}} kullanıcı',
+                    })}
+                  </CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                     <Input
-                      placeholder="Kullanıcı ara..."
+                      placeholder={t('admin.searchUser')}
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       className="h-9 w-56 bg-gray-50 pl-9"
@@ -285,7 +307,7 @@ export function UsersPage() {
                     onChange={(e) => setBranchFilter(e.target.value)}
                     className="h-9 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm hover:bg-white"
                   >
-                    <option value="ALL">Tüm Şubeler</option>
+                    <option value="ALL">{t('admin.allBranchesFilter')}</option>
                     {(branches as Branch[]).map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.code}
@@ -297,7 +319,7 @@ export function UsersPage() {
                     onChange={(e) => setRoleFilter(e.target.value)}
                     className="h-9 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm hover:bg-white"
                   >
-                    <option value="ALL">Tüm Roller</option>
+                    <option value="ALL">{t('admin.allRoles')}</option>
                     {(roles as Role[]).map((r) => (
                       <option key={r.id} value={r.code}>
                         {r.name}
@@ -309,9 +331,9 @@ export function UsersPage() {
                     onChange={(e) => setStatusFilter(e.target.value)}
                     className="h-9 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm hover:bg-white"
                   >
-                    <option value="ALL">Tüm Durumlar</option>
-                    <option value="ACTIVE">Aktif</option>
-                    <option value="INACTIVE">Pasif</option>
+                    <option value="ALL">{t('admin.allStatuses')}</option>
+                    <option value="ACTIVE">{t('common.active')}</option>
+                    <option value="INACTIVE">{t('common.inactive')}</option>
                   </select>
                 </div>
               </div>
@@ -320,7 +342,7 @@ export function UsersPage() {
               <CardContent className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900/40">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-slate-100">
-                    <Plus className="h-4 w-4 text-blue-600" /> Yeni Kullanıcı
+                    <Plus className="h-4 w-4 text-blue-600" /> {t('admin.newUser')}
                   </h3>
                   <Button
                     size="icon"
@@ -341,32 +363,32 @@ export function UsersPage() {
                   className="grid grid-cols-1 gap-3 md:grid-cols-2"
                 >
                   <div className="space-y-1.5">
-                    <Label>Kullanıcı Adı</Label>
+                    <Label>{t('admin.username')}</Label>
                     <Input
-                      placeholder="kullanici.adi"
+                      placeholder={t('admin.usernamePlaceholder', { defaultValue: 'kullanici.adi' })}
                       className="bg-white"
                       {...register('username', { required: true })}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Ad Soyad</Label>
+                    <Label>{t('admin.fullName')}</Label>
                     <Input
-                      placeholder="Ad Soyad"
+                      placeholder={t('admin.fullName')}
                       className="bg-white"
                       {...register('fullName', { required: true })}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Eposta</Label>
+                    <Label>{t('admin.email')}</Label>
                     <Input
                       type="email"
-                      placeholder="ornek@firma.com"
+                      placeholder={t('admin.emailPlaceholder', { defaultValue: 'ornek@firma.com' })}
                       className="bg-white"
                       {...register('email')}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Şifre</Label>
+                    <Label>{t('admin.password')}</Label>
                     <Input
                       type="password"
                       className="bg-white"
@@ -374,12 +396,12 @@ export function UsersPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Rol</Label>
+                    <Label>{t('admin.role')}</Label>
                     <select
                       {...register('roleId', { required: true })}
                       className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm"
                     >
-                      <option value="">Rol seçin...</option>
+                      <option value="">{t('admin.selectRole')}</option>
                       {(roles as Role[]).map((r) => (
                         <option key={r.id} value={r.id}>
                           {r.name}
@@ -388,7 +410,7 @@ export function UsersPage() {
                     </select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Şubeler (birden fazla seçilebilir)</Label>
+                    <Label>{t('admin.branchesLabel')}</Label>
                     <select
                       {...register('branchIds')}
                       className="h-20 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm"
@@ -408,14 +430,14 @@ export function UsersPage() {
                       className="bg-gray-100 text-gray-700 hover:bg-gray-200"
                       onClick={() => setShowForm(false)}
                     >
-                      İptal
+                      {t('common.cancel')}
                     </Button>
                     <Button
                       type="submit"
                       disabled={create.isPending}
                       className="bg-blue-600 text-white hover:bg-blue-700"
                     >
-                      <Plus className="mr-2 h-4 w-4" /> Kullanıcı Oluştur
+                      <Plus className="mr-2 h-4 w-4" /> {t('admin.createUser')}
                     </Button>
                   </div>
                 </form>
@@ -426,10 +448,10 @@ export function UsersPage() {
                 <div className="px-4 py-12 text-center">
                   <Filter className="mx-auto mb-2 h-8 w-8 text-gray-300" />
                   <p className="text-sm font-medium text-gray-600 dark:text-slate-400">
-                    Kullanıcı bulunamadı
+                    {t('admin.noUsers')}
                   </p>
                   <p className="mt-1 text-xs text-gray-400">
-                    Filtreleri değiştirin veya yeni kullanıcı oluşturun
+                    {t('admin.noUsersDesc')}
                   </p>
                 </div>
               ) : (
@@ -437,25 +459,25 @@ export function UsersPage() {
                   <thead>
                     <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
                       <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                        Kullanıcı
+                        {t('common.user')}
                       </th>
                       <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                        Eposta
+                        {t('admin.email')}
                       </th>
                       <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                        Rol
+                        {t('admin.role')}
                       </th>
                       <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                        Şubeler
+                        {t('admin.branches')}
                       </th>
                       <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                        Son Giriş
+                        {t('admin.lastLogin', { defaultValue: 'Son Giriş' })}
                       </th>
                       <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-slate-400">
-                        Aktif
+                        {t('common.active')}
                       </th>
                       <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                        İşlem
+                        {t('common.action', { defaultValue: 'İşlem' })}
                       </th>
                     </tr>
                   </thead>
@@ -506,7 +528,20 @@ export function UsersPage() {
                                 meta?.tone,
                               )}
                             >
-                              {meta?.label ?? u.role?.code ?? '—'}
+                              {meta?.labelKey
+                                ? t(meta.labelKey, {
+                                    defaultValue:
+                                      u.role?.code === 'ADMIN'
+                                        ? 'Admin'
+                                        : u.role?.code === 'MANAGER'
+                                          ? 'Müdür'
+                                          : u.role?.code === 'CASHIER'
+                                            ? 'Veznedar'
+                                            : u.role?.code === 'ACCOUNTANT'
+                                              ? 'Muhasebeci'
+                                              : (u.role?.code ?? '—'),
+                                  })
+                                : (u.role?.code ?? '—')}
                             </span>
                           </td>
                           <td className="px-4 py-3">
@@ -536,13 +571,10 @@ export function UsersPage() {
                           <td className="px-4 py-3">
                             {u.lastLoginAt ? (
                               <span className="font-mono text-xs text-gray-600 dark:text-slate-400">
-                                {new Date(u.lastLoginAt).toLocaleString('tr-TR', {
-                                  dateStyle: 'short',
-                                  timeStyle: 'short',
-                                })}
+                                {formatDateTime(u.lastLoginAt)}
                               </span>
                             ) : (
-                              <span className="text-xs text-gray-400">Hiç girmedi</span>
+                              <span className="text-xs text-gray-400">{t('admin.neverLoggedIn')}</span>
                             )}
                           </td>
                           <td className="px-4 py-3 text-center">
@@ -552,7 +584,7 @@ export function UsersPage() {
                                 'relative inline-flex h-5 w-9 items-center rounded-full transition-colors',
                                 u.active ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-slate-700',
                               )}
-                              title={u.active ? 'Aktif' : 'Pasif'}
+                              title={u.active ? t('common.active') : t('common.inactive')}
                             >
                               <span
                                 className={cn(
@@ -593,15 +625,20 @@ export function UsersPage() {
             <CardHeader className="border-b border-gray-200 dark:border-slate-800">
               <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                 <PieIcon className="h-4 w-4 text-violet-600" />
-                Rol Dağılımı
+                {t('admin.roleDistribution')}
               </CardTitle>
-              <CardDescription>Toplam {stats.total} kullanıcı</CardDescription>
+              <CardDescription>
+                {t('admin.totalUsersCount', {
+                  count: stats.total,
+                  defaultValue: 'Toplam {{count}} kullanıcı',
+                })}
+              </CardDescription>
             </CardHeader>
             <CardContent className="p-4">
               {pieData.length === 0 ? (
                 <div className="flex h-56 flex-col items-center justify-center text-gray-400">
                   <PieIcon className="mb-2 h-8 w-8" />
-                  <p className="text-sm">Veri yok</p>
+                  <p className="text-sm">{t('common.noData')}</p>
                 </div>
               ) : (
                 <>

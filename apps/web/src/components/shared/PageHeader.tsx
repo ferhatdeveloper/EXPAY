@@ -1,22 +1,30 @@
-import { ReactNode } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/cn';
+import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { PageInfoButton } from './PageInfoButton';
 
-interface PageHeaderProps {
+export function PageHeader({
+  title, description, icon: Icon, actions, className,
+}: {
   title: string;
   description?: string;
+  icon?: LucideIcon;
   actions?: ReactNode;
-}
-
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
+  className?: string;
+}) {
   return (
-    <Card className="mb-4">
-      <CardContent className="p-4 flex items-center justify-between gap-4">
+    <div className={cn('flex flex-wrap items-center justify-between gap-3', className)}>
+      <div className="flex items-start gap-2">
         <div>
-          <h1 className="text-xl font-bold">{title}</h1>
-          {description && <p className="text-sm text-muted-foreground">{description}</p>}
+          <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-slate-50 sm:text-2xl">
+            {Icon && <Icon className="h-5 w-5 shrink-0 text-blue-600 sm:h-6 sm:w-6" />}
+            <span className="min-w-0 break-words">{title}</span>
+          </h1>
+          {description && <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">{description}</p>}
         </div>
-        <div className="flex items-center gap-2">{actions}</div>
-      </CardContent>
-    </Card>
+        <PageInfoButton variant="header" />
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
   );
 }

@@ -173,7 +173,8 @@ export class VezneController {
   balances(
     @Query('branchId') branchId: string,
     @Query('currencyCode') currencyCode?: string,
+    @Query('date') date?: string,
   ) {
-    return this.service.balances(branchId, currencyCode);
+    return this.service.balances(branchId, currencyCode, date);
   }
 }

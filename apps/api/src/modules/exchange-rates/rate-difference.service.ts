@@ -17,14 +17,14 @@ type Tx = Omit<
  * - BUY:  Büro yabancı aldı. Defter TRY değeri = foreignAmount * receipt.rate
  *         Gerçek TRY değeri = foreignAmount * closingSellRate
  *         Fark = gerçek - defter
- *           > 0 => KUR FARKI GİDER (656)   — büro alırken kur düştü, değeri azaldı
- *           < 0 => KUR FARKI GELİR (646)   — büro alırken kur yükseldi, değeri arttı
+ *           > 0 => KUR FARKI GELİR (646)   — kur yükseldi, varlık değerlendi
+ *           < 0 => KUR FARKI GİDER (656)   — kur düştü, varlık değer kaybetti
  *
  * - SELL: Büro yabancı sattı. Defter TRY değeri = foreignAmount * receipt.rate
  *         Gerçek TRY değeri = foreignAmount * closingBuyRate
  *         Fark = gerçek - defter
- *           > 0 => KUR FARKI GELİR (646)   — büro satarken kur yükseldi
- *           < 0 => KUR FARKI GİDER (656)   — büro satarken kur düştü
+ *           > 0 => KUR FARKI GİDER (656)   — kur yükseldi, yükümlülük arttı
+ *           < 0 => KUR FARKI GELİR (646)   — kur düştü, yükümlülük azaldı
  *
  * Voucher satırları:
  *   Gelir: 120 ALICILAR borç / 646 KUR FARKI GELİR alacak (alacaklı cari, gelir tahakkuku)
@@ -81,22 +81,19 @@ export class RateDifferenceService {
     let debitAccountCode: string;
     let creditAccountCode: string;
     let nature: 'INCOME' | 'EXPENSE';
+    // BUG FIX (P0): BUY/SELL sign semantiği.
+    // BUY:  büro yabancı aldı → döviz varlığı (alacak) arttı.
+    //   diff > 0 (kur yükselmiş → varlık değerlendi) → 646 GELİR
+    //   diff < 0 (kur düşmüş   → varlık değer kaybı) → 656 GİDER
+    // SELL: büro yabancı sattı → döviz yükümlülüğü (borç) arttı.
+    //   diff > 0 (kur yükselmiş → yükümlülük arttı)   → 656 GİDER
+    //   diff < 0 (kur düşmüş   → yükümlülük azaldı)  → 646 GELİR
     if (diff > 0) {
-      if (receipt.receiptType === 'SELL') {
-        accountCode = '646'; // KUR FARKI GELİR
-        nature = 'INCOME';
-      } else {
-        accountCode = '656'; // KUR FARKI GİDER (BUY)
-        nature = 'EXPENSE';
-      }
+      accountCode = receipt.receiptType === 'BUY' ? '646' : '656';
+      nature = receipt.receiptType === 'BUY' ? 'INCOME' : 'EXPENSE';
     } else {
-      if (receipt.receiptType === 'SELL') {
-        accountCode = '656'; // KUR FARKI GİDER (SELL)
-        nature = 'EXPENSE';
-      } else {
-        accountCode = '646'; // KUR FARKI GELİR (BUY)
-        nature = 'INCOME';
-      }
+      accountCode = receipt.receiptType === 'BUY' ? '656' : '646';
+      nature = receipt.receiptType === 'BUY' ? 'EXPENSE' : 'INCOME';
     }
 
     // Muhasebe hesaplarını bul
@@ -148,7 +145,7 @@ export class RateDifferenceService {
               accountId: (await tx.accountingAccount.findUnique({
                 where: { code: debitAccountCode },
               }))!.id,
-              currencyCode: 'TRY',
+              currencyCode: 'IQD',
               debit: absDiff,
               credit: 0,
               description: `Kur farkı (${nature === 'INCOME' ? 'gelir' : 'gider'})`,
@@ -157,7 +154,7 @@ export class RateDifferenceService {
               accountId: (await tx.accountingAccount.findUnique({
                 where: { code: creditAccountCode },
               }))!.id,
-              currencyCode: 'TRY',
+              currencyCode: 'IQD',
               debit: 0,
               credit: absDiff,
               description: `Kur farkı (${nature === 'INCOME' ? 'gelir' : 'gider'})`,
@@ -191,21 +188,11 @@ export class RateDifferenceService {
     let nature: 'INCOME' | 'EXPENSE';
     let accountCode: string;
     if (diff > 0) {
-      if (receipt.receiptType === 'SELL') {
-        accountCode = '646';
-        nature = 'INCOME';
-      } else {
-        accountCode = '656';
-        nature = 'EXPENSE';
-      }
+      accountCode = receipt.receiptType === 'BUY' ? '646' : '656';
+      nature = receipt.receiptType === 'BUY' ? 'INCOME' : 'EXPENSE';
     } else {
-      if (receipt.receiptType === 'SELL') {
-        accountCode = '656';
-        nature = 'EXPENSE';
-      } else {
-        accountCode = '646';
-        nature = 'INCOME';
-      }
+      accountCode = receipt.receiptType === 'BUY' ? '656' : '646';
+      nature = receipt.receiptType === 'BUY' ? 'EXPENSE' : 'INCOME';
     }
     return { diff, nature, accountCode };
   }

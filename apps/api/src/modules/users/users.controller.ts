@@ -1,8 +1,10 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Request } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionGuard } from '../../common/guards/permission.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
+import { ensureAuditReason } from '../../common/guards/audit-context.middleware';
 import { CreateUserSchema } from '@doviz/shared';
 import { UsersService } from './users.service';
 
@@ -53,7 +55,12 @@ export class UsersController {
 
   @Delete(':id')
   @RequirePermission('admin.users')
-  remove(@Param('id') id: string) {
-    return this.users.softDelete(id);
+  remove(@Param('id') id: string, @Req() req: Request) {
+    // R-12: audit reason zorunlu — header veya body.auditReason
+    const reason = ensureAuditReason(
+      (req.headers['x-audit-reason'] as string) ||
+        (req.body as { auditReason?: string } | undefined)?.auditReason,
+    );
+    return this.users.softDelete(id, reason);
   }
 }

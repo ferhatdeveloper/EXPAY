@@ -6,6 +6,7 @@ import type {
   EmanetReleaseInput,
   EmanetCloseInput,
   EmanetAdjustInput,
+  EmanetExitInput,
 } from './emanet.schema';
 
 @Injectable()
@@ -85,7 +86,7 @@ export class EmanetService {
       throw new BadRequestException(`İade tutarı kalan miktarı aşıyor (${currentAmt})`);
     }
 
-    const tryEq = input.amount * input.rateTRY;
+    const tryEq = input.amount * input.rateIQD;
     const newCurrent = +(currentAmt - input.amount).toFixed(4);
     const isFullClose = newCurrent <= 0.0001;
     const newStatus = isFullClose ? 'CLOSED' : 'PARTIAL';
@@ -97,7 +98,7 @@ export class EmanetService {
           type: isFullClose ? 'CLOSE' : 'RELEASE',
           currency: emanet.currency,
           amount: input.amount,
-          rateTRY: input.rateTRY,
+          rateTRY: input.rateIQD,
           tryEquivalent: tryEq,
           customerId: emanet.customerId,
           receiptId: input.receiptId ?? null,
@@ -115,7 +116,221 @@ export class EmanetService {
           closedAt: isFullClose ? new Date() : null,
           closedBy: isFullClose ? userId : null,
           closedReason: isFullClose ? input.description ?? 'Tam iade' : null,
-          currentTRYEquivalent: isFullClose ? 0 : newCurrent * input.rateTRY,
+          currentTRYEquivalent: isFullClose ? 0 : newCurrent * input.rateIQD,
+        },
+      });
+    });
+  }
+
+  /**
+   * Emanet'ten çıkış — CASH veya CUSTOMER_ACCOUNT.
+   * CASH: kasadan -amount (müşteriye ödenir). CashTransaction + Voucher (102 Borç / 120 emanet kapatma Alacak).
+   * CUSTOMER_ACCOUNT: müşteri cari hesabına +amount. CustomerMovement + Voucher.
+   * currentAmount = 0 olursa status CLOSED.
+   */
+  async exit(input: EmanetExitInput, userId: string) {
+    const emanet = await this.prisma.customerEmanet.findUnique({ where: { id: input.emanetId } });
+    if (!emanet) throw new NotFoundException('Emanet not found');
+    if (emanet.status === 'CLOSED' || emanet.status === 'FORFEIT') {
+      throw new BadRequestException(`Emanet durumu: ${emanet.status}`);
+    }
+
+    const currentAmt = Number(emanet.currentAmount);
+    if (input.amount <= 0) {
+      throw new BadRequestException('Amount pozitif olmalı');
+    }
+    if (input.amount > currentAmt + 0.0001) {
+      throw new BadRequestException(`Çıkış tutarı kalan miktarı aşıyor (${currentAmt})`);
+    }
+
+    if (input.exitMethod === 'CASH') {
+      if (!input.cashAccountId) {
+        throw new BadRequestException('CASH çıkışı için cashAccountId zorunlu');
+      }
+    } else if (input.exitMethod === 'CUSTOMER_ACCOUNT') {
+      if (!input.customerAccountCurrency) {
+        throw new BadRequestException('CUSTOMER_ACCOUNT çıkışı için customerAccountCurrency zorunlu');
+      }
+    }
+
+    const newCurrent = +(currentAmt - input.amount).toFixed(4);
+    const isFullClose = newCurrent <= 0.0001;
+    const newStatus = isFullClose ? 'CLOSED' : 'PARTIAL';
+
+    // Emanet kayıtlarında TRY karşılığı yok (kind=PRECIOUS_METAL olabilir), bu yüzden
+    // muhasebe satırlarında 120 emanet kapatma hesabı için currentTRYEquivalent'i kullanmıyoruz;
+    // bunun yerine amount bilgisini emanet.currency cinsinden yazıyoruz.
+    const description =
+      input.description ??
+      (input.exitMethod === 'CASH'
+        ? `Emanet çıkış — nakit ödeme (${emanet.currency})`
+        : `Emanet çıkış — cari aktarımı`);
+
+    return this.prisma.$transaction(async (tx) => {
+      if (input.exitMethod === 'CASH') {
+        // CashTransaction — kasadan -amount
+        await tx.cashTransaction.create({
+          data: {
+            branchId: emanet.branchId,
+            cashAccountId: input.cashAccountId!,
+            currencyCode: emanet.currency,
+            debit: 0,
+            credit: input.amount,
+            description,
+            refType: 'EMANET_EXIT',
+            refId: emanet.id,
+          },
+        });
+        // AccountingVoucher: 120 emanet kapatma Borç (currentTRYEquivalent kullanmıyoruz, amount emanet.currency cinsinden yazılır)
+        // Burada currency = emanet.currency; muhasebe defteri TRY üzerinden tutulduğundan emanet TRY ise direkt yaz,
+        // değilse bilgi amaçlı foreign-currency accountingLine not'u bırakılmaz. Bu işlem TRY zorunlu olduğundan
+        // entryTRYEquivalent kullanılır (girişte hesaplanan TRY değeri).
+        const entryTRY = Number(emanet.entryTRYEquivalent);
+        const ratio = currentAmt === 0 ? 0 : input.amount / currentAmt;
+        const tryLine = +(entryTRY * ratio).toFixed(4);
+
+        const branch = await tx.branch.findUnique({
+          where: { id: emanet.branchId },
+          select: { country: true, timezone: true },
+        });
+        const day = new Date();
+        const ymd = `${day.getFullYear()}${String(day.getMonth() + 1).padStart(2, '0')}${String(day.getDate()).padStart(2, '0')}`;
+        const todayCount = await tx.accountingVoucher.count({
+          where: { branchId: emanet.branchId, createdAt: { gte: new Date(day.setHours(0, 0, 0, 0)) } },
+        });
+        const voucherNo = `V-${ymd}-${String(todayCount + 1).padStart(5, '0')}`;
+
+        const voucher = await tx.accountingVoucher.create({
+          data: {
+            branchId: emanet.branchId,
+            voucherNo,
+            voucherType: 'NORMAL',
+            voucherDate: new Date(),
+            description: `Emanet çıkış (nakit) — ${emanet.referenceNo}`,
+            totalDebit: tryLine,
+            totalCredit: tryLine,
+            userId,
+          },
+        });
+        // 120 Borç (emanetten çıkış), 102 Alacak (kasadan ödeme)
+        const acc120 = await tx.accountingAccount.findUnique({ where: { code: '120' } });
+        const acc102 = await tx.accountingAccount.findUnique({ where: { code: '102' } });
+        if (!acc120 || !acc102) {
+          throw new BadRequestException('Muhasebe hesapları (120/102) tanımsız');
+        }
+        await tx.accountingVoucherLine.create({
+          data: {
+            voucherId: voucher.id,
+            accountId: acc120.id,
+            currencyCode: 'IQD',
+            debit: tryLine,
+            credit: 0,
+            description: 'Emanet kapatma (borç)',
+          },
+        });
+        await tx.accountingVoucherLine.create({
+          data: {
+            voucherId: voucher.id,
+            accountId: acc102.id,
+            currencyCode: 'IQD',
+            debit: 0,
+            credit: tryLine,
+            description: 'Kasa çıkışı',
+          },
+        });
+      } else {
+        // CUSTOMER_ACCOUNT — cari hesaba +amount
+        const targetCurrency = input.customerAccountCurrency!;
+        await tx.customerMovement.create({
+          data: {
+            branchId: emanet.branchId,
+            customerId: emanet.customerId,
+            userId,
+            currencyCode: targetCurrency,
+            direction: 'CREDIT',
+            amount: input.amount,
+            description,
+            refType: 'EMANET_EXIT',
+            refId: emanet.id,
+          },
+        });
+        // AccountingVoucher: 120 emanet kapatma Borç, 120 Müşteri Cari Alacak
+        const entryTRY = Number(emanet.entryTRYEquivalent);
+        const ratio = currentAmt === 0 ? 0 : input.amount / currentAmt;
+        const tryLine = +(entryTRY * ratio).toFixed(4);
+
+        const day = new Date();
+        const ymd = `${day.getFullYear()}${String(day.getMonth() + 1).padStart(2, '0')}${String(day.getDate()).padStart(2, '0')}`;
+        const todayCount = await tx.accountingVoucher.count({
+          where: { branchId: emanet.branchId, createdAt: { gte: new Date(day.setHours(0, 0, 0, 0)) } },
+        });
+        const voucherNo = `V-${ymd}-${String(todayCount + 1).padStart(5, '0')}`;
+
+        const voucher = await tx.accountingVoucher.create({
+          data: {
+            branchId: emanet.branchId,
+            voucherNo,
+            voucherType: 'NORMAL',
+            voucherDate: new Date(),
+            description: `Emanet çıkış (cari) — ${emanet.referenceNo}`,
+            totalDebit: tryLine,
+            totalCredit: tryLine,
+            userId,
+          },
+        });
+        const acc120 = await tx.accountingAccount.findUnique({ where: { code: '120' } });
+        if (!acc120) {
+          throw new BadRequestException('Muhasebe hesabı (120) tanımsız');
+        }
+        await tx.accountingVoucherLine.create({
+          data: {
+            voucherId: voucher.id,
+            accountId: acc120.id,
+            currencyCode: 'IQD',
+            debit: tryLine,
+            credit: 0,
+            description: 'Emanet kapatma (borç)',
+          },
+        });
+        await tx.accountingVoucherLine.create({
+          data: {
+            voucherId: voucher.id,
+            accountId: acc120.id,
+            currencyCode: 'IQD',
+            debit: 0,
+            credit: tryLine,
+            description: 'Müşteri cari alacak',
+          },
+        });
+      }
+
+      // EmanetTransaction (type='EXIT')
+      await tx.customerEmanetTransaction.create({
+        data: {
+          emanetId: emanet.id,
+          type: 'EXIT',
+          currency: emanet.currency,
+          amount: input.amount,
+          rateTRY: Number(emanet.entryRate),
+          tryEquivalent: +(Number(emanet.entryTRYEquivalent) * (input.amount / currentAmt || 0)).toFixed(4),
+          customerId: emanet.customerId,
+          cashAccountId: input.exitMethod === 'CASH' ? input.cashAccountId ?? null : null,
+          description,
+          createdBy: userId,
+        },
+      });
+
+      return tx.customerEmanet.update({
+        where: { id: emanet.id },
+        data: {
+          currentAmount: isFullClose ? 0 : newCurrent,
+          status: newStatus,
+          closedAt: isFullClose ? new Date() : null,
+          closedBy: isFullClose ? userId : null,
+          closedReason: isFullClose ? description : null,
+          currentTRYEquivalent: isFullClose
+            ? 0
+            : +(Number(emanet.entryTRYEquivalent) * (newCurrent / Number(emanet.initialAmount || 1))).toFixed(4),
         },
       });
     });
@@ -133,7 +348,7 @@ export class EmanetService {
       {
         emanetId: input.emanetId,
         amount: current,
-        rateTRY: input.rateTRY,
+        rateIQD: input.rateIQD,
         receiptId: input.receiptId,
         cashAccountId: input.cashAccountId,
         description: input.reason ?? 'Tam iade',
@@ -158,7 +373,7 @@ export class EmanetService {
 
     const isFullClose = Math.abs(newCurrent) <= 0.0001;
     const newStatus = isFullClose ? 'CLOSED' : 'PARTIAL';
-    const tryEq = Math.abs(input.amount) * input.rateTRY;
+    const tryEq = Math.abs(input.amount) * input.rateIQD;
 
     return this.prisma.$transaction(async (tx) => {
       await tx.customerEmanetTransaction.create({
@@ -167,7 +382,7 @@ export class EmanetService {
           type: 'ADJUST',
           currency: emanet.currency,
           amount: input.amount,
-          rateTRY: input.rateTRY,
+          rateTRY: input.rateIQD,
           tryEquivalent: tryEq,
           customerId: emanet.customerId,
           description: `Düzeltme: ${input.reason}`,
@@ -183,7 +398,7 @@ export class EmanetService {
           closedAt: isFullClose ? new Date() : null,
           closedBy: isFullClose ? userId : null,
           closedReason: isFullClose ? `Düzeltme: ${input.reason}` : null,
-          currentTRYEquivalent: isFullClose ? 0 : newCurrent * input.rateTRY,
+          currentTRYEquivalent: isFullClose ? 0 : newCurrent * input.rateIQD,
         },
       });
     });

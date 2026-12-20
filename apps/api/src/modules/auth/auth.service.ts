@@ -6,6 +6,7 @@ import * as crypto from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthUser } from "@doviz/shared";
 import { CreateUserInput, LoginInput } from '@doviz/shared';
+import { SettingsService } from '../settings/settings.service';
 
 @Injectable()
 export class AuthService {
@@ -13,6 +14,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly settings: SettingsService,
   ) {}
 
   async login(input: LoginInput) {
@@ -50,7 +52,8 @@ export class AuthService {
 
     const tokens = await this.issueTokens(authUser);
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-    return { user: authUser, ...tokens };
+    const settings = await this.settings.get('default');
+    return { user: authUser, settings, ...tokens };
   }
 
   async refresh(refreshToken: string) {
@@ -75,6 +78,8 @@ export class AuthService {
     });
     const permissions = stored.user.role.permissions.map((rp) => rp.permission.code);
     const branchIds = stored.user.branches.map((b) => b.branchId);
+    const defaultBranchId =
+      stored.user.branches.find((b) => b.isDefault)?.branchId ?? branchIds[0];
     const authUser: AuthUser = {
       id: stored.user.id,
       username: stored.user.username,
@@ -82,7 +87,7 @@ export class AuthService {
       roleCode: stored.user.role.code,
       permissions,
       branchIds,
-      defaultBranchId: branchIds[0],
+      defaultBranchId,
       language: stored.user.language,
     };
     return this.issueTokens(authUser);

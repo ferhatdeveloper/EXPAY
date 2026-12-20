@@ -30,7 +30,7 @@ model Branch {
   address     String?  @db.VarChar(255)
   phone       String?  @db.VarChar(30)
   active      Boolean  @default(true)
-  country     Country  @default(TR)
+  country     Country  @default(IQ)
   timezone    String?  @db.VarChar(64)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -54,6 +54,8 @@ model Branch {
   auditLogs ChangeAuditLog[]
   fiscalYear BranchFiscalYear[]
   queueTickets QueueTicket[]
+  moneyTransfers MoneyTransfer[]
+  payoutTransfers MoneyTransfer[] @relation("MoneyTransferPayoutBranch")
 }
 
 /// Müşteri Bilgi Ekranı (TV/Kiosk) için sıra yönetimi.
@@ -143,6 +145,7 @@ model User {
   openedEmanets  CustomerEmanet[] @relation("EmanetOpener")
   closedEmanets  CustomerEmanet[] @relation("EmanetCloser")
   emanetTransactions CustomerEmanetTransaction[]
+  moneyTransfers     MoneyTransfer[]
 }
 
 model UserBranchAssignment {
@@ -349,6 +352,17 @@ model VezneReceipt {
   tryAmount     Decimal       @db.Decimal(20, 4)
   customerId    String?
   customerName  String?       @db.VarChar(150)
+  customerPhone String?       @db.VarChar(30)
+  idType        String?       @db.VarChar(20)
+  idNumber      String?       @db.VarChar(40)
+  /// true = masraf tutarın içinden, false = haricen (üstüne).
+  feeIncluded   Boolean       @default(false)
+  feePercent    Decimal       @default(0) @db.Decimal(8, 4)
+  feeFixed      Decimal       @default(0) @db.Decimal(20, 4)
+  /// Kural / yüzdeye göre olması gereken masraf.
+  feeExpected   Decimal       @default(0) @db.Decimal(20, 4)
+  /// Tahsil edilen (alınan) masraf — elle değiştirilebilir.
+  feeTotal      Decimal       @default(0) @db.Decimal(20, 4)
   description   String?       @db.VarChar(255)
   status        ReceiptStatus @default(POSTED)
   originalId    String?
@@ -371,13 +385,10 @@ model VezneReceipt {
   @@index([branchId, receiptDate])
   @@index([userId, receiptDate])
   @@index([branchId, receiptNo])
+  @@index([idNumber])
 }
 
-enum TransferStatus {
-  PENDING
-  COMPLETED
-  CANCELLED
-}
+// TransferStatus ve TransferChannel asagida (MoneyTransfer blogunda) tanimlidir.
 
 model VezneTransfer {
   id            String         @id @default(uuid())
@@ -386,7 +397,7 @@ model VezneTransfer {
   toDrawerId    String?
   currencyCode  String
   amount        Decimal        @db.Decimal(20, 4)
-  status        TransferStatus @default(COMPLETED)
+  status        String         @default("COMPLETED")
   description   String?        @db.VarChar(255)
   userId        String
   transferDate  DateTime       @default(now())
@@ -426,7 +437,7 @@ model CashAccount {
   branchId     String
   code         String   @db.VarChar(20)
   name         String   @db.VarChar(150)
-  currencyCode String   @default("TRY")
+  currencyCode String   @default("IQD")
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -435,6 +446,7 @@ model CashAccount {
   branch       Branch            @relation(fields: [branchId], references: [id])
   transactions CashTransaction[]
   movements    CashMovement[]
+  moneyTransfers MoneyTransfer[]
 
   @@unique([branchId, code])
 }
@@ -497,6 +509,8 @@ model Customer {
   email       String?  @db.VarChar(150)
   taxNumber   String?  @db.VarChar(30)
   address     String?  @db.VarChar(255)
+  idType      String?  @db.VarChar(20)
+  idNumber    String?  @db.VarChar(40)
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -506,8 +520,10 @@ model Customer {
   movements  CustomerMovement[]
   receipts   VezneReceipt[]
   emanets    CustomerEmanet[]
+  moneyTransferSender MoneyTransfer[] @relation("MoneyTransferSender")
 
   @@unique([branchId, code])
+  @@index([idNumber])
 }
 
 enum CustomerMovementDirection {
@@ -630,7 +646,7 @@ model AccountingAccount {
   name         String   @db.VarChar(150)
   parentCode   String?  @db.VarChar(20)
   type         String   @db.VarChar(20)
-  currencyCode String   @default("TRY")
+  currencyCode String   @default("IQD")
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -674,7 +690,7 @@ model AccountingVoucherLine {
   id            String  @id @default(uuid())
   voucherId     String
   accountId     String
-  currencyCode  String  @default("TRY")
+  currencyCode  String  @default("IQD")
   debit         Decimal @default(0) @db.Decimal(20, 4)
   credit        Decimal @default(0) @db.Decimal(20, 4)
   description   String? @db.VarChar(255)
@@ -789,4 +805,115 @@ model JobDefinition {
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+// ============== MONEY TRANSFER (Para Gönderimi + USD/IQD Pivot) ==============
+// EXPAY Exchange para transferi modülü. Sender (Customer) -> Receiver (başka ülke/kişi).
+// Pivot para birimi: TRY (TR şubesi) veya IQD (IQ şubesi) — pivot TRY ise payoutAmount TRY cinsinden,
+// pivot IQD ise payoutAmount IQD cinsinden yazılır (sistem içi muhasebe kolaylığı).
+// channel: CASH_PICKUP | BANK_ACCOUNT | WALLET — payout yöntemi.
+
+enum TransferChannel {
+  CASH_PICKUP
+  BANK_ACCOUNT
+  WALLET
+}
+
+enum TransferStatus {
+  DRAFT
+  POSTED
+  PAID_OUT
+  CANCELLED
+  REFUNDED
+}
+
+model MoneyTransfer {
+  id                  String           @id @default(uuid())
+  branchId            String
+  /// Nakit teslimin yapılacağı şube. Boşsa gönderen şube öder.
+  payoutBranchId      String?
+  userId              String
+  transferNo          String           @unique @db.VarChar(40)
+  currencyCode        String           @db.VarChar(8)
+  amount              Decimal          @db.Decimal(20, 4)
+  feeFixed            Decimal          @default(0) @db.Decimal(20, 4)
+  feePercent          Decimal          @default(0) @db.Decimal(8, 4)
+  /// Kurala göre hesaplanan (olması gereken) komisyon.
+  feeExpected         Decimal          @default(0) @db.Decimal(20, 4)
+  /// Tahsil edilen (alınan) komisyon — manuel override edilebilir.
+  feeTotal            Decimal          @db.Decimal(20, 4)
+  /// true = içinden (tutardan kesilir), false = haricen (üstüne eklenir).
+  feeIncluded         Boolean          @default(false)
+  payoutAmount        Decimal          @db.Decimal(20, 4)
+  payoutCurrency      String           @db.VarChar(8)
+  appliedRate         Decimal          @db.Decimal(20, 8)
+  channel             TransferChannel
+  status              TransferStatus   @default(DRAFT)
+  senderId            String
+  receiverFullName    String           @db.VarChar(150)
+  receiverPhone       String?          @db.VarChar(30)
+  receiverCountry     String           @db.VarChar(8)
+  receiverCity        String?          @db.VarChar(80)
+  receiverAddress     String?          @db.VarChar(255)
+  receiverBankName    String?          @db.VarChar(80)
+  receiverIBAN        String?          @db.VarChar(40)
+  receiverWalletId    String?          @db.VarChar(80)
+  pickupCode          String?          @db.VarChar(20)
+  idDocumentType      String?          @db.VarChar(20)
+  idDocumentNumber    String?          @db.VarChar(40)
+  idDocumentImage     String?          @db.Text
+  idDocumentMime      String?          @db.VarChar(40)
+  idCapturedAt        DateTime?
+  cashAccountId       String?
+  cashTxnId           String?
+  customerTxnId       String?
+  voucherId           String?
+  receiptId           String?
+  postedAt            DateTime?
+  paidOutAt           DateTime?
+  cancelledAt         DateTime?
+  cancellationReason  String?          @db.VarChar(255)
+  notes               String?          @db.VarChar(500)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  deletedAt           DateTime?
+
+  branch      Branch       @relation(fields: [branchId], references: [id])
+  payoutBranch Branch?     @relation("MoneyTransferPayoutBranch", fields: [payoutBranchId], references: [id])
+  user        User         @relation(fields: [userId], references: [id])
+  sender      Customer     @relation("MoneyTransferSender", fields: [senderId], references: [id])
+  cashAccount CashAccount? @relation(fields: [cashAccountId], references: [id])
+
+  @@index([branchId, createdAt])
+  @@index([payoutBranchId, status])
+  @@index([transferNo])
+  @@index([status])
+  @@index([receiverCountry])
+}
+
+/// Branch + businessDate başına unique transfer numarası sayacı (R-15 stili).
+/// `allocateTransferNo` transaction içinde atomik artırılır.
+model TransferSequence {
+  branchId     String
+  businessDate DateTime @db.Date
+  lastNo       Int      @default(0)
+
+  @@id([branchId, businessDate])
+}
+
+/// Şube bazlı (veya global — branchId null) komisyon kuralları.
+/// Eşleşme: branchId OR null + currencyCode + channel + amount BETWEEN minAmount AND maxAmount.
+/// Eşleşmezse fee = 0 (default).
+model TransferFeeRule {
+  id            String           @id @default(uuid())
+  branchId      String?
+  currencyCode  String           @db.VarChar(8)
+  channel       TransferChannel
+  minAmount     Decimal?         @db.Decimal(20, 4)
+  maxAmount     Decimal?         @db.Decimal(20, 4)
+  feeFixed      Decimal          @default(0) @db.Decimal(20, 4)
+  feePercent    Decimal          @default(0) @db.Decimal(8, 4)
+  active        Boolean          @default(true)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 }

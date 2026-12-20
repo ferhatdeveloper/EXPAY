@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Box,
@@ -22,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatNumber } from '@/lib/format';
+import { useBranchId } from '@/hooks/use-branch-id';
 
 interface Customer {
   id: string;
@@ -61,14 +63,15 @@ interface NewEmanetForm {
 
 const CURRENCY_OPTIONS = ['USD', 'EUR', 'GBP', 'CHF', 'XAU', 'XAG', 'IQD'];
 const METAL_OPTIONS = [
-  { code: 'XAU', name: 'Altın', defaultPurity: 0.9167 },
-  { code: 'XAG', name: 'Gümüş', defaultPurity: 0.925 },
-  { code: 'XPT', name: 'Platin', defaultPurity: 0.95 },
+  { code: 'XAU', nameKey: 'cari.gold', defaultPurity: 0.9167 },
+  { code: 'XAG', nameKey: 'cari.silver', defaultPurity: 0.925 },
+  { code: 'XPT', nameKey: 'cari.platinum', defaultPurity: 0.95 },
 ];
 
 export function EmanetNewPage() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
-  const branchId = user?.defaultBranchId;
+  const branchId = useBranchId();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -102,23 +105,23 @@ export function EmanetNewPage() {
 
   const submit = async () => {
     if (!form.customerId) {
-      toast.error('Müşteri seçin');
+      toast.error(t('cari.selectCustomerToast'));
       return;
     }
     if (!form.branchId) {
-      toast.error('Şube bilgisi eksik');
+      toast.error(t('cari.branchMissing'));
       return;
     }
     if (form.initialAmount <= 0) {
-      toast.error('Tutar pozitif olmalı');
+      toast.error(t('cari.amountMustBePositive'));
       return;
     }
     if (form.entryRate <= 0) {
-      toast.error('Giriş kuru pozitif olmalı');
+      toast.error(t('cari.entryRateMustBePositive'));
       return;
     }
     if (form.kind === 'PRECIOUS_METAL' && !form.metalType) {
-      toast.error('Metal türü seçin');
+      toast.error(t('cari.selectMetalType'));
       return;
     }
 
@@ -144,11 +147,11 @@ export function EmanetNewPage() {
       if (form.expiresAt) payload.expiresAt = new Date(form.expiresAt).toISOString();
 
       const res = await api.post('/emanet', payload);
-      toast.success('Emanet açıldı: ' + res.data.referenceNo);
+      toast.success(t('cari.emanetOpened', { ref: res.data.referenceNo }));
       queryClient.invalidateQueries({ queryKey: ['emanet', branchId] });
       navigate(`/cari/emanet/${res.data.id}`);
     } catch (e: any) {
-      toast.error(e?.response?.data?.message ?? 'Emanet açılamadı');
+      toast.error(e?.response?.data?.message ?? t('cari.emanetOpenFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -157,14 +160,14 @@ export function EmanetNewPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Yeni Emanet Aç"
-        description="Müşteriden alınan döviz/kıymetli maden emanete alınır"
+        title={t('cari.openNewEmanet')}
+        description={t('cari.openNewEmanetDesc')}
         icon={Box}
         actions={
           <Link to="/cari/emanet">
             <Button variant="outline" size="sm" className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Geri
+              {t('common.back')}
             </Button>
           </Link>
         }
@@ -176,19 +179,19 @@ export function EmanetNewPage() {
             <CardHeader className="p-4 border-b border-gray-200 dark:border-slate-800">
               <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                 <Box className="h-5 w-5 text-blue-600" />
-                Emanet Bilgileri
+                {t('cari.emanetInfo')}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-4">
               {/* Müşteri seçimi */}
               <div className="space-y-1">
-                <Label className="text-xs text-gray-600 dark:text-slate-400">Müşteri *</Label>
+                <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.customer')} *</Label>
                 <select
                   value={form.customerId}
                   onChange={(e) => update({ customerId: e.target.value })}
                   className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
                 >
-                  <option value="">-- Müşteri seçin --</option>
+                  <option value="">{t('cari.selectCustomerPlaceholder')}</option>
                   {customers.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.code} - {c.fullName}
@@ -197,14 +200,14 @@ export function EmanetNewPage() {
                 </select>
                 {selectedCustomer && (
                   <p className="mt-1 text-xs text-gray-500">
-                    Şube: <span className="font-mono">{selectedCustomer.branchId}</span>
+                    {t('cari.branchColon')} <span className="font-mono">{selectedCustomer.branchId}</span>
                   </p>
                 )}
               </div>
 
               {/* Tür seçimi */}
               <div className="space-y-1">
-                <Label className="text-xs text-gray-600 dark:text-slate-400">Emanet Türü *</Label>
+                <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.emanetKind')} *</Label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -216,7 +219,7 @@ export function EmanetNewPage() {
                     }`}
                   >
                     <Coins className="h-4 w-4" />
-                    Döviz
+                    {t('cari.fx')}
                   </button>
                   <button
                     type="button"
@@ -228,7 +231,7 @@ export function EmanetNewPage() {
                     }`}
                   >
                     <Scale className="h-4 w-4" />
-                    Kıymetli Maden
+                    {t('cari.preciousMetal')}
                   </button>
                 </div>
               </div>
@@ -237,7 +240,7 @@ export function EmanetNewPage() {
               {form.kind === 'CURRENCY' ? (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="space-y-1">
-                    <Label className="text-xs text-gray-600 dark:text-slate-400">Currency *</Label>
+                    <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.currency')} *</Label>
                     <select
                       value={form.currency}
                       onChange={(e) => update({ currency: e.target.value })}
@@ -251,22 +254,22 @@ export function EmanetNewPage() {
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-gray-600 dark:text-slate-400">Birim</Label>
+                    <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.unit')}</Label>
                     <select
                       value={form.unit}
                       onChange={(e) => update({ unit: e.target.value as any })}
                       className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
                     >
-                      <option value="PIECE">Adet</option>
-                      <option value="GRAM">Gram</option>
-                      <option value="OUNCE">Ons</option>
+                      <option value="PIECE">{t('common.piece')}</option>
+                      <option value="GRAM">{t('cari.gram')}</option>
+                      <option value="OUNCE">{t('cari.ounce')}</option>
                     </select>
                   </div>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   <div className="space-y-1">
-                    <Label className="text-xs text-gray-600 dark:text-slate-400">Metal *</Label>
+                    <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.metalLabel')} *</Label>
                     <select
                       value={form.metalType ?? 'XAU'}
                       onChange={(e) => {
@@ -281,13 +284,13 @@ export function EmanetNewPage() {
                     >
                       {METAL_OPTIONS.map((m) => (
                         <option key={m.code} value={m.code}>
-                          {m.name} ({m.code})
+                          {t(m.nameKey)} ({m.code})
                         </option>
                       ))}
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-gray-600 dark:text-slate-400">Ağırlık (gram)</Label>
+                    <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.weightGrams')}</Label>
                     <Input
                       type="number"
                       step="0.0001"
@@ -298,7 +301,7 @@ export function EmanetNewPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-gray-600 dark:text-slate-400">Ayar (Saflık)</Label>
+                    <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.purityFineness')}</Label>
                     <Input
                       type="number"
                       step="0.0001"
@@ -317,7 +320,7 @@ export function EmanetNewPage() {
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div className="space-y-1 md:col-span-2">
                   <Label className="text-xs text-gray-600 dark:text-slate-400">
-                    Tutar ({form.kind === 'PRECIOUS_METAL' ? 'gram' : form.currency}) *
+                    {t('cari.amountWithUnit', { unit: form.kind === 'PRECIOUS_METAL' ? t('cari.gramUnit') : form.currency })} *
                   </Label>
                   <Input
                     type="number"
@@ -330,7 +333,7 @@ export function EmanetNewPage() {
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs text-gray-600 dark:text-slate-400">
-                    {form.kind === 'PRECIOUS_METAL' ? 'TRY / gram' : 'Kur (TRY)'} *
+                    {form.kind === 'PRECIOUS_METAL' ? t('cari.tryPerGram') : t('cari.rateTry')} *
                   </Label>
                   <Input
                     type="number"
@@ -348,19 +351,19 @@ export function EmanetNewPage() {
                 <div className="space-y-1">
                   <Label className="text-xs text-gray-600 dark:text-slate-400 flex items-center gap-1">
                     <MapPin className="h-3 w-3" />
-                    Saklama Yeri
+                    {t('cari.storageLocation')}
                   </Label>
                   <Input
                     value={form.storageLocation ?? ''}
                     onChange={(e) => update({ storageLocation: e.target.value })}
-                    placeholder="Kasa K-2 / Banka Cell / Vault Room"
+                    placeholder={t('cari.storagePlaceholder')}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
                   />
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs text-gray-600 dark:text-slate-400 flex items-center gap-1">
                     <Hash className="h-3 w-3" />
-                    Kasa/Vault No
+                    {t('cari.vaultCashNo')}
                   </Label>
                   <Input
                     value={form.vaultNumber ?? ''}
@@ -374,7 +377,7 @@ export function EmanetNewPage() {
               {/* Tarih ve açıklama */}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className="space-y-1">
-                  <Label className="text-xs text-gray-600 dark:text-slate-400">Vade (opsiyonel)</Label>
+                  <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.dueOptional')}</Label>
                   <Input
                     type="date"
                     value={form.expiresAt ? form.expiresAt.slice(0, 10) : ''}
@@ -383,11 +386,11 @@ export function EmanetNewPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs text-gray-600 dark:text-slate-400">Açıklama</Label>
+                  <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.description')}</Label>
                   <Input
                     value={form.description ?? ''}
                     onChange={(e) => update({ description: e.target.value })}
-                    placeholder="Müşteri talebi, özel not..."
+                    placeholder={t('cari.emanetDescPlaceholder')}
                     className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
                   />
                 </div>
@@ -396,7 +399,7 @@ export function EmanetNewPage() {
               <div className="flex justify-end gap-2 pt-2">
                 <Link to="/cari/emanet">
                   <Button variant="outline" type="button" className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200">
-                    İptal
+                    {t('common.cancel')}
                   </Button>
                 </Link>
                 <Button
@@ -408,12 +411,12 @@ export function EmanetNewPage() {
                   {submitting ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Kaydediliyor…
+                      {t('common.saving')}
                     </>
                   ) : (
                     <>
                       <Save className="mr-2 h-4 w-4" />
-                      Emanet Aç
+                      {t('cari.openEmanetBtn')}
                     </>
                   )}
                 </Button>
@@ -428,39 +431,39 @@ export function EmanetNewPage() {
             <CardHeader className="p-4 border-b border-gray-200 dark:border-slate-800">
               <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                 <Coins className="h-5 w-5 text-green-600" />
-                Önizleme
+                {t('vezne.preview')}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-3 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-500">Müşteri</span>
+                <span className="text-gray-500">{t('common.customer')}</span>
                 <span className="font-medium text-gray-900 dark:text-slate-50">
                   {selectedCustomer?.fullName ?? '—'}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Tür</span>
+                <span className="text-gray-500">{t('cari.kind')}</span>
                 <Badge variant="outline">
-                  {form.kind === 'PRECIOUS_METAL' ? `Maden (${form.metalType ?? 'XAU'})` : `Döviz (${form.currency})`}
+                  {form.kind === 'PRECIOUS_METAL' ? t('cari.metalWithType', { type: form.metalType ?? 'XAU' }) : t('cari.fxWithCurrency', { currency: form.currency })}
                 </Badge>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Tutar</span>
+                <span className="text-gray-500">{t('common.amount')}</span>
                 <span className="font-mono font-semibold text-gray-900 dark:text-slate-50">
                   {formatNumber(form.initialAmount || 0, "tr", 4)} {form.kind === 'PRECIOUS_METAL' ? 'gr' : form.currency}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Kur</span>
+                <span className="text-gray-500">{t('common.rate')}</span>
                 <span className="font-mono text-gray-700 dark:text-slate-300">
-                  1 {form.currency} = {formatNumber(form.entryRate || 0, "tr", 4)} ₺
+                  1 {form.currency} = {formatNumber(form.entryRate || 0, "tr", 4)} IQD
                 </span>
               </div>
               <div className="border-t border-gray-200 dark:border-slate-800 pt-3 mt-3">
                 <div className="flex justify-between">
-                  <span className="text-gray-500">TRY Karşılığı</span>
+                  <span className="text-gray-500">{t('cari.iqdEquivalent')}</span>
                   <span className="font-mono text-base font-bold text-green-700 dark:text-green-400">
-                    {formatNumber(tryValue, "tr", 2)} ₺
+                    {formatNumber(tryValue, "tr", 2)} IQD
                   </span>
                 </div>
               </div>
@@ -469,15 +472,15 @@ export function EmanetNewPage() {
 
           <Card className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-lg">
             <CardContent className="p-4 text-xs text-amber-900 dark:text-amber-300 space-y-1">
-              <p className="font-semibold">📌 Not</p>
+              <p className="font-semibold">📌 {t('common.note')}</p>
               <p>
-                Emanet açıldığında referans no otomatik üretilir (EMT-YYYY-NNNNN).
+                {t('cari.emanetNoteRef')}
               </p>
               <p>
-                Aynı müşteri için birden fazla emanet açılabilir; her biri ayrı kayıt olarak takip edilir.
+                {t('cari.emanetNoteMultiple')}
               </p>
               <p>
-                Müşteri istediği zaman kısmi veya tam iade yapabilir.
+                {t('cari.emanetNoteRelease')}
               </p>
             </CardContent>
           </Card>

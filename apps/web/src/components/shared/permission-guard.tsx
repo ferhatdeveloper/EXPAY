@@ -16,5 +16,7 @@ export function PermissionGuard({ permission, children }: Props) {
 }
 
 export function AuthGuard({ children }: { children: ReactNode }) {
-  return <PermissionGuard>{children}</PermissionGuard>;
+  const user = useAuthStore((s) => s.user);
+  if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
 }

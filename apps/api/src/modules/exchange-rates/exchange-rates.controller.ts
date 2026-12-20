@@ -14,13 +14,17 @@ import { RequirePermission } from '../../common/decorators/require-permission.de
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { UpsertExchangeRateSchema } from '@doviz/shared';
 import { ExchangeRatesService } from './exchange-rates.service';
+import { RateFeedService } from './rate-feed.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthUser } from "@doviz/shared";
 
 @Controller('exchange-rates')
 @UseGuards(JwtAuthGuard, PermissionGuard, BranchAccessGuard)
 export class ExchangeRatesController {
-  constructor(private readonly service: ExchangeRatesService) {}
+  constructor(
+    private readonly service: ExchangeRatesService,
+    private readonly feeds: RateFeedService,
+  ) {}
 
   @Post()
   @RequirePermission('rate.free')
@@ -60,6 +64,19 @@ export class ExchangeRatesController {
   @RequirePermission('rate.free')
   current(@Query('branchId') branchId: string) {
     return this.service.currentFree(branchId);
+  }
+
+  /**
+   * Günlük piyasa kuru için Harem, Irak piyasası ve merkez bankası panolarını çeker.
+   * Kayıt yazmaz; sayfa önerilen IQD kurlarını forma doldurur.
+   */
+  @Get('feeds')
+  @RequirePermission('rate.view')
+  pullFeeds(
+    @Query('branchId') branchId?: string,
+    @Query('rateType') rateType?: 'FREE' | 'RAW_FREE',
+  ) {
+    return this.feeds.pull(branchId, rateType === 'RAW_FREE' ? 'RAW_FREE' : 'FREE');
   }
 
   @Get('closing')
@@ -143,6 +160,8 @@ export class ExchangeRatesController {
         rawBuyRate?: number;
         rawSellRate?: number;
       }>;
+      source?: 'MANUAL' | 'MARKET';
+      applyToAllBranches?: boolean;
     },
     @CurrentUser() user: AuthUser,
   ) {

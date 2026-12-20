@@ -1,9 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class TechnicalService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   // ===== Phone Definitions =====
   listPhones() {
@@ -18,7 +22,11 @@ export class TechnicalService {
     return this.prisma.phoneDefinition.update({ where: { id }, data: input });
   }
 
-  deletePhone(id: string) {
+  deletePhone(id: string, reason?: string) {
+    // R-12: reason'ı audit context'e set et
+    if (reason) {
+      this.audit.setReason(reason);
+    }
     return this.prisma.phoneDefinition.delete({ where: { id } });
   }
 
@@ -58,7 +66,11 @@ export class TechnicalService {
     return this.prisma.jobDefinition.update({ where: { id }, data: input });
   }
 
-  deleteJob(id: string) {
+  deleteJob(id: string, reason?: string) {
+    // R-12: reason'ı audit context'e set et
+    if (reason) {
+      this.audit.setReason(reason);
+    }
     return this.prisma.jobDefinition.delete({ where: { id } });
   }
 }

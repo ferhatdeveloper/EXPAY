@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   Building2,
@@ -37,6 +38,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {  currentNumberLocale  } from '@/lib/format';
 
 interface Branch {
   id: string;
@@ -67,6 +69,7 @@ interface FormVals {
 }
 
 export function BranchesPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [countryFilter, setCountryFilter] = useState<'ALL' | 'TR' | 'IQ'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
@@ -98,7 +101,7 @@ export function BranchesPage() {
     mutationFn: (data: FormVals) =>
       api.post('/branches', data).then((r) => r.data),
     onSuccess: () => {
-      toast.success('Şube oluşturuldu');
+      toast.success(t('admin.branchCreated', { defaultValue: 'Şube oluşturuldu' }));
       queryClient.invalidateQueries({ queryKey: ['branches'] });
       setShowForm(false);
       reset();
@@ -133,26 +136,26 @@ export function BranchesPage() {
   const chartData = useMemo(
     () => [
       {
-        name: 'Şubeler',
+        name: t('admin.branches'),
         TR: stats.tr,
         IQ: stats.iq,
       },
     ],
-    [stats],
+    [stats, t],
   );
 
   return (
-    <div className="-mx-6 -my-6 min-h-[calc(100vh-3.5rem)] bg-gray-50 p-6 dark:bg-slate-950">
+    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-slate-50">
               <Building2 className="h-6 w-6 text-blue-600" />
-              Şubeler
+              {t('admin.branches')}
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-              Tüm mağaza ve şubelerin lokasyon, spread ve durum bilgileri
+              {t('admin.branchesSubtitle')}
             </p>
           </div>
           <Button
@@ -160,7 +163,7 @@ export function BranchesPage() {
             className="bg-blue-600 text-white hover:bg-blue-700"
           >
             <Plus className="mr-2 h-4 w-4" />
-            {showForm ? 'İptal' : 'Yeni Şube'}
+            {showForm ? t('common.cancel') : t('admin.newBranch')}
           </Button>
         </div>
 
@@ -174,10 +177,10 @@ export function BranchesPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.total.toLocaleString('tr-TR')}
+                {stats.total.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Toplam Şube</div>
-              <div className="mt-2 text-xs text-blue-600">Tüm lokasyonlar</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('admin.totalBranches')}</div>
+              <div className="mt-2 text-xs text-blue-600">{t('admin.allLocations')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -188,10 +191,10 @@ export function BranchesPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.tr.toLocaleString('tr-TR')}
+                {stats.tr.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">TR Şube</div>
-              <div className="mt-2 text-xs text-rose-600">Türkiye</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('admin.trBranches')}</div>
+              <div className="mt-2 text-xs text-rose-600">{t('admin.countryTR')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -202,10 +205,10 @@ export function BranchesPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.iq.toLocaleString('tr-TR')}
+                {stats.iq.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">IQ Şube</div>
-              <div className="mt-2 text-xs text-emerald-600">Irak</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('admin.iqBranches')}</div>
+              <div className="mt-2 text-xs text-emerald-600">{t('admin.countryIQ')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -216,10 +219,10 @@ export function BranchesPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.active.toLocaleString('tr-TR')}
+                {stats.active.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Aktif</div>
-              <div className="mt-2 text-xs text-amber-600">Çalışır durumda</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('common.active')}</div>
+              <div className="mt-2 text-xs text-amber-600">{t('admin.active')}</div>
             </CardContent>
           </Card>
         </div>
@@ -231,9 +234,9 @@ export function BranchesPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
-                    <Plus className="h-4 w-4 text-blue-600" /> Yeni Şube
+                    <Plus className="h-4 w-4 text-blue-600" /> {t('admin.newBranch')}
                   </CardTitle>
-                  <CardDescription>Şube bilgileri ve müdür ataması</CardDescription>
+                  <CardDescription>{t('admin.branchFormDesc', { defaultValue: 'Şube bilgileri ve müdür ataması' })}</CardDescription>
                 </div>
                 <Button size="icon" variant="ghost" onClick={() => setShowForm(false)}>
                   <X className="h-4 w-4" />
@@ -246,7 +249,7 @@ export function BranchesPage() {
                 className="grid grid-cols-1 gap-4 md:grid-cols-3"
               >
                 <div className="space-y-2">
-                  <Label>Kod</Label>
+                  <Label>{t('admin.branchCode')}</Label>
                   <Input
                     placeholder="IST-001"
                     className="bg-gray-50"
@@ -254,33 +257,33 @@ export function BranchesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>İsim</Label>
+                  <Label>{t('admin.branchName')}</Label>
                   <Input
-                    placeholder="Merkez Şube"
+                    placeholder={t('admin.branchNamePlaceholder', { defaultValue: 'Merkez Şube' })}
                     className="bg-gray-50"
                     {...register('name', { required: true })}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Şehir</Label>
+                  <Label>{t('admin.city')}</Label>
                   <Input
-                    placeholder="İstanbul"
+                    placeholder={t('admin.cityPlaceholder', { defaultValue: 'İstanbul' })}
                     className="bg-gray-50"
                     {...register('city')}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Ülke</Label>
+                  <Label>{t('admin.country')}</Label>
                   <select
                     {...register('country', { required: true })}
                     className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm"
                   >
-                    <option value="TR">🇹🇷 Türkiye</option>
-                    <option value="IQ">🇮🇶 Irak</option>
+                    <option value="TR">{t('dashboard.regionTR')}</option>
+                    <option value="IQ">{t('dashboard.regionIQ')}</option>
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Timezone</Label>
+                  <Label>{t('admin.timezone')}</Label>
                   <select
                     {...register('timezone')}
                     className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm"
@@ -290,7 +293,7 @@ export function BranchesPage() {
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Default Spread (%)</Label>
+                  <Label>{t('admin.defaultSpreadPercent')}</Label>
                   <Input
                     type="number"
                     step="0.0001"
@@ -299,15 +302,15 @@ export function BranchesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Müdür</Label>
+                  <Label>{t('admin.manager')}</Label>
                   <Input
-                    placeholder="Ad Soyad"
+                    placeholder={t('admin.fullName')}
                     className="bg-gray-50"
                     {...register('manager')}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Müdür Eposta</Label>
+                  <Label>{t('admin.managerEmail')}</Label>
                   <Input
                     type="email"
                     className="bg-gray-50"
@@ -315,7 +318,7 @@ export function BranchesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Telefon</Label>
+                  <Label>{t('admin.branchPhone')}</Label>
                   <Input
                     placeholder="+90 212 ..."
                     className="bg-gray-50"
@@ -323,9 +326,9 @@ export function BranchesPage() {
                   />
                 </div>
                 <div className="md:col-span-3 space-y-2">
-                  <Label>Adres</Label>
+                  <Label>{t('admin.branchAddress')}</Label>
                   <Input
-                    placeholder="Açık adres"
+                    placeholder={t('admin.addressPlaceholder', { defaultValue: 'Açık adres' })}
                     className="bg-gray-50"
                     {...register('address')}
                   />
@@ -337,14 +340,14 @@ export function BranchesPage() {
                     className="bg-gray-100 text-gray-700 hover:bg-gray-200"
                     onClick={() => setShowForm(false)}
                   >
-                    İptal
+                    {t('common.cancel')}
                   </Button>
                   <Button
                     type="submit"
                     disabled={create.isPending}
                     className="bg-blue-600 text-white hover:bg-blue-700"
                   >
-                    <Plus className="mr-2 h-4 w-4" /> Şube Oluştur
+                    <Plus className="mr-2 h-4 w-4" /> {t('admin.createBranch')}
                   </Button>
                 </div>
               </form>
@@ -358,9 +361,9 @@ export function BranchesPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
-                  <Filter className="h-4 w-4 text-blue-600" /> Filtre
+                  <Filter className="h-4 w-4 text-blue-600" /> {t('admin.filter', { defaultValue: 'Filtre' })}
                 </CardTitle>
-                <CardDescription>Ülke ve durum filtresi</CardDescription>
+                <CardDescription>{t('admin.filterByCountryStatus')}</CardDescription>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -373,7 +376,7 @@ export function BranchesPage() {
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
                   )}
                 >
-                  Tümü
+                  {t('common.all')}
                 </Button>
                 <Button
                   size="sm"
@@ -385,7 +388,7 @@ export function BranchesPage() {
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
                   )}
                 >
-                  🇹🇷 Türkiye
+                  {t('dashboard.regionTR')}
                 </Button>
                 <Button
                   size="sm"
@@ -397,7 +400,7 @@ export function BranchesPage() {
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
                   )}
                 >
-                  🇮🇶 Irak
+                  {t('dashboard.regionIQ')}
                 </Button>
                 <select
                   value={statusFilter}
@@ -406,9 +409,9 @@ export function BranchesPage() {
                   }
                   className="h-9 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm hover:bg-white"
                 >
-                  <option value="ALL">Tüm Durumlar</option>
-                  <option value="ACTIVE">Aktif</option>
-                  <option value="INACTIVE">Pasif</option>
+                  <option value="ALL">{t('admin.allStatuses')}</option>
+                  <option value="ACTIVE">{t('common.active')}</option>
+                  <option value="INACTIVE">{t('common.inactive')}</option>
                 </select>
               </div>
             </div>
@@ -418,7 +421,7 @@ export function BranchesPage() {
               <div className="px-4 py-12 text-center">
                 <Filter className="mx-auto mb-2 h-8 w-8 text-gray-300" />
                 <p className="text-sm font-medium text-gray-600 dark:text-slate-400">
-                  Şube bulunamadı
+                  {t('dashboard.noBranchesFound')}
                 </p>
               </div>
             ) : (
@@ -426,28 +429,28 @@ export function BranchesPage() {
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Kod
+                      {t('admin.branchCode')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      İsim
+                      {t('admin.branchName')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Şehir
+                      {t('admin.city')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Ülke
+                      {t('admin.country')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Timezone
+                      {t('admin.timezone')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Default Spread
+                      {t('admin.defaultSpread')}
                     </th>
                     <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Aktif
+                      {t('common.active')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      İşlem
+                      {t('common.action', { defaultValue: 'İşlem' })}
                     </th>
                   </tr>
                 </thead>
@@ -506,7 +509,7 @@ export function BranchesPage() {
                             'relative inline-flex h-5 w-9 items-center rounded-full transition-colors',
                             b.active ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-slate-700',
                           )}
-                          title={b.active ? 'Aktif' : 'Pasif'}
+                          title={b.active ? t('common.active') : t('common.inactive')}
                         >
                           <span
                             className={cn(
@@ -539,9 +542,9 @@ export function BranchesPage() {
           <CardHeader className="border-b border-gray-200 dark:border-slate-800">
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <BarChart3 className="h-4 w-4 text-blue-600" />
-              Ülke Karşılaştırması
+              {t('admin.countryComparison')}
             </CardTitle>
-            <CardDescription>TR vs IQ şube dağılımı</CardDescription>
+            <CardDescription>{t('admin.countryComparisonDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="p-4">
             <div className="h-72">
@@ -558,8 +561,8 @@ export function BranchesPage() {
                     }}
                   />
                   <Legend />
-                  <Bar dataKey="TR" name="🇹🇷 Türkiye" fill="#ef4444" radius={[8, 8, 0, 0]} />
-                  <Bar dataKey="IQ" name="🇮🇶 Irak" fill="#10b981" radius={[8, 8, 0, 0]} />
+                  <Bar dataKey="TR" name={t('dashboard.regionTR')} fill="#ef4444" radius={[8, 8, 0, 0]} />
+                  <Bar dataKey="IQ" name={t('dashboard.regionIQ')} fill="#10b981" radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

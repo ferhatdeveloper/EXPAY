@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -19,6 +19,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
+import { useBranchStore } from '@/stores/branch-store';
+import { useBranchId } from '@/hooks/use-branch-id';
+import { formatTime } from '@/lib/format';
 
 interface CurrencyRow {
   currency: string;
@@ -29,8 +32,39 @@ interface CurrencyRow {
   sellSpread: number;
   buyRate: number | null;
   sellRate: number | null;
+  rawBuyRate?: number | null;
+  rawSellRate?: number | null;
+  feedSource?: string | null;
   effectiveAt: string | null;
   lastUpdateHoursAgo: number | null;
+}
+
+interface FeedQuote {
+  currency: string;
+  buyRate: number;
+  sellRate: number;
+}
+
+interface FeedSource {
+  id: 'HAREM' | 'IRAQ_MARKET' | 'CENTRAL_BANK';
+  ok: boolean;
+  asOf: string | null;
+  error: string | null;
+  quotes: FeedQuote[];
+  note: string;
+}
+
+interface FeedResponse {
+  fetchedAt: string;
+  sources: FeedSource[];
+  suggested: Array<{
+    currency: string;
+    buyRate: number;
+    sellRate: number;
+    rawBuyRate: number;
+    rawSellRate: number;
+    source: string;
+  }>;
 }
 
 interface Branch {
@@ -48,19 +82,26 @@ const numberInputClass =
 export function RateDailyInputPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const userDefaultBranch = useAuthStore((s) => s.user?.defaultBranchId);
+  const activeBranchId = useBranchId();
+  const setActiveBranchId = useBranchStore((s) => s.setBranchId);
   const userPermissions = useAuthStore((s) => s.user?.permissions ?? []);
   const canUpdate =
     useAuthStore((s) => s.user?.roleCode) === 'ADMIN' ||
     userPermissions.includes('rate.update');
 
   const [branchId, setBranchId] = useState<string>('');
+  const [applyToAllBranches, setApplyToAllBranches] = useState(true);
   const [rateType, setRateType] = useState<'FREE' | 'RAW_FREE'>('FREE');
   const [rows, setRows] = useState<CurrencyRow[]>([]);
   const [filter, setFilter] = useState('');
   const [bulkPercent, setBulkPercent] = useState<number>(0);
   const [bulkCurrencies, setBulkCurrencies] = useState<string[] | null>(null);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
+  const [feedSource, setFeedSource] = useState<'SUGGESTED' | 'HAREM' | 'IRAQ_MARKET' | 'CENTRAL_BANK'>(
+    'SUGGESTED',
+  );
+  const [filledFromFeed, setFilledFromFeed] = useState(false);
+  const autoFillKey = useRef('');
 
   // Şubeler
   const { data: branches = [] } = useQuery<Branch[]>({
@@ -68,13 +109,10 @@ export function RateDailyInputPage() {
     queryFn: async () => (await api.get('/branches')).data,
   });
 
-  // İlk açılışta varsayılan şubeyi seç
+  // Üst bardaki şube seçimi ile aynı şubeyi kullan
   useEffect(() => {
-    if (branchId || branches.length === 0) return;
-    const def =
-      branches.find((b) => b.code === 'MAIN') ?? branches[0];
-    if (def) setBranchId(def.id);
-  }, [branches, branchId]);
+    if (activeBranchId) setBranchId(activeBranchId);
+  }, [activeBranchId]);
 
   // Şube veya kur tipi değişince son kurları çek
   const {
@@ -95,7 +133,98 @@ export function RateDailyInputPage() {
 
   useEffect(() => {
     setRows(latest);
+    setFilledFromFeed(false);
   }, [latest]);
+
+  const feedsQ = useQuery({
+    queryKey: ['rate-feeds', branchId, rateType],
+    enabled: !!branchId,
+    queryFn: async () =>
+      (
+        await api.get('/exchange-rates/feeds', {
+          params: { branchId, rateType },
+        })
+      ).data as FeedResponse,
+    staleTime: 60_000,
+  });
+
+  function applyFeed(source: typeof feedSource = feedSource, silent = false) {
+    const feed = feedsQ.data;
+    if (!feed) {
+      if (!silent) toast.error(t('rate.feedFailed'));
+      return;
+    }
+    const board =
+      source === 'SUGGESTED'
+        ? feed.suggested
+        : (feed.sources.find((s) => s.id === source)?.quotes ?? []).map((q) => {
+            const rawBuy = Number(q.buyRate);
+            const rawSell = Number(q.sellRate);
+            const row = rows.find((r) => r.currency === q.currency);
+            const buySpread = Number(row?.buySpread ?? 0);
+            const sellSpread = Number(row?.sellSpread ?? 0);
+            return {
+              currency: q.currency,
+              buyRate:
+                rateType === 'FREE' ? Number((rawBuy * (1 - buySpread / 100)).toFixed(6)) : rawBuy,
+              sellRate:
+                rateType === 'FREE' ? Number((rawSell * (1 + sellSpread / 100)).toFixed(6)) : rawSell,
+              rawBuyRate: rawBuy,
+              rawSellRate: rawSell,
+              source,
+            };
+          });
+    if (board.length === 0) {
+      if (!silent) toast.error(t('rate.feedEmpty'));
+      return;
+    }
+    const byCode = new Map(board.map((q) => [q.currency, q]));
+    setRows((prev) =>
+      prev.map((row) => {
+        const quote = byCode.get(row.currency);
+        if (!quote) {
+          if (row.currency === 'IQD') {
+            return {
+              ...row,
+              buyRate: 1,
+              sellRate: 1,
+              rawBuyRate: 1,
+              rawSellRate: 1,
+              feedSource: 'IRAQ_MARKET',
+            };
+          }
+          return {
+            ...row,
+            buyRate: null,
+            sellRate: null,
+            rawBuyRate: null,
+            rawSellRate: null,
+            feedSource: null,
+          };
+        }
+        return {
+          ...row,
+          buyRate: Number(quote.buyRate),
+          sellRate: Number(quote.sellRate),
+          rawBuyRate: Number(quote.rawBuyRate ?? quote.buyRate),
+          rawSellRate: Number(quote.rawSellRate ?? quote.sellRate),
+          feedSource: quote.source ?? source,
+        };
+      }),
+    );
+    setFilledFromFeed(true);
+    if (!silent) toast.success(t('rate.feedFilled', { count: board.length }));
+  }
+
+  useEffect(() => {
+    if (!feedsQ.data || latest.length === 0 || !branchId) return;
+    const key = `${branchId}:${rateType}`;
+    if (autoFillKey.current === key) return;
+    autoFillKey.current = key;
+    applyFeed('SUGGESTED', true);
+    // İlk yüklemede kaynak kurlarını forma al.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feedsQ.data, latest.length, branchId, rateType]);
 
   function updateRow(
     currency: string,
@@ -109,7 +238,7 @@ export function RateDailyInputPage() {
 
   function applyBulkPercent() {
     if (bulkPercent === 0) {
-      toast.info('Yüzde 0 — bir değişiklik uygulanmadı');
+      toast.info(t('rate.percentZeroNoChange'));
       return;
     }
     const factor = 1 + bulkPercent / 100;
@@ -131,9 +260,12 @@ export function RateDailyInputPage() {
       }),
     );
     toast.success(
-      `%${bulkPercent} ${
-        targets ? `${targets.size} para için` : 'tüm kurlara'
-      } uygulandı (önizleme)`,
+      t('rate.bulkPreviewApplied', {
+        percent: bulkPercent,
+        scope: targets
+          ? t('rate.forCurrenciesCount', { count: targets.size })
+          : t('rate.forAllRates'),
+      }),
     );
   }
 
@@ -159,13 +291,13 @@ export function RateDailyInputPage() {
           : r,
       ),
     );
-    toast.success(`${currency}: spread otomatik uygulandı`);
+    toast.success(t('rate.spreadAutoApplied', { currency }));
   }
 
   function fillFromLatest(currency: string) {
     const latestRow = latest.find((r) => r.currency === currency);
     if (!latestRow || latestRow.buyRate === null || latestRow.sellRate === null) {
-      toast.error(`${currency} için mevcut kur yok`);
+      toast.error(t('rate.noCurrentRate', { currency }));
       return;
     }
     setRows((prev) =>
@@ -181,11 +313,19 @@ export function RateDailyInputPage() {
     mutationFn: async (payload: {
       branchId: string;
       rateType: 'FREE' | 'RAW_FREE';
-      rates: Array<{ currency: string; buyRate: number; sellRate: number }>;
+      rates: Array<{
+        currency: string;
+        buyRate: number;
+        sellRate: number;
+        rawBuyRate?: number;
+        rawSellRate?: number;
+      }>;
+      source?: 'MANUAL' | 'MARKET';
+      applyToAllBranches?: boolean;
     }) => (await api.post('/exchange-rates/daily-input', payload)).data,
     onSuccess: (data: { updated: number }) => {
-      setLastSaved(new Date().toLocaleTimeString('tr-TR'));
-      toast.success(`${data.updated} kur güncellendi`);
+      setLastSaved(formatTime(new Date()));
+      toast.success(t('rate.ratesUpdated', { count: data.updated }));
       queryClient.invalidateQueries({
         queryKey: ['latest-for-input', branchId, rateType],
       });
@@ -193,7 +333,7 @@ export function RateDailyInputPage() {
     },
     onError: (err: { response?: { data?: { message?: string } }; message?: string }) => {
       toast.error(
-        err?.response?.data?.message ?? err?.message ?? 'Giriş başarısız',
+        err?.response?.data?.message ?? err?.message ?? t('rate.inputFailed'),
       );
     },
   });
@@ -207,7 +347,7 @@ export function RateDailyInputPage() {
     }) => (await api.post('/exchange-rates/bulk-adjust', payload)).data,
     onSuccess: (data: { updated: number; percentChange: number }) => {
       toast.success(
-        `${data.updated} kur %${data.percentChange} ile güncellendi`,
+        t('rate.bulkUpdated', { count: data.updated, percent: data.percentChange }),
       );
       queryClient.invalidateQueries({
         queryKey: ['latest-for-input', branchId, rateType],
@@ -216,7 +356,7 @@ export function RateDailyInputPage() {
     },
     onError: (err: { response?: { data?: { message?: string } }; message?: string }) => {
       toast.error(
-        err?.response?.data?.message ?? err?.message ?? 'Bulk adjust başarısız',
+        err?.response?.data?.message ?? err?.message ?? t('rate.bulkAdjustFailed'),
       );
     },
   });
@@ -233,16 +373,20 @@ export function RateDailyInputPage() {
         Number(r.sellRate) > 0,
     );
     if (filled.length === 0) {
-      toast.warning('En az bir kur doldurmalısınız');
+      toast.warning(t('rate.fillAtLeastOne'));
       return;
     }
     saveMutation.mutate({
       branchId,
       rateType,
+      applyToAllBranches,
+      source: filledFromFeed ? 'MARKET' : 'MANUAL',
       rates: filled.map((r) => ({
         currency: r.currency,
         buyRate: Number(r.buyRate),
         sellRate: Number(r.sellRate),
+        rawBuyRate: r.rawBuyRate ?? undefined,
+        rawSellRate: r.rawSellRate ?? undefined,
       })),
     });
   }
@@ -250,11 +394,11 @@ export function RateDailyInputPage() {
   function commitBulkAdjust() {
     if (!branchId) return;
     if (bulkPercent === 0) {
-      toast.warning('Yüzde 0 — bulk adjust uygulanmaz');
+      toast.warning(t('rate.percentZeroNoBulk'));
       return;
     }
     const confirm = window.confirm(
-      `Şubenin tüm ${rateType} kurları %${bulkPercent} oranında güncellenecek. Onaylıyor musunuz?`,
+      t('rate.bulkConfirm', { type: rateType, percent: bulkPercent }),
     );
     if (!confirm) return;
     bulkAdjustMutation.mutate({
@@ -301,20 +445,42 @@ export function RateDailyInputPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={t('rate.dailyInput', { defaultValue: 'Günlük Piyasa Kuru' })}
-        description="Serbest piyasa kurlarını toplu gir veya yüzde ile güncelle"
+        title={t('rate.dailyInput')}
+        description={t('rate.dailyInputDesc')}
         icon={Calculator}
         actions={
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
+              onClick={() => {
+                void feedsQ.refetch().then(() => applyFeed(feedSource));
+              }}
+              disabled={!branchId || feedsQ.isFetching}
+            >
+              {feedsQ.isFetching ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="mr-2 h-4 w-4" />
+              )}
+              {t('vezne.pullRate')}
+            </Button>
+            <Button
+              variant="outline"
               onClick={commitBulkAdjust}
               disabled={!canUpdate || saving || bulkPercent === 0}
-              title="Tüm kurlara yüzdeyi uygula ve DB'ye yaz"
+              title={t('rate.applyBulkTitle')}
             >
               <TrendingUp className="mr-2 h-4 w-4" />
-              Bulk % Uygula
+              {t('rate.bulkApply')}
             </Button>
+            <label className="flex items-center gap-2 text-xs text-gray-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={applyToAllBranches}
+                onChange={(e) => setApplyToAllBranches(e.target.checked)}
+              />
+              {t('rate.applyToAllBranches')}
+            </label>
             <Button
               onClick={saveAll}
               disabled={!canUpdate || saving || stats.filled === 0}
@@ -326,12 +492,102 @@ export function RateDailyInputPage() {
                 <Save className="mr-2 h-4 w-4" />
               )}
               {saving
-                ? 'Kaydediliyor...'
-                : `${stats.filled} Kur Kaydet`}
+                ? t('common.saving')
+                : t('rate.saveRatesCount', { count: stats.filled })}
             </Button>
           </div>
         }
       />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('rate.feedTitle')}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-gray-600 dark:text-slate-400">{t('rate.feedDesc')}</p>
+          <div className="grid gap-3 md:grid-cols-3">
+            {(['HAREM', 'IRAQ_MARKET', 'CENTRAL_BANK'] as const).map((id) => {
+              const source = feedsQ.data?.sources.find((s) => s.id === id);
+              const usd = source?.quotes.find((q) => q.currency === 'USD');
+              const label =
+                id === 'HAREM'
+                  ? t('rate.feedHarem')
+                  : id === 'IRAQ_MARKET'
+                    ? t('rate.feedIraq')
+                    : t('rate.feedCentral');
+              const pending = Boolean(branchId) && !feedsQ.data && !feedsQ.isError;
+              const errorText =
+                source?.id === 'HAREM' && source.error
+                  ? t('rate.feedHaremBlocked')
+                  : source?.error;
+              return (
+                <div
+                  key={id}
+                  className="rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-sm font-semibold text-gray-900 dark:text-slate-100">{label}</div>
+                    <Badge
+                      variant="outline"
+                      className={
+                        pending
+                          ? 'text-gray-600'
+                          : source?.ok
+                            ? 'text-green-700'
+                            : 'text-orange-700'
+                      }
+                    >
+                      {pending
+                        ? t('common.loading')
+                        : source?.ok
+                          ? t('rate.feedOk')
+                          : t('rate.feedUnavailable')}
+                    </Badge>
+                  </div>
+                  <div className="mt-2 font-mono text-lg text-gray-900 dark:text-slate-50">
+                    {usd ? `${usd.buyRate.toFixed(2)} / ${usd.sellRate.toFixed(2)}` : '—'}
+                  </div>
+                  <div className="text-xs text-gray-500">{t('rate.feedUsd')}</div>
+                  {source?.asOf && (
+                    <div className="mt-1 text-xs text-gray-500">
+                      {t('rate.feedAsOf', { time: source.asOf })}
+                    </div>
+                  )}
+                  {errorText && (
+                    <div className="mt-1 text-xs text-orange-600">{errorText}</div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="mb-1 block text-xs text-gray-600 dark:text-slate-400">
+                {t('rate.feedFillFrom')}
+              </label>
+              <select
+                value={feedSource}
+                onChange={(e) =>
+                  setFeedSource(e.target.value as typeof feedSource)
+                }
+                className={inputClass}
+              >
+                <option value="SUGGESTED">{t('rate.feedSuggested')}</option>
+                <option value="IRAQ_MARKET">{t('rate.feedIraq')}</option>
+                <option value="HAREM">{t('rate.feedHarem')}</option>
+                <option value="CENTRAL_BANK">{t('rate.feedCentral')}</option>
+              </select>
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => applyFeed(feedSource)}
+              disabled={!feedsQ.data || feedsQ.isFetching}
+            >
+              {t('rate.feedApply')}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Toolbar */}
       <Card>
@@ -339,14 +595,17 @@ export function RateDailyInputPage() {
           <div className="grid gap-4 md:grid-cols-5">
             <div>
               <label className="text-xs text-gray-600 dark:text-slate-400 mb-1 block">
-                Şube
+                {t('common.branch')}
               </label>
               <select
                 value={branchId}
-                onChange={(e) => setBranchId(e.target.value)}
+                onChange={(e) => {
+                  setBranchId(e.target.value);
+                  setActiveBranchId(e.target.value);
+                }}
                 className={inputClass}
               >
-                <option value="">— seçiniz —</option>
+                <option value="">{t('common.selectDashed')}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.code} — {b.name}
@@ -357,7 +616,7 @@ export function RateDailyInputPage() {
 
             <div>
               <label className="text-xs text-gray-600 dark:text-slate-400 mb-1 block">
-                Kur Tipi
+                {t('rate.rateType')}
               </label>
               <select
                 value={rateType}
@@ -366,26 +625,26 @@ export function RateDailyInputPage() {
                 }
                 className={inputClass}
               >
-                <option value="FREE">Serbest Piyasa</option>
-                <option value="RAW_FREE">Ham Serbest</option>
+                <option value="FREE">{t('rate.freeMarket')}</option>
+                <option value="RAW_FREE">{t('rate.typeRawFree')}</option>
               </select>
             </div>
 
             <div>
               <label className="text-xs text-gray-600 dark:text-slate-400 mb-1 block">
-                Filtre
+                {t('common.filterLabel')}
               </label>
               <input
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                placeholder="Para ara..."
+                placeholder={t('rate.searchCurrencyPlaceholder')}
                 className={inputClass}
               />
             </div>
 
             <div>
               <label className="text-xs text-gray-600 dark:text-slate-400 mb-1 block">
-                Bulk Yüzde (±)
+                {t('rate.bulkPercentLabel')}
               </label>
               <div className="flex gap-1">
                 <input
@@ -401,7 +660,7 @@ export function RateDailyInputPage() {
                   variant="outline"
                   className="px-3"
                   onClick={applyBulkPercent}
-                  title="Önizleme olarak tüm satırlara uygula"
+                  title={t('rate.previewBulkTitle')}
                   disabled={bulkPercent === 0}
                 >
                   {bulkPercent > 0 ? (
@@ -417,7 +676,7 @@ export function RateDailyInputPage() {
 
             <div>
               <label className="text-xs text-gray-600 dark:text-slate-400 mb-1 block">
-                İşlem
+                {t('common.action')}
               </label>
               <Button
                 variant="outline"
@@ -430,30 +689,30 @@ export function RateDailyInputPage() {
                 ) : (
                   <RefreshCw className="mr-2 h-4 w-4" />
                 )}
-                Yenile
+                {t('common.refresh')}
               </Button>
             </div>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-gray-100 pt-4 dark:border-slate-800">
             <Badge variant="outline">
-              <strong>{stats.filled}</strong>/{stats.total} kur girildi
+              {t('rate.enteredCount', { filled: stats.filled, total: stats.total })}
             </Badge>
             {stats.empty > 0 && (
               <Badge variant="outline" className="text-red-600 border-red-200">
-                {stats.empty} boş
+                {t('rate.emptyCount', { count: stats.empty })}
               </Badge>
             )}
             {stats.stale > 0 && (
               <Badge variant="outline" className="text-orange-600 border-orange-200">
                 <AlertCircle className="mr-1 h-3 w-3" />
-                {stats.stale} kur 24 saatten eski
+                {t('rate.staleCount', { count: stats.stale })}
               </Badge>
             )}
             {lastSaved && (
               <span className="flex items-center gap-1 text-xs text-green-600 dark:text-green-400">
                 <CheckCircle2 className="h-3 w-3" />
-                Son kayıt: {lastSaved}
+                {t('rate.lastSaved', { time: lastSaved })}
               </span>
             )}
           </div>
@@ -463,17 +722,17 @@ export function RateDailyInputPage() {
       {/* Ana Tablo */}
       <Card>
         <CardHeader>
-          <CardTitle>Piyasa Kurları — {rateType}</CardTitle>
+          <CardTitle>{t('rate.marketRatesTitle', { type: rateType })}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {!branchId ? (
             <div className="p-12 text-center text-gray-500">
-              Önce bir şube seçin.
+              {t('rate.selectBranchFirst')}
             </div>
           ) : isLoading ? (
             <div className="p-12 text-center text-gray-500">
               <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin" />
-              Yükleniyor...
+              {t('common.loading')}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -481,22 +740,25 @@ export function RateDailyInputPage() {
                 <thead className="border-b border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-800">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-300">
-                      Para
+                      {t('display.currency')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-300">
-                      Son Güncelleme
+                      {t('display.lastUpdate')}
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-300">
+                      {t('rate.feedSource')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-300">
-                      Alış (Buy)
+                      {t('rate.buyWithCode')}
                     </th>
                     <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-slate-300">
-                      Spread
+                      {t('rate.spread')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-300">
-                      Satış (Sell)
+                      {t('rate.sellWithCode')}
                     </th>
                     <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-slate-300">
-                      İşlem
+                      {t('common.action')}
                     </th>
                   </tr>
                 </thead>
@@ -529,13 +791,24 @@ export function RateDailyInputPage() {
                                   : ''
                               }
                             >
-                              {row.lastUpdateHoursAgo} saat önce
+                              {t('rate.hoursAgo', { count: row.lastUpdateHoursAgo })}
                             </span>
                           ) : (
                             <span className="text-red-500 font-semibold">
-                              Yok
+                              {t('common.none')}
                             </span>
                           )}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-gray-600 dark:text-slate-400">
+                          {row.feedSource
+                            ? t(
+                                row.feedSource === 'HAREM'
+                                  ? 'rate.feedHarem'
+                                  : row.feedSource === 'CENTRAL_BANK'
+                                    ? 'rate.feedCentral'
+                                    : 'rate.feedIraq',
+                              )
+                            : '—'}
                         </td>
                         <td className="px-4 py-3">
                           <input
@@ -591,7 +864,7 @@ export function RateDailyInputPage() {
                               size="sm"
                               variant="outline"
                               onClick={() => applyAutoSpread(row.currency)}
-                              title="Spread'i otomatik uygula"
+                              title={t('rate.applySpreadAuto')}
                               disabled={
                                 !canUpdate || !row.buyRate || !row.sellRate
                               }
@@ -602,7 +875,7 @@ export function RateDailyInputPage() {
                               size="sm"
                               variant="ghost"
                               onClick={() => fillFromLatest(row.currency)}
-                              title="Mevcut kuru geri yükle"
+                              title={t('rate.restoreCurrentRate')}
                               disabled={!canUpdate || !hasValue}
                             >
                               ↺
@@ -622,8 +895,8 @@ export function RateDailyInputPage() {
       {!canUpdate && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">
           <AlertCircle className="inline h-4 w-4 mr-1" />
-          Bu sayfada değişiklik yapmak için <code>rate.update</code> yetkisi
-          gerekiyor. Sadece görüntüleme modu açık.
+          {t('rate.needPermissionBefore')} <code>rate.update</code>{' '}
+          {t('rate.needPermissionAfter')}
         </div>
       )}
     </div>

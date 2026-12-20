@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   Calculator,
@@ -38,7 +38,7 @@ import { StatCard } from '@/components/ui/stat-card';
 import { PageShell } from '@/components/ui/page-shell';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/cn';
-import { formatCurrency } from '@/lib/format';
+import {  formatCurrency, currentNumberLocale  } from '@/lib/format';
 import { CurrencyCode } from '@doviz/shared';
 import { api } from '@/lib/api';
 
@@ -54,12 +54,12 @@ interface Account {
   isSystem?: boolean;
 }
 
-const TYPE_META: Record<string, { label: string; tone: string; bg: string }> = {
-  ASSET: { label: 'VARLIK', tone: 'text-blue-700 dark:text-blue-300', bg: 'bg-blue-100 dark:bg-blue-900/40' },
-  LIABILITY: { label: 'BORÇ', tone: 'text-rose-700 dark:text-rose-300', bg: 'bg-rose-100 dark:bg-rose-900/40' },
-  EQUITY: { label: 'SERMAYE', tone: 'text-emerald-700 dark:text-emerald-300', bg: 'bg-emerald-100 dark:bg-emerald-900/40' },
-  INCOME: { label: 'GELİR', tone: 'text-violet-700 dark:text-violet-300', bg: 'bg-violet-100 dark:bg-violet-900/40' },
-  EXPENSE: { label: 'GİDER', tone: 'text-amber-700 dark:text-amber-300', bg: 'bg-amber-100 dark:bg-amber-900/40' },
+const TYPE_META: Record<string, { labelKey: string; tone: string; bg: string }> = {
+  ASSET: { labelKey: 'muhasebe.assetUpper', tone: 'text-blue-700 dark:text-blue-300', bg: 'bg-blue-100 dark:bg-blue-900/40' },
+  LIABILITY: { labelKey: 'muhasebe.liabilityUpper', tone: 'text-red-700 dark:text-red-300', bg: 'bg-red-100 dark:bg-red-900/40' },
+  EQUITY: { labelKey: 'muhasebe.equityUpper', tone: 'text-green-700 dark:text-green-300', bg: 'bg-green-100 dark:bg-green-900/40' },
+  INCOME: { labelKey: 'muhasebe.incomeUpper', tone: 'text-purple-700 dark:text-purple-300', bg: 'bg-purple-100 dark:bg-purple-900/40' },
+  EXPENSE: { labelKey: 'muhasebe.expenseUpper', tone: 'text-orange-700 dark:text-orange-300', bg: 'bg-orange-100 dark:bg-orange-900/40' },
 };
 
 const PIE_COLORS: Record<string, string> = {
@@ -77,6 +77,7 @@ export function AccountingAccountsPage() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
+  const [parentFilter, setParentFilter] = useState<string>('all');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const { register, handleSubmit, reset } = useForm<{ code: string; name: string; type: string; parentCode?: string }>({
@@ -91,7 +92,7 @@ export function AccountingAccountsPage() {
   const create = useMutation({
     mutationFn: (data: unknown) => api.post('/accounting/accounts', data).then((r) => r.data),
     onSuccess: () => {
-      toast.success('Hesap oluşturuldu');
+      toast.success(t('muhasebe.accountCreated'));
       queryClient.invalidateQueries({ queryKey: ['accounting-accounts'] });
       setShowForm(false);
       reset({ type: 'ASSET' });
@@ -103,17 +104,15 @@ export function AccountingAccountsPage() {
       if (typeFilter !== 'ALL' && a.type !== typeFilter) return false;
       if (activeFilter === 'ACTIVE' && !a.active) return false;
       if (activeFilter === 'INACTIVE' && a.active) return false;
+      if (parentFilter !== 'all' && a.parentId !== parentFilter) return false;
       if (search) {
         const q = search.toLowerCase();
-        if (
-          !a.code.toLowerCase().includes(q) &&
-          !a.name.toLowerCase().includes(q)
-        )
+        if (!a.code.toLowerCase().includes(q) && !a.name.toLowerCase().includes(q))
           return false;
       }
       return true;
     });
-  }, [items, typeFilter, activeFilter, search]);
+  }, [items, typeFilter, activeFilter, parentFilter, search]);
 
   const stats = useMemo(() => {
     const list = items as Account[];
@@ -131,34 +130,31 @@ export function AccountingAccountsPage() {
       counts[a.type] = (counts[a.type] ?? 0) + 1;
     }
     return Object.entries(counts).map(([type, value]) => ({
-      name: TYPE_META[type]?.label ?? type,
+      name: TYPE_META[type]?.labelKey ? t(TYPE_META[type].labelKey) : type,
       code: type,
       value,
     }));
-  }, [items]);
+  }, [items, t]);
 
-  const toggleExpand = (id: string) =>
-    setExpanded((s) => ({ ...s, [id]: !s[id] }));
+  const toggleExpand = (id: string) => setExpanded((s) => ({ ...s, [id]: !s[id] }));
 
   const columns: Column<Account>[] = [
     {
       key: 'code',
-      header: 'Kod',
+      header: t('common.code'),
       width: '120px',
       render: (a) => (
-        <span className="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
-          {a.code}
-        </span>
+        <span className="font-mono text-sm font-semibold text-gray-900 dark:text-slate-50">{a.code}</span>
       ),
     },
     {
       key: 'name',
-      header: 'Hesap Adı',
+      header: t('common.accountName'),
       render: (a) => (
         <div className="flex items-center gap-2">
           <button
             onClick={() => toggleExpand(a.id)}
-            className="text-slate-400 hover:text-slate-700"
+            className="text-gray-400 hover:text-gray-700 dark:hover:text-slate-300"
           >
             {expanded[a.id] ? (
               <ChevronDown className="h-3 w-3" />
@@ -166,15 +162,13 @@ export function AccountingAccountsPage() {
               <ChevronRight className="h-3 w-3" />
             )}
           </button>
-          <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
-            {a.name}
-          </span>
+          <span className="text-sm font-medium text-gray-900 dark:text-slate-50">{a.name}</span>
         </div>
       ),
     },
     {
       key: 'type',
-      header: 'Tip',
+      header: t('common.typeLabel'),
       render: (a) => {
         const meta = TYPE_META[a.type];
         return (
@@ -185,48 +179,46 @@ export function AccountingAccountsPage() {
               meta?.tone,
             )}
           >
-            {meta?.label ?? a.type}
+            {meta?.labelKey ? t(meta.labelKey) : a.type}
           </span>
         );
       },
     },
     {
       key: 'parent',
-      header: 'Üst Hesap',
+      header: t('muhasebe.parentAccount'),
       render: (a) =>
         a.parent ? (
-          <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
-            {a.parent.code}
-          </span>
+          <span className="font-mono text-xs text-gray-600 dark:text-slate-400">{a.parent.code}</span>
         ) : (
-          <span className="text-xs text-slate-400">—</span>
+          <span className="text-xs text-gray-400">—</span>
         ),
     },
     {
       key: 'balance',
-      header: 'Bakiye',
+      header: t('common.balance'),
       className: 'text-right',
       render: (a) =>
         a.balance != null ? (
-          <span className="font-mono text-sm font-medium text-slate-900 dark:text-slate-100">
-            {formatCurrency(Number(a.balance), CurrencyCode.TRY, 'tr')}
+          <span className="font-mono text-sm font-medium text-gray-900 dark:text-slate-50">
+            {formatCurrency(Number(a.balance), CurrencyCode.IQD, 'tr')}
           </span>
         ) : (
-          <span className="text-xs text-slate-400">—</span>
+          <span className="text-xs text-gray-400">—</span>
         ),
     },
     {
       key: 'active',
-      header: 'Durum',
+      header: t('common.status'),
       render: (a) =>
         a.active ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Aktif
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded text-xs dark:bg-green-900/40 dark:text-green-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+            {t('common.active')}
           </span>
         ) : (
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-            Pasif
+          <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-slate-800 dark:text-slate-400">
+            {t('common.inactive')}
           </span>
         ),
     },
@@ -236,13 +228,13 @@ export function AccountingAccountsPage() {
       className: 'text-right',
       render: () => (
         <div className="flex items-center justify-end gap-1">
-          <Button variant="ghost" size="icon" className="h-8 w-8">
+          <Button variant="outline" size="icon" className="h-8 w-8 bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200">
             <Eye className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8">
+          <Button variant="outline" size="icon" className="h-8 w-8 bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200">
             <Edit className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-rose-600">
+          <Button variant="outline" size="icon" className="h-8 w-8 bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200 text-red-600">
             <Power className="h-4 w-4" />
           </Button>
         </div>
@@ -254,125 +246,128 @@ export function AccountingAccountsPage() {
     <PageShell>
       <PageHeader
         icon={Calculator}
-        title="Hesap Planı"
-        description="Muhasebe hesap planını yönetin — varlık, borç, sermaye, gelir ve gider hesapları"
+        title={t('muhasebe.accounts')}
+        description={t('muhasebe.accountsSubtitle')}
         actions={
-          <Button onClick={() => setShowForm((v) => !v)}>
+          <Button
+            onClick={() => setShowForm((v) => !v)}
+            className="bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+          >
             <Plus className="mr-2 h-4 w-4" />
-            {showForm ? 'İptal' : 'Yeni Hesap'}
+            {showForm ? t('common.cancel') : t('common.newAccount')}
           </Button>
         }
       />
 
       {/* STAT CARDS */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <StatCard title={t('common.totalAccounts')} value={stats.total.toLocaleString(currentNumberLocale())} icon={<Wallet className="h-5 w-5" />} tone="blue" />
         <StatCard
-          title="Toplam Hesap"
-          value={stats.total.toLocaleString('tr-TR')}
-          icon={<Wallet className="h-5 w-5" />}
-          tone="blue"
-        />
-        <StatCard
-          title="Aktif Hesap"
-          value={stats.active.toLocaleString('tr-TR')}
+          title={t('common.active')}
+          value={stats.active.toLocaleString(currentNumberLocale())}
           icon={<CircleDollarSign className="h-5 w-5" />}
-          tone="emerald"
+          tone="green"
           trend={{ value: `${stats.total ? Math.round((stats.active / stats.total) * 100) : 0}%`, direction: 'up' }}
         />
-        <StatCard
-          title="Pasif Hesap"
-          value={stats.inactive.toLocaleString('tr-TR')}
-          icon={<TrendingDown className="h-5 w-5" />}
-          tone="rose"
-        />
-        <StatCard
-          title="Sistem Hesapları"
-          value={stats.system.toLocaleString('tr-TR')}
-          icon={<Lock className="h-5 w-5" />}
-          tone="violet"
-          sublabel="Değiştirilemez"
-        />
+        <StatCard title={t('common.inactive')} value={stats.inactive.toLocaleString(currentNumberLocale())} icon={<TrendingDown className="h-5 w-5" />} tone="red" />
+        <StatCard title={t('common.system')} value={stats.system.toLocaleString(currentNumberLocale())} icon={<Lock className="h-5 w-5" />} tone="purple" sublabel={t('muhasebe.cannotChange')} />
       </div>
 
       {/* FİLTRE BAR + LİSTE */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader className="border-b">
+        <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm lg:col-span-2">
+          <CardHeader className="p-4 border-b border-gray-200 dark:border-slate-800">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <CardTitle className="flex items-center gap-2 text-base">
+              <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                 <Calculator className="h-4 w-4 text-blue-600" />
-                Hesap Listesi
+                {t('muhasebe.accountList')}
                 <Badge variant="outline" className="ml-2 font-mono">
                   {filtered.length}
                 </Badge>
               </CardTitle>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative">
-                  <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                   <Input
-                    placeholder="Hesap ara..."
+                    placeholder={t('muhasebe.searchAccount')}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="h-9 w-56 pl-7"
+                    className="h-9 w-56 pl-7 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
                   />
                 </div>
                 <select
                   value={typeFilter}
                   onChange={(e) => setTypeFilter(e.target.value)}
-                  className="h-9 rounded-md border border-slate-200 bg-background px-3 text-sm dark:border-slate-800"
+                  className="h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
                 >
-                  <option value="ALL">Tüm Tipler</option>
-                  <option value="ASSET">Varlık</option>
-                  <option value="LIABILITY">Borç</option>
-                  <option value="EQUITY">Sermaye</option>
-                  <option value="INCOME">Gelir</option>
-                  <option value="EXPENSE">Gider</option>
+                  <option value="ALL">{t('muhasebe.allTypes')}</option>
+                  <option value="ASSET">{t('muhasebe.asset')}</option>
+                  <option value="LIABILITY">{t('muhasebe.liability')}</option>
+                  <option value="EQUITY">{t('muhasebe.equity')}</option>
+                  <option value="INCOME">{t('muhasebe.income')}</option>
+                  <option value="EXPENSE">{t('muhasebe.expense')}</option>
+                </select>
+                <select
+                  value={parentFilter}
+                  onChange={(e) => setParentFilter(e.target.value)}
+                  className="h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
+                >
+                  <option value="all">{t('muhasebe.allParents')}</option>
+                  {(items as Account[])
+                    .filter((a) => !a.parentId)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.code} - {p.name}
+                      </option>
+                    ))}
                 </select>
                 <select
                   value={activeFilter}
                   onChange={(e) => setActiveFilter(e.target.value)}
-                  className="h-9 rounded-md border border-slate-200 bg-background px-3 text-sm dark:border-slate-800"
+                  className="h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
                 >
-                  <option value="ALL">Tüm Durumlar</option>
-                  <option value="ACTIVE">Aktif</option>
-                  <option value="INACTIVE">Pasif</option>
+                  <option value="ALL">{t('admin.allStatuses')}</option>
+                  <option value="ACTIVE">{t('common.active')}</option>
+                  <option value="INACTIVE">{t('common.inactive')}</option>
                 </select>
               </div>
             </div>
           </CardHeader>
           {showForm && (
-            <CardContent className="border-b bg-slate-50 dark:bg-slate-900/40">
+            <CardContent className="p-4 border-b border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-900/40">
               <form
                 onSubmit={handleSubmit((data) =>
-                  create.mutate({ ...data, currencyCode: 'TRY' }),
+                  create.mutate({ ...data, currencyCode: 'IQD' }),
                 )}
                 className="grid grid-cols-1 gap-3 md:grid-cols-4"
               >
                 <div className="space-y-1.5">
-                  <Label>Hesap Kodu</Label>
+                  <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.accountCode')}</Label>
                   <Input
+                    className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-gray-50 dark:bg-slate-800 dark:border-slate-700"
                     placeholder="100.01"
                     {...register('code', { required: true })}
                   />
                 </div>
                 <div className="space-y-1.5 md:col-span-2">
-                  <Label>Hesap Adı</Label>
+                  <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.accountName')}</Label>
                   <Input
-                    placeholder="Kasa"
+                    className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-gray-50 dark:bg-slate-800 dark:border-slate-700"
+                    placeholder={t('nav.kasa')}
                     {...register('name', { required: true })}
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Tip</Label>
+                  <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.typeLabel')}</Label>
                   <select
                     {...register('type')}
-                    className="h-10 w-full rounded-md border border-slate-200 bg-background px-3 text-sm dark:border-slate-800"
+                    className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-gray-50 dark:bg-slate-800 dark:border-slate-700"
                   >
-                    <option value="ASSET">Varlık</option>
-                    <option value="LIABILITY">Borç</option>
-                    <option value="EQUITY">Sermaye</option>
-                    <option value="INCOME">Gelir</option>
-                    <option value="EXPENSE">Gider</option>
+                    <option value="ASSET">{t('muhasebe.asset')}</option>
+                    <option value="LIABILITY">{t('muhasebe.liability')}</option>
+                    <option value="EQUITY">{t('muhasebe.equity')}</option>
+                    <option value="INCOME">{t('muhasebe.income')}</option>
+                    <option value="EXPENSE">{t('muhasebe.expense')}</option>
                   </select>
                 </div>
                 <div className="md:col-span-4 flex items-center justify-end gap-2">
@@ -380,12 +375,13 @@ export function AccountingAccountsPage() {
                     type="button"
                     variant="outline"
                     onClick={() => setShowForm(false)}
+                    className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
                   >
-                    İptal
+                    {t('common.cancel')}
                   </Button>
-                  <Button type="submit" disabled={create.isPending}>
+                  <Button type="submit" disabled={create.isPending} className="bg-blue-600 text-white hover:bg-blue-700 transition-colors">
                     <Plus className="mr-2 h-4 w-4" />
-                    Hesap Oluştur
+                    {t('muhasebe.createAccount')}
                   </Button>
                 </div>
               </form>
@@ -394,34 +390,30 @@ export function AccountingAccountsPage() {
           <CardContent className="p-0">
             {filtered.length === 0 ? (
               <EmptyState
-                title="Hesap bulunamadı"
-                description="Filtreleri değiştirin veya yeni hesap oluşturun"
+                title={t('muhasebe.accountNotFound')}
+                description={t('muhasebe.accountNotFoundDesc')}
                 icon={Filter}
               />
             ) : (
-              <DataTable
-                columns={columns}
-                data={filtered}
-                rowKey={(a) => a.id}
-              />
+              <DataTable columns={columns} data={filtered} rowKey={(a) => a.id} />
             )}
           </CardContent>
         </Card>
 
         {/* PIE CHART */}
-        <Card>
-          <CardHeader className="border-b">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <PieIcon className="h-4 w-4 text-violet-600" />
-              Hesap Tipi Dağılımı
+        <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm">
+          <CardHeader className="p-4 border-b border-gray-200 dark:border-slate-800">
+            <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
+              <PieIcon className="h-4 w-4 text-blue-600" />
+              {t('muhasebe.typeDistribution')}
             </CardTitle>
-            <p className="mt-1 text-xs text-slate-500">
-              Toplam {stats.total} hesap üzerinden
+            <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+              {t('muhasebe.accountsTotalHint', { count: stats.total })}
             </p>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-4">
             {pieData.length === 0 ? (
-              <EmptyState title="Veri yok" icon={PieIcon} />
+              <EmptyState title={t('common.noData')} icon={PieIcon} />
             ) : (
               <>
                 <div className="h-56">
@@ -437,10 +429,7 @@ export function AccountingAccountsPage() {
                         dataKey="value"
                       >
                         {pieData.map((d, i) => (
-                          <Cell
-                            key={i}
-                            fill={PIE_COLORS[d.code] ?? '#64748b'}
-                          />
+                          <Cell key={i} fill={PIE_COLORS[d.code] ?? '#64748b'} />
                         ))}
                       </Pie>
                       <Tooltip
@@ -455,20 +444,17 @@ export function AccountingAccountsPage() {
                 </div>
                 <div className="mt-3 space-y-1.5">
                   {pieData.map((d) => (
-                    <div
-                      key={d.code}
-                      className="flex items-center justify-between text-xs"
-                    >
+                    <div key={d.code} className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <span
                           className="h-2.5 w-2.5 rounded-full"
                           style={{ backgroundColor: PIE_COLORS[d.code] }}
                         />
-                        <span className="font-medium text-slate-700 dark:text-slate-300">
+                        <span className="font-medium text-gray-700 dark:text-slate-300">
                           {d.name}
                         </span>
                       </div>
-                      <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                      <span className="font-mono font-semibold text-gray-900 dark:text-slate-50">
                         {d.value}
                       </span>
                     </div>

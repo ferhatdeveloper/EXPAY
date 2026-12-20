@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   Shield,
@@ -28,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api } from '@/lib/api';
+import {  currentNumberLocale  } from '@/lib/format';
 
 interface Role {
   id: string;
@@ -51,6 +53,7 @@ interface FormVals {
 }
 
 export function RolesPage() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -78,7 +81,7 @@ export function RolesPage() {
         .post('/roles', { ...data, permissions: selectedPermissions })
         .then((r) => r.data),
     onSuccess: () => {
-      toast.success('Rol oluşturuldu');
+      toast.success(t('admin.roleCreated', { defaultValue: 'Rol oluşturuldu' }));
       queryClient.invalidateQueries({ queryKey: ['roles'] });
       setShowForm(false);
       setSelectedPermissions([]);
@@ -90,7 +93,7 @@ export function RolesPage() {
     mutationFn: ({ id, perms }: { id: string; perms: string[] }) =>
       api.put(`/roles/${id}/permissions`, { permissions: perms }).then((r) => r.data),
     onSuccess: () => {
-      toast.success('Yetkiler güncellendi');
+      toast.success(t('admin.permissionsUpdated', { defaultValue: 'Yetkiler güncellendi' }));
       queryClient.invalidateQueries({ queryKey: ['roles'] });
       setEditingRole(null);
     },
@@ -146,17 +149,17 @@ export function RolesPage() {
   };
 
   return (
-    <div className="-mx-6 -my-6 min-h-[calc(100vh-3.5rem)] bg-gray-50 p-6 dark:bg-slate-950">
+    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-slate-50">
               <Shield className="h-6 w-6 text-blue-600" />
-              Roller
+              {t('admin.roles')}
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-              Sistem ve özel rolleri, izin gruplarını yönetin
+              {t('admin.rolesSubtitle', { defaultValue: 'Sistem ve özel rolleri, izin gruplarını yönetin' })}
             </p>
           </div>
           <Button
@@ -168,7 +171,7 @@ export function RolesPage() {
             className="bg-blue-600 text-white hover:bg-blue-700"
           >
             <Plus className="mr-2 h-4 w-4" />
-            {showForm ? 'İptal' : 'Yeni Rol'}
+            {showForm ? t('common.cancel') : t('admin.newRole')}
           </Button>
         </div>
 
@@ -182,10 +185,10 @@ export function RolesPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.total.toLocaleString('tr-TR')}
+                {stats.total.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Toplam Rol</div>
-              <div className="mt-2 text-xs text-blue-600">Tüm roller</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('admin.totalRoles', { defaultValue: 'Toplam Rol' })}</div>
+              <div className="mt-2 text-xs text-blue-600">{t('admin.allRolesHint', { defaultValue: 'Tüm roller' })}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -196,10 +199,10 @@ export function RolesPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.system.toLocaleString('tr-TR')}
+                {stats.system.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Sistem</div>
-              <div className="mt-2 text-xs text-violet-600">Düzenlenemez</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('common.system')}</div>
+              <div className="mt-2 text-xs text-violet-600">{t('admin.notEditable', { defaultValue: 'Düzenlenemez' })}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -210,10 +213,10 @@ export function RolesPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.custom.toLocaleString('tr-TR')}
+                {stats.custom.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Özel</div>
-              <div className="mt-2 text-xs text-emerald-600">Düzenlenebilir</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('admin.custom', { defaultValue: 'Özel' })}</div>
+              <div className="mt-2 text-xs text-emerald-600">{t('admin.editable', { defaultValue: 'Düzenlenebilir' })}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -224,10 +227,10 @@ export function RolesPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.totalPermissions.toLocaleString('tr-TR')}
+                {stats.totalPermissions.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Toplam İzin</div>
-              <div className="mt-2 text-xs text-amber-600">Tanımlı permission</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('admin.totalPermissions', { defaultValue: 'Toplam İzin' })}</div>
+              <div className="mt-2 text-xs text-amber-600">{t('admin.definedPermissions', { defaultValue: 'Tanımlı permission' })}</div>
             </CardContent>
           </Card>
         </div>
@@ -239,9 +242,9 @@ export function RolesPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
-                    <Plus className="h-4 w-4 text-blue-600" /> Yeni Rol Oluştur
+                    <Plus className="h-4 w-4 text-blue-600" /> {t('admin.createRoleTitle', { defaultValue: 'Yeni Rol Oluştur' })}
                   </CardTitle>
-                  <CardDescription>Rol bilgileri ve izin ataması</CardDescription>
+                  <CardDescription>{t('admin.roleFormDesc', { defaultValue: 'Rol bilgileri ve izin ataması' })}</CardDescription>
                 </div>
                 <Button
                   size="icon"
@@ -261,7 +264,7 @@ export function RolesPage() {
                 className="grid grid-cols-1 gap-4 md:grid-cols-3"
               >
                 <div className="space-y-2">
-                  <Label>Kod</Label>
+                  <Label>{t('common.code')}</Label>
                   <Input
                     placeholder="CASHIER"
                     className="bg-gray-50"
@@ -269,17 +272,17 @@ export function RolesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>İsim</Label>
+                  <Label>{t('admin.branchName')}</Label>
                   <Input
-                    placeholder="Veznedar"
+                    placeholder={t('vezne.veznedar')}
                     className="bg-gray-50"
                     {...register('name', { required: true })}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Açıklama</Label>
+                  <Label>{t('common.description')}</Label>
                   <Input
-                    placeholder="Opsiyonel"
+                    placeholder={t('common.optional')}
                     className="bg-gray-50"
                     {...register('description')}
                   />
@@ -294,14 +297,14 @@ export function RolesPage() {
                       setSelectedPermissions([]);
                     }}
                   >
-                    İptal
+                    {t('common.cancel')}
                   </Button>
                   <Button
                     type="submit"
                     disabled={create.isPending}
                     className="bg-blue-600 text-white hover:bg-blue-700"
                   >
-                    <Plus className="mr-2 h-4 w-4" /> Oluştur
+                    <Plus className="mr-2 h-4 w-4" /> {t('common.create')}
                   </Button>
                 </div>
               </form>
@@ -315,14 +318,19 @@ export function RolesPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
-                  <Shield className="h-4 w-4 text-blue-600" /> Rol Listesi
+                  <Shield className="h-4 w-4 text-blue-600" /> {t('admin.roleList', { defaultValue: 'Rol Listesi' })}
                 </CardTitle>
-                <CardDescription>{filtered.length} rol listeleniyor</CardDescription>
+                <CardDescription>
+                  {t('admin.rolesListed', {
+                    count: filtered.length,
+                    defaultValue: '{{count}} rol listeleniyor',
+                  })}
+                </CardDescription>
               </div>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                 <Input
-                  placeholder="Rol ara..."
+                  placeholder={t('admin.searchRole', { defaultValue: 'Rol ara...' })}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="h-9 w-64 bg-gray-50 pl-9"
@@ -335,7 +343,7 @@ export function RolesPage() {
               <div className="px-4 py-12 text-center">
                 <Filter className="mx-auto mb-2 h-8 w-8 text-gray-300" />
                 <p className="text-sm font-medium text-gray-600 dark:text-slate-400">
-                  Rol bulunamadı
+                  {t('admin.noRoles', { defaultValue: 'Rol bulunamadı' })}
                 </p>
               </div>
             ) : (
@@ -343,22 +351,22 @@ export function RolesPage() {
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Kod
+                      {t('common.code')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      İsim
+                      {t('admin.branchName')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Açıklama
+                      {t('common.description')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      İzin
+                      {t('admin.permission', { defaultValue: 'İzin' })}
                     </th>
                     <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Sistem
+                      {t('common.system')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      İşlem
+                      {t('common.action', { defaultValue: 'İşlem' })}
                     </th>
                   </tr>
                 </thead>
@@ -393,7 +401,7 @@ export function RolesPage() {
                             r.isSystem ? 'bg-slate-400' : 'bg-emerald-500',
                           )}
                           disabled={r.isSystem}
-                          title={r.isSystem ? 'Sistem rolü' : 'Özel rol'}
+                          title={r.isSystem ? t('admin.systemRole', { defaultValue: 'Sistem rolü' }) : t('admin.customRole', { defaultValue: 'Özel rol' })}
                         >
                           <span
                             className={cn(
@@ -439,17 +447,24 @@ export function RolesPage() {
 
         {/* PERMISSION EDITOR MODAL */}
         {editingRole && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-            <Card className="max-h-[90vh] w-full max-w-3xl overflow-y-auto border-gray-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+            <Card className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl dark:border-slate-800 dark:bg-slate-900 sm:rounded-xl sm:pb-0">
               <CardHeader className="border-b border-gray-200 dark:border-slate-800">
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                       <Key className="h-4 w-4 text-blue-600" />
-                      {editingRole.name} — İzinler
+                      {t('admin.permissionsOf', {
+                        name: editingRole.name,
+                        defaultValue: '{{name}} — İzinler',
+                      })}
                     </CardTitle>
                     <CardDescription>
-                      {editingRole.code} • {selectedPermissions.length} izin seçili
+                      {editingRole.code} •{' '}
+                      {t('admin.permissionsSelected', {
+                        count: selectedPermissions.length,
+                        defaultValue: '{{count}} izin seçili',
+                      })}
                     </CardDescription>
                   </div>
                   <Button
@@ -497,7 +512,10 @@ export function RolesPage() {
                             {group}
                           </span>
                           <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                            {perms.length} izin
+                            {t('admin.permissionCount', {
+                              count: perms.length,
+                              defaultValue: '{{count}} izin',
+                            })}
                           </span>
                         </div>
                       </button>
@@ -541,7 +559,7 @@ export function RolesPage() {
                       setSelectedPermissions([]);
                     }}
                   >
-                    İptal
+                    {t('common.cancel')}
                   </Button>
                   <Button
                     disabled={updatePerms.isPending}
@@ -553,7 +571,10 @@ export function RolesPage() {
                     }
                     className="bg-blue-600 text-white hover:bg-blue-700"
                   >
-                    Kaydet ({selectedPermissions.length})
+                    {t('admin.saveCount', {
+                      count: selectedPermissions.length,
+                      defaultValue: 'Kaydet ({{count}})',
+                    })}
                   </Button>
                 </div>
               </CardContent>

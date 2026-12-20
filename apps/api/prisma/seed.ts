@@ -164,6 +164,7 @@ const PERMISSIONS: Array<{ code: string; module: string; description?: string }>
   { code: 'report.receiptList',       module: 'report' },
   { code: 'report.dailyDetail',       module: 'report' },
   { code: 'report.profitability',     module: 'report' },
+  { code: 'report.commission',        module: 'report' },
   { code: 'report.personnel',         module: 'report' },
   { code: 'report.view',              module: 'report' },
   // cash
@@ -859,6 +860,7 @@ async function main(): Promise<void> {
     { code: '500', name: 'Sermaye',               type: 'EQUITY' },
     { code: '600', name: 'Yurtiçi Satışlar',      type: 'INCOME' },
     { code: '601', name: 'Yurtdışı Satışlar',     type: 'INCOME' },
+    { code: '602', name: 'Komisyon Geliri',       type: 'INCOME' },
     { code: '646', name: 'Kur Farkı Gelir',       type: 'INCOME' },
     { code: '656', name: 'Kur Farkı Gider',       type: 'EXPENSE' },
     { code: '760', name: 'Genel Yönetim Giderleri', type: 'EXPENSE' },

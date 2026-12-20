@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
   TrendingUp,
@@ -16,7 +17,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
 import { exportToCSV, exportToExcel, printHtml } from '@/components/shared/exporters';
-import { formatCurrency } from '@/lib/format';
+import {  formatCurrency, currentNumberLocale  } from '@/lib/format';
 import { CurrencyCode } from '@doviz/shared';
 import {
   Card,
@@ -28,6 +29,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useBranchId } from '@/hooks/use-branch-id';
 
 interface P {
   currency: string;
@@ -36,6 +38,8 @@ interface P {
   totalBuyTry: number;
   totalSellTry: number;
   profit: number;
+  spreadProfit?: number;
+  feeProfit?: number;
   grossProfitTry?: number;
 }
 
@@ -51,7 +55,8 @@ const PIE_COLORS = [
 ];
 
 export function ProfitabilityReportPage() {
-  const branchId = useAuthStore((s) => s.user?.defaultBranchId) ?? '';
+  const { t } = useTranslation();
+  const branchId = useBranchId() ?? '';
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
@@ -67,12 +72,13 @@ export function ProfitabilityReportPage() {
 
   const stats = useMemo(() => {
     const totalProfit = arr.reduce((acc, p) => acc + (p.grossProfitTry ?? p.profit), 0);
+    const feeProfit = arr.reduce((acc, p) => acc + Number(p.feeProfit ?? 0), 0);
+    const spreadProfit = arr.reduce((acc, p) => acc + Number(p.spreadProfit ?? 0), 0);
     const buyCount = arr.reduce((acc, p) => acc + p.buyCount, 0);
     const sellCount = arr.reduce((acc, p) => acc + p.sellCount, 0);
     const totalBuyTry = arr.reduce((acc, p) => acc + p.totalBuyTry, 0);
     const totalSellTry = arr.reduce((acc, p) => acc + p.totalSellTry, 0);
-    const spreadRevenue = totalBuyTry + totalSellTry;
-    return { totalProfit, buyCount, sellCount, totalBuyTry, totalSellTry, spreadRevenue };
+    return { totalProfit, feeProfit, spreadProfit, buyCount, sellCount, totalBuyTry, totalSellTry };
   }, [arr]);
 
   const pieData = useMemo(() => {
@@ -83,37 +89,39 @@ export function ProfitabilityReportPage() {
   }, [arr]);
 
   const exportColumns = [
-    { key: 'currency' as const, header: 'Döviz' },
-    { key: 'buyCount' as const, header: 'ALIŞ' },
-    { key: 'sellCount' as const, header: 'SATIŞ' },
-    { key: 'totalBuyTry' as const, header: 'ALIŞ TRY' },
-    { key: 'totalSellTry' as const, header: 'SATIŞ TRY' },
-    { key: 'profit' as const, header: 'Kâr' },
+    { key: 'currency' as const, header: t('reports.fx') },
+    { key: 'buyCount' as const, header: t('reports.buyUpper') },
+    { key: 'sellCount' as const, header: t('reports.sellUpper') },
+    { key: 'totalBuyTry' as const, header: t('reports.buyIqd') },
+    { key: 'totalSellTry' as const, header: t('reports.sellIqd') },
+    { key: 'spreadProfit' as const, header: t('reports.spreadProfit') },
+    { key: 'feeProfit' as const, header: t('reports.feeProfit') },
+    { key: 'profit' as const, header: t('reports.profit') },
   ];
 
   const handlePrint = () => {
     const rows = arr
       .map(
         (r) =>
-          `<tr><td>${r.currency}</td><td>${r.buyCount}</td><td>${r.sellCount}</td><td>${r.totalBuyTry.toFixed(2)}</td><td>${r.totalSellTry.toFixed(2)}</td><td>${(r.grossProfitTry ?? r.profit).toFixed(2)}</td></tr>`,
+          `<tr><td>${r.currency}</td><td>${r.buyCount}</td><td>${r.sellCount}</td><td>${r.totalBuyTry.toFixed(2)}</td><td>${r.totalSellTry.toFixed(2)}</td><td>${Number(r.spreadProfit ?? 0).toFixed(2)}</td><td>${Number(r.feeProfit ?? 0).toFixed(2)}</td><td>${(r.grossProfitTry ?? r.profit).toFixed(2)}</td></tr>`,
       )
       .join('');
-    const html = `<h2>Kârlılık Raporu</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>Döviz</th><th>ALIŞ</th><th>SATIŞ</th><th>ALIŞ TRY</th><th>SATIŞ TRY</th><th>Kâr</th></tr></thead><tbody>${rows}</tbody></table>`;
-    printHtml('Kârlılık Raporu', html);
+    const html = `<h2>${t('raporlar.profitability')}</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>${t('reports.fx')}</th><th>${t('reports.buyUpper')}</th><th>${t('reports.sellUpper')}</th><th>${t('reports.buyIqd')}</th><th>${t('reports.sellIqd')}</th><th>${t('reports.spreadProfit')}</th><th>${t('reports.feeProfit')}</th><th>${t('reports.profit')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    printHtml(t('raporlar.profitability'), html);
   };
 
   return (
-    <div className="-mx-6 -my-6 min-h-[calc(100vh-3.5rem)] bg-gray-50 p-6 dark:bg-slate-950">
+    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-slate-50">
               <TrendingUp className="h-6 w-6 text-blue-600" />
-              Kârlılık Raporu
+              {t('raporlar.profitability')}
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-              Döviz bazında brüt kâr, ALIŞ/SATIŞ sayıları ve spread geliri analizi
+              {t('reports.profitabilityDesc')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -136,7 +144,7 @@ export function ProfitabilityReportPage() {
               <FileDown className="mr-2 h-4 w-4" /> CSV
             </Button>
             <Button variant="outline" size="sm" onClick={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" /> Yazdır
+              <Printer className="mr-2 h-4 w-4" /> {t('common.print')}
             </Button>
             <Button
               size="sm"
@@ -158,10 +166,10 @@ export function ProfitabilityReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {formatCurrency(stats.totalProfit, CurrencyCode.TRY, 'tr')}
+                {formatCurrency(stats.totalProfit, CurrencyCode.IQD)}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Brüt Kâr</div>
-              <div className="mt-2 text-xs text-emerald-600">{arr.length} döviz</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.grossProfit')}</div>
+              <div className="mt-2 text-xs text-emerald-600">{t('reports.currencyCount', { count: arr.length })}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -172,11 +180,11 @@ export function ProfitabilityReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.buyCount.toLocaleString('tr-TR')}
+                {stats.buyCount.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">ALIŞ İşlemleri</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.buyTransactions')}</div>
               <div className="mt-2 text-xs text-emerald-600">
-                {formatCurrency(stats.totalBuyTry, CurrencyCode.TRY, 'tr')}
+                {formatCurrency(stats.totalBuyTry, CurrencyCode.IQD)}
               </div>
             </CardContent>
           </Card>
@@ -188,11 +196,11 @@ export function ProfitabilityReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.sellCount.toLocaleString('tr-TR')}
+                {stats.sellCount.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">SATIŞ İşlemleri</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.sellTransactions')}</div>
               <div className="mt-2 text-xs text-rose-600">
-                {formatCurrency(stats.totalSellTry, CurrencyCode.TRY, 'tr')}
+                {formatCurrency(stats.totalSellTry, CurrencyCode.IQD)}
               </div>
             </CardContent>
           </Card>
@@ -204,10 +212,10 @@ export function ProfitabilityReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {formatCurrency(stats.spreadRevenue, CurrencyCode.TRY, 'tr')}
+                {formatCurrency(stats.feeProfit, CurrencyCode.IQD)}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Spread Geliri</div>
-              <div className="mt-2 text-xs text-violet-600">ALIŞ + SATIŞ TRY</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.feeProfit')}</div>
+              <div className="mt-2 text-xs text-violet-600">{t('reports.feeProfitHint')}</div>
             </CardContent>
           </Card>
         </div>
@@ -217,14 +225,14 @@ export function ProfitabilityReportPage() {
           <CardHeader className="border-b border-gray-200 dark:border-slate-800">
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <Filter className="h-4 w-4 text-blue-600" />
-              Filtreler
+              {t('common.filters')}
             </CardTitle>
-            <CardDescription>Tarih aralığı filtresi</CardDescription>
+            <CardDescription>{t('reports.dateRangeFilter')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label>Başlangıç</Label>
+                <Label>{t('common.from')}</Label>
                 <Input
                   type="date"
                   value={startDate}
@@ -233,7 +241,7 @@ export function ProfitabilityReportPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Bitiş</Label>
+                <Label>{t('common.to')}</Label>
                 <Input
                   type="date"
                   value={endDate}
@@ -251,36 +259,42 @@ export function ProfitabilityReportPage() {
             <CardHeader className="border-b border-gray-200 dark:border-slate-800">
               <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                 <TrendingUp className="h-4 w-4 text-emerald-600" />
-                Döviz Bazlı Kârlılık
+                {t('reports.profitByCurrency')}
               </CardTitle>
-              <CardDescription>{arr.length} döviz listeleniyor</CardDescription>
+              <CardDescription>{t('reports.currenciesListed', { count: arr.length })}</CardDescription>
             </CardHeader>
             <div className="overflow-x-auto">
               {arr.length === 0 ? (
                 <div className="px-4 py-12 text-center text-sm text-gray-400">
-                  Bu dönemde kârlılık verisi yok
+                  {t('reports.noProfitData')}
                 </div>
               ) : (
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
                       <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600">
-                        Döviz
+                        {t('reports.fx')}
                       </th>
                       <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">
-                        ALIŞ
+                        {t('reports.buyUpper')}
                       </th>
                       <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">
-                        SATIŞ
+                        {t('reports.sellUpper')}
                       </th>
                       <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">
-                        ALIŞ TRY
+                        {t('reports.buyIqd')}
                       </th>
                       <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">
-                        SATIŞ TRY
+                        {t('reports.sellIqd')}
                       </th>
                       <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">
-                        Kâr
+                        {t('reports.spreadProfit')}
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">
+                        {t('reports.feeProfit')}
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">
+                        {t('reports.profit')}
                       </th>
                     </tr>
                   </thead>
@@ -315,10 +329,16 @@ export function ProfitabilityReportPage() {
                             </span>
                           </td>
                           <td className="px-4 py-3 text-right font-mono text-sm text-gray-700 dark:text-slate-300">
-                            {formatCurrency(r.totalBuyTry, CurrencyCode.TRY, 'tr')}
+                            {formatCurrency(r.totalBuyTry, CurrencyCode.IQD)}
                           </td>
                           <td className="px-4 py-3 text-right font-mono text-sm text-gray-700 dark:text-slate-300">
-                            {formatCurrency(r.totalSellTry, CurrencyCode.TRY, 'tr')}
+                            {formatCurrency(r.totalSellTry, CurrencyCode.IQD)}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono text-sm text-gray-700 dark:text-slate-300">
+                            {formatCurrency(Number(r.spreadProfit ?? 0), CurrencyCode.IQD)}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                            {formatCurrency(Number(r.feeProfit ?? 0), CurrencyCode.IQD)}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <span
@@ -326,7 +346,7 @@ export function ProfitabilityReportPage() {
                                 profit >= 0 ? 'text-emerald-600' : 'text-rose-600'
                               }`}
                             >
-                              {formatCurrency(profit, CurrencyCode.TRY, 'tr')}
+                              {formatCurrency(profit, CurrencyCode.IQD)}
                             </span>
                           </td>
                         </tr>
@@ -342,9 +362,9 @@ export function ProfitabilityReportPage() {
             <CardHeader className="border-b border-gray-200 dark:border-slate-800">
               <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                 <PieChartIcon className="h-4 w-4 text-blue-600" />
-                Kâr Dağılımı
+                {t('reports.profitDistribution')}
               </CardTitle>
-              <CardDescription>Dövize göre kâr payı</CardDescription>
+              <CardDescription>{t('reports.profitShareByCurrency')}</CardDescription>
             </CardHeader>
             <CardContent className="p-4">
               <div className="h-72">
@@ -373,14 +393,14 @@ export function ProfitabilityReportPage() {
                           borderRadius: 8,
                         }}
                         formatter={(v: number) =>
-                          formatCurrency(v, CurrencyCode.TRY, 'tr')
+                          formatCurrency(v, CurrencyCode.IQD)
                         }
                       />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
                   <div className="flex h-full items-center justify-center text-sm text-gray-400">
-                    Veri yok
+                    {t('common.noData')}
                   </div>
                 )}
               </div>
@@ -401,7 +421,7 @@ export function ProfitabilityReportPage() {
                         </span>
                       </div>
                       <span className="font-mono font-semibold text-gray-900 dark:text-slate-100">
-                        {formatCurrency(d.value, CurrencyCode.TRY, 'tr')}
+                        {formatCurrency(d.value, CurrencyCode.IQD)}
                       </span>
                     </div>
                   ))}

@@ -22,6 +22,9 @@ const applyDir = (lng: string) => {
   const lang = lng as ResourceKey;
   document.documentElement.lang = lang;
   document.documentElement.dir = (RTL_LANGUAGES as readonly string[]).includes(lang) ? 'rtl' : 'ltr';
+  document.title = i18n.t('common.docTitle');
+  const description = document.querySelector('meta[name="description"]');
+  if (description) description.setAttribute('content', i18n.t('common.docDescription'));
 };
 
 i18n.on('languageChanged', applyDir);

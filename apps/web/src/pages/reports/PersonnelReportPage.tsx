@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
   Users,
@@ -15,7 +16,7 @@ import {
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
 import { exportToCSV, exportToExcel, printHtml } from '@/components/shared/exporters';
-import { formatCurrency } from '@/lib/format';
+import {  formatCurrency, currentNumberLocale  } from '@/lib/format';
 import { CurrencyCode } from '@doviz/shared';
 import {
   Card,
@@ -27,20 +28,34 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useBranchId } from '@/hooks/use-branch-id';
 
 interface P {
-  id: string;
+  id?: string;
   userId: string;
   fullName: string;
   username?: string;
   vezneCode?: string;
-  transactionCount: number;
-  totalVolume: number;
-  grossProfit: number;
+  transactionCount?: number;
+  count?: number;
+  totalVolume?: number;
+  totalTry?: number;
+  totalForeign?: number;
+  grossProfit?: number;
 }
 
+const num = (v: unknown, fallback = 0): number => {
+  if (v == null) return fallback;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
+
+const safeStr = (v: unknown, fallback = ''): string =>
+  v == null ? fallback : String(v);
+
 export function PersonnelReportPage() {
-  const branchId = useAuthStore((s) => s.user?.defaultBranchId) ?? '';
+  const { t } = useTranslation();
+  const branchId = useBranchId() ?? '';
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [userId, setUserId] = useState('');
@@ -63,7 +78,7 @@ export function PersonnelReportPage() {
     const q = search.toLowerCase();
     return arr.filter(
       (p) =>
-        p.fullName.toLowerCase().includes(q) ||
+        (p.fullName ?? '').toLowerCase().includes(q) ||
         (p.username ?? '').toLowerCase().includes(q) ||
         (p.vezneCode ?? '').toLowerCase().includes(q),
     );
@@ -71,43 +86,55 @@ export function PersonnelReportPage() {
 
   const stats = useMemo(() => {
     const total = arr.length;
-    const totalTransactions = arr.reduce((acc, p) => acc + p.transactionCount, 0);
-    const totalVolume = arr.reduce((acc, p) => acc + p.totalVolume, 0);
-    const mostActive = [...arr].sort((a, b) => b.transactionCount - a.transactionCount)[0];
+    const totalTransactions = arr.reduce(
+      (acc, p) => acc + num(p.transactionCount ?? p.count),
+      0,
+    );
+    const totalVolume = arr.reduce(
+      (acc, p) => acc + num(p.totalVolume ?? p.totalTry),
+      0,
+    );
+    const mostActive = arr.length
+      ? [...arr].sort(
+          (a, b) =>
+            num(b.transactionCount ?? b.count) - num(a.transactionCount ?? a.count),
+        )[0]
+      : undefined;
     return { total, totalTransactions, totalVolume, mostActive };
   }, [arr]);
 
   const exportColumns = [
-    { key: 'fullName' as const, header: 'Personel' },
-    { key: 'vezneCode' as const, header: 'Vezne' },
-    { key: 'transactionCount' as const, header: 'İşlem Sayısı' },
-    { key: 'totalVolume' as const, header: 'Toplam Hacim' },
-    { key: 'grossProfit' as const, header: 'Brüt Kâr' },
+    { key: 'fullName' as const, header: t('reports.staff') },
+    { key: 'username' as const, header: t('common.username') },
+    { key: 'vezneCode' as const, header: t('reports.commissionVezne') },
+    { key: 'transactionCount' as const, header: t('dashboard.transactions') },
+    { key: 'totalVolume' as const, header: t('reports.totalVolume') },
+    { key: 'grossProfit' as const, header: t('reports.grossProfit') },
   ];
 
   const handlePrint = () => {
     const rows = filtered
       .map(
         (p) =>
-          `<tr><td>${p.fullName}</td><td>${p.vezneCode ?? '-'}</td><td>${p.transactionCount}</td><td>${p.totalVolume.toFixed(2)}</td><td>${p.grossProfit.toFixed(2)}</td></tr>`,
+          `<tr><td>${safeStr(p.fullName)}</td><td>${safeStr(p.vezneCode, '-')}</td><td>${num(p.transactionCount ?? p.count)}</td><td>${num(p.totalVolume ?? p.totalTry).toFixed(2)}</td><td>${num(p.grossProfit).toFixed(2)}</td></tr>`,
       )
       .join('');
-    const html = `<h2>Personel Raporu</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>Personel</th><th>Vezne</th><th>İşlem</th><th>Hacim</th><th>Brüt Kâr</th></tr></thead><tbody>${rows}</tbody></table>`;
-    printHtml('Personel', html);
+    const html = `<h2>${t('reports.personnel')}</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>${t('reports.staff')}</th><th>${t('reports.commissionVezne')}</th><th>${t('dashboard.transactionsCount')}</th><th>${t('reports.volume')}</th><th>${t('reports.grossProfit')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    printHtml(t('reports.staff'), html);
   };
 
   return (
-    <div className="-mx-6 -my-6 min-h-[calc(100vh-3.5rem)] bg-gray-50 p-6 dark:bg-slate-950">
+    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-slate-50">
               <Users className="h-6 w-6 text-blue-600" />
-              Personel Raporu
+              {t('reports.personnel')}
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-              Kullanıcı performansı, vezne bazlı işlem hacmi ve kârlılık
+              {t('reports.personnelDesc')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -130,7 +157,7 @@ export function PersonnelReportPage() {
               <FileDown className="mr-2 h-4 w-4" /> CSV
             </Button>
             <Button variant="outline" size="sm" onClick={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" /> Yazdır
+              <Printer className="mr-2 h-4 w-4" /> {t('common.print')}
             </Button>
             <Button
               size="sm"
@@ -152,10 +179,10 @@ export function PersonnelReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.total.toLocaleString('tr-TR')}
+                {stats.total.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Toplam Kullanıcı</div>
-              <div className="mt-2 text-xs text-blue-600">Aktif personel</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('admin.totalUsers')}</div>
+              <div className="mt-2 text-xs text-blue-600">{t('reports.activePersonnel')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -168,11 +195,11 @@ export function PersonnelReportPage() {
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
                 {stats.mostActive?.fullName ?? '—'}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">En Aktif Personel</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.mostActivePersonnel')}</div>
               <div className="mt-2 text-xs text-emerald-600">
                 {stats.mostActive
-                  ? `${stats.mostActive.transactionCount} işlem`
-                  : 'Veri yok'}
+                  ? `${num(stats.mostActive.transactionCount ?? stats.mostActive.count)} ${t('reports.commissionTxns')}`
+                  : t('common.noData')}
               </div>
             </CardContent>
           </Card>
@@ -184,11 +211,11 @@ export function PersonnelReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.totalTransactions.toLocaleString('tr-TR')}
+                {stats.totalTransactions.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Toplam İşlem</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.totalTransactions')}</div>
               <div className="mt-2 text-xs text-violet-600">
-                {formatCurrency(stats.totalVolume, CurrencyCode.TRY, 'tr')} hacim
+                {formatCurrency(stats.totalVolume, CurrencyCode.IQD)} {t('reports.volume')}
               </div>
             </CardContent>
           </Card>
@@ -199,14 +226,14 @@ export function PersonnelReportPage() {
           <CardHeader className="border-b border-gray-200 dark:border-slate-800">
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <Filter className="h-4 w-4 text-blue-600" />
-              Filtreler
+              {t('common.filters')}
             </CardTitle>
-            <CardDescription>Tarih ve personel filtresi</CardDescription>
+            <CardDescription>{t('reports.personnelFilterHint')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div className="space-y-2">
-                <Label>Başlangıç</Label>
+                <Label>{t('common.from')}</Label>
                 <Input
                   type="date"
                   value={startDate}
@@ -215,7 +242,7 @@ export function PersonnelReportPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Bitiş</Label>
+                <Label>{t('common.to')}</Label>
                 <Input
                   type="date"
                   value={endDate}
@@ -224,7 +251,7 @@ export function PersonnelReportPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Kullanıcı ID</Label>
+                <Label>{t('reports.userId')}</Label>
                 <Input
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
@@ -243,14 +270,14 @@ export function PersonnelReportPage() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                   <Coins className="h-4 w-4 text-blue-600" />
-                  Personel Performansı
+                  {t('reports.personnelPerformance')}
                 </CardTitle>
-                <CardDescription>{filtered.length} personelin özeti</CardDescription>
+                <CardDescription>{t('reports.personnelSummary', { count: filtered.length })}</CardDescription>
               </div>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                 <Input
-                  placeholder="Personel ara..."
+                  placeholder={t('reports.searchPersonnel')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="h-9 w-64 bg-gray-50 pl-9"
@@ -273,19 +300,19 @@ export function PersonnelReportPage() {
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Kullanıcı
+                      {t('common.user')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Vezne
+                      {t('reports.commissionVezne')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      İşlem Sayısı
+                      {t('dashboard.transactions')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Toplam Hacim
+                      {t('reports.totalVolume')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Brüt Kâr
+                      {t('reports.grossProfit')}
                     </th>
                   </tr>
                 </thead>
@@ -296,28 +323,34 @@ export function PersonnelReportPage() {
                         colSpan={5}
                         className="px-4 py-12 text-center text-sm text-gray-400"
                       >
-                        Filtreye uyan personel yok
+                        {t('reports.noMatchingStaff')}
                       </td>
                     </tr>
                   ) : (
-                    filtered.map((p) => (
+                    filtered.map((p) => {
+                      const txCount = num(p.transactionCount ?? p.count);
+                      const volume = num(p.totalVolume ?? p.totalTry);
+                      const profit = num(p.grossProfit);
+                      const initials = safeStr(p.fullName)
+                        .split(' ')
+                        .filter(Boolean)
+                        .map((s) => s[0])
+                        .slice(0, 2)
+                        .join('')
+                        .toUpperCase() || '?';
+                      return (
                       <tr
-                        key={p.id}
+                        key={p.id ?? p.userId}
                         className="cursor-pointer border-b border-gray-100 transition-colors hover:bg-gray-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
                             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-violet-600 text-xs font-bold text-white">
-                              {p.fullName
-                                .split(' ')
-                                .map((s) => s[0])
-                                .slice(0, 2)
-                                .join('')
-                                .toUpperCase()}
+                              {initials}
                             </div>
                             <div>
                               <div className="text-sm font-medium text-gray-900 dark:text-slate-100">
-                                {p.fullName}
+                                {safeStr(p.fullName)}
                               </div>
                               {p.username && (
                                 <div className="font-mono text-xs text-gray-500">
@@ -337,16 +370,17 @@ export function PersonnelReportPage() {
                           )}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-sm font-semibold text-gray-900 dark:text-slate-100">
-                          {p.transactionCount.toLocaleString('tr-TR')}
+                          {txCount.toLocaleString(currentNumberLocale())}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-sm text-gray-700 dark:text-slate-300">
-                          {formatCurrency(p.totalVolume, CurrencyCode.TRY, 'tr')}
+                          {formatCurrency(volume, CurrencyCode.IQD)}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-sm font-semibold text-emerald-600">
-                          {formatCurrency(p.grossProfit, CurrencyCode.TRY, 'tr')}
+                          {formatCurrency(profit, CurrencyCode.IQD)}
                         </td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>

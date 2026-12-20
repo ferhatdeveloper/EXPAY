@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionGuard } from '../../common/guards/permission.guard';
+import { BranchAccessGuard } from '../../common/guards/branch-access.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import {
@@ -13,7 +14,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthUser } from "@doviz/shared";
 
 @Controller('accounting')
-@UseGuards(JwtAuthGuard, PermissionGuard)
+@UseGuards(JwtAuthGuard, PermissionGuard, BranchAccessGuard)
 export class AccountingController {
   constructor(private readonly service: AccountingService) {}
 

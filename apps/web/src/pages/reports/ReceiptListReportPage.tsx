@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
   FileText,
@@ -15,8 +16,11 @@ import {
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
 import { exportToCSV, exportToExcel, printHtml } from '@/components/shared/exporters';
-import { formatCurrency, formatDateTime } from '@/lib/format';
+import { formatCurrency, formatDateTime, currentNumberLocale } from '@/lib/format';
 import { CurrencyCode } from '@doviz/shared';
+import { Receipt80mmModal } from '@/components/shared/Receipt80mmModal';
+import type { PrintableReceipt } from '@/lib/receipt-80mm';
+import { DevExGrid, type DevExColumn } from '@/components/shared/DevExGrid';
 import {
   Card,
   CardContent,
@@ -27,6 +31,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useBranchId } from '@/hooks/use-branch-id';
 
 interface R {
   id: string;
@@ -40,39 +45,49 @@ interface R {
   status: string;
   branch?: { code: string; name: string };
   user?: { fullName: string };
+  feeTotal?: string | number;
+  feeIncluded?: boolean;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  idType?: string | null;
+  idNumber?: string | null;
+  description?: string | null;
+  cashDrawer?: { code: string; name: string };
 }
 
 const statusVariant: Record<
   string,
-  { label: string; classes: string }
+  { labelKey: string; classes: string }
 > = {
   POSTED: {
-    label: 'İşlendi',
+    labelKey: 'status.posted',
     classes: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
   },
   DRAFT: {
-    label: 'Taslak',
+    labelKey: 'status.draft',
     classes: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
   },
   VOIDED: {
-    label: 'İptal',
+    labelKey: 'status.voided',
     classes: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
   },
   CANCELLED: {
-    label: 'İptal',
+    labelKey: 'status.voided',
     classes: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
   },
   CORRECTED: {
-    label: 'Düzeltildi',
+    labelKey: 'status.corrected',
     classes: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
   },
 };
 
 export function ReceiptListReportPage() {
-  const branchId = useAuthStore((s) => s.user?.defaultBranchId) ?? '';
+  const { t } = useTranslation();
+  const branchId = useBranchId() ?? '';
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [status, setStatus] = useState('');
+  const [printReceipt, setPrintReceipt] = useState<PrintableReceipt | null>(null);
   const [currencyCode, setCurrencyCode] = useState('');
   const [userId, setUserId] = useState('');
   const [search, setSearch] = useState('');
@@ -116,40 +131,154 @@ export function ReceiptListReportPage() {
     return { total, buy: buy.length, sell: sell.length, voided: voided.length, totalTry };
   }, [arr]);
 
+  const columns = useMemo<DevExColumn<R>[]>(
+    () => [
+      {
+        key: 'receiptNo',
+        caption: t('vezne.receiptNo'),
+        dataField: 'receiptNo',
+        render: (r) => (
+          <span className="font-mono text-sm font-semibold text-gray-900 dark:text-slate-100">
+            {r.receiptNo}
+          </span>
+        ),
+      },
+      {
+        key: 'receiptDate',
+        caption: t('common.date'),
+        dataField: 'receiptDate',
+        calculateCellValue: (r) => r.receiptDate,
+        render: (r) => (
+          <span className="text-sm text-gray-700 dark:text-slate-300">{formatDateTime(r.receiptDate)}</span>
+        ),
+      },
+      {
+        key: 'branch',
+        caption: t('common.branch'),
+        calculateCellValue: (r) => r.branch?.code ?? '—',
+        render: (r) => (
+          <span className="text-sm text-gray-700 dark:text-slate-300">{r.branch?.code ?? '—'}</span>
+        ),
+      },
+      {
+        key: 'receiptType',
+        caption: t('vezne.type'),
+        dataField: 'receiptType',
+        render: (r) =>
+          r.receiptType === 'BUY' ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+              <TrendingDown className="h-3 w-3" />
+              {t('reports.buyUpper')}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
+              <TrendingUp className="h-3 w-3" />
+              {t('reports.sellUpper')}
+            </span>
+          ),
+      },
+      {
+        key: 'currencyCode',
+        caption: t('reports.fx'),
+        dataField: 'currencyCode',
+        render: (r) => (
+          <span className="inline-flex items-center rounded-md border border-gray-200 px-2 py-0.5 font-mono text-xs font-semibold dark:border-slate-700">
+            {r.currencyCode}
+          </span>
+        ),
+      },
+      {
+        key: 'foreignAmount',
+        caption: t('common.amount'),
+        dataField: 'foreignAmount',
+        alignment: 'right',
+        calculateCellValue: (r) => Number(r.foreignAmount),
+        render: (r) => (
+          <span className="font-mono text-sm font-medium text-gray-900 dark:text-slate-100">
+            {Number(r.foreignAmount).toFixed(2)}
+          </span>
+        ),
+      },
+      {
+        key: 'rate',
+        caption: t('common.rate'),
+        dataField: 'rate',
+        alignment: 'right',
+        calculateCellValue: (r) => Number(r.rate),
+        render: (r) => (
+          <span className="font-mono text-sm text-gray-600 dark:text-slate-400">
+            {Number(r.rate).toFixed(4)}
+          </span>
+        ),
+      },
+      {
+        key: 'tryAmount',
+        caption: 'IQD',
+        dataField: 'tryAmount',
+        alignment: 'right',
+        calculateCellValue: (r) => Number(r.tryAmount),
+        render: (r) => (
+          <span className="font-mono text-sm font-semibold text-gray-900 dark:text-slate-100">
+            {formatCurrency(Number(r.tryAmount), CurrencyCode.IQD, 'tr')}
+          </span>
+        ),
+      },
+      {
+        key: 'status',
+        caption: t('common.status'),
+        dataField: 'status',
+        render: (r) => {
+          const sBadge = statusVariant[r.status] ?? {
+            labelKey: '',
+            classes: 'bg-gray-100 text-gray-700',
+          };
+          return (
+            <span
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${sBadge.classes}`}
+            >
+              {sBadge.labelKey ? t(sBadge.labelKey) : r.status}
+            </span>
+          );
+        },
+      },
+    ],
+    [t],
+  );
+
   const exportColumns = [
-    { key: 'receiptNo' as const, header: 'Fiş No' },
-    { key: 'receiptType' as const, header: 'Tür' },
-    { key: 'currencyCode' as const, header: 'Döviz' },
-    { key: 'foreignAmount' as const, header: 'Tutar' },
-    { key: 'rate' as const, header: 'Kur' },
-    { key: 'tryAmount' as const, header: 'TRY' },
-    { key: 'receiptDate' as const, header: 'Tarih' },
-    { key: 'status' as const, header: 'Durum' },
+    { key: 'receiptNo' as const, header: t('vezne.receiptNo') },
+    { key: 'receiptType' as const, header: t('vezne.type') },
+    { key: 'currencyCode' as const, header: t('reports.fx') },
+    { key: 'foreignAmount' as const, header: t('common.amount') },
+    { key: 'rate' as const, header: t('common.rate') },
+    { key: 'tryAmount' as const, header: 'IQD' },
+    { key: 'receiptDate' as const, header: t('common.date') },
+    { key: 'status' as const, header: t('common.status') },
   ];
 
   const handlePrint = () => {
     const rows = arr
       .map(
         (r) =>
-          `<tr><td>${r.receiptNo}</td><td>${new Date(r.receiptDate).toLocaleString('tr-TR')}</td><td>${r.receiptType}</td><td>${r.currencyCode}</td><td>${Number(r.foreignAmount).toFixed(2)}</td><td>${Number(r.rate).toFixed(4)}</td><td>${Number(r.tryAmount).toFixed(2)}</td><td>${r.status}</td></tr>`,
+          `<tr><td>${r.receiptNo}</td><td>${formatDateTime(r.receiptDate)}</td><td>${r.receiptType === 'BUY' ? t('common.buy') : t('common.sell')}</td><td>${r.currencyCode}</td><td>${Number(r.foreignAmount).toFixed(2)}</td><td>${Number(r.rate).toFixed(4)}</td><td>${Number(r.tryAmount).toFixed(2)}</td><td>${r.status === 'POSTED' ? t('status.posted') : r.status === 'DRAFT' ? t('status.draft') : r.status === 'VOIDED' ? t('status.voided') : r.status === 'CORRECTED' ? t('status.corrected') : r.status}</td></tr>`,
       )
       .join('');
-    const html = `<h2>Fiş Listesi Raporu</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>Fiş No</th><th>Tarih</th><th>Tür</th><th>Döviz</th><th>Tutar</th><th>Kur</th><th>TRY</th><th>Durum</th></tr></thead><tbody>${rows}</tbody></table>`;
-    printHtml('Fiş Listesi', html);
+    const html = `<h2>${t('reports.receiptListReport')}</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>${t('vezne.receiptNo')}</th><th>${t('common.date')}</th><th>${t('vezne.type')}</th><th>${t('reports.fx')}</th><th>${t('common.amount')}</th><th>${t('common.rate')}</th><th>IQD</th><th>${t('common.status')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    printHtml(t('reports.receiptList'), html);
   };
 
   return (
-    <div className="-mx-6 -my-6 min-h-[calc(100vh-3.5rem)] bg-gray-50 p-6 dark:bg-slate-950">
+    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-slate-50">
               <FileText className="h-6 w-6 text-blue-600" />
-              Fiş Listesi Raporu
+              {t('reports.receiptListReport')}
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-              Tüm vezne fişlerini tarih, durum, döviz ve kullanıcıya göre filtreleyin
+              {t('reports.receiptListDesc')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -173,7 +302,7 @@ export function ReceiptListReportPage() {
             </Button>
             <Button variant="outline" size="sm" onClick={handlePrint}>
               <Printer className="mr-2 h-4 w-4" />
-              Yazdır
+              {t('common.print')}
             </Button>
             <Button
               size="sm"
@@ -196,11 +325,11 @@ export function ReceiptListReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.total.toLocaleString('tr-TR')}
+                {stats.total.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Toplam Fiş</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.totalReceipts')}</div>
               <div className="mt-2 text-xs text-blue-600 font-medium">
-                {formatCurrency(stats.totalTry, CurrencyCode.TRY, 'tr')}
+                {formatCurrency(stats.totalTry, CurrencyCode.IQD)}
               </div>
             </CardContent>
           </Card>
@@ -212,9 +341,9 @@ export function ReceiptListReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.buy.toLocaleString('tr-TR')}
+                {stats.buy.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">ALIŞ İşlemleri</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.buyTransactions')}</div>
               <div className="mt-2 text-xs text-emerald-600">
                 {stats.total ? `%${((stats.buy / stats.total) * 100).toFixed(0)}` : '%0'}
               </div>
@@ -228,9 +357,9 @@ export function ReceiptListReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.sell.toLocaleString('tr-TR')}
+                {stats.sell.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">SATIŞ İşlemleri</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.sellTransactions')}</div>
               <div className="mt-2 text-xs text-rose-600">
                 {stats.total ? `%${((stats.sell / stats.total) * 100).toFixed(0)}` : '%0'}
               </div>
@@ -244,9 +373,9 @@ export function ReceiptListReportPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {stats.voided.toLocaleString('tr-TR')}
+                {stats.voided.toLocaleString(currentNumberLocale())}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">İptal Edilen</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.voidedCount')}</div>
               <div className="mt-2 text-xs text-amber-600">
                 {stats.total ? `%${((stats.voided / stats.total) * 100).toFixed(0)}` : '%0'}
               </div>
@@ -259,14 +388,14 @@ export function ReceiptListReportPage() {
           <CardHeader className="border-b border-gray-200 dark:border-slate-800">
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <Filter className="h-4 w-4 text-blue-600" />
-              Filtreler
+              {t('common.filters')}
             </CardTitle>
-            <CardDescription>Detaylı raporlama için filtre uygulayın</CardDescription>
+            <CardDescription>{t('reports.receiptFilterHint')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
               <div className="space-y-2">
-                <Label>Başlangıç</Label>
+                <Label>{t('common.from')}</Label>
                 <Input
                   type="date"
                   value={startDate}
@@ -275,7 +404,7 @@ export function ReceiptListReportPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Bitiş</Label>
+                <Label>{t('common.to')}</Label>
                 <Input
                   type="date"
                   value={endDate}
@@ -284,21 +413,21 @@ export function ReceiptListReportPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Durum</Label>
+                <Label>{t('common.status')}</Label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
                   className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 hover:bg-white"
                 >
-                  <option value="">Tümü</option>
-                  <option value="POSTED">İşlendi</option>
-                  <option value="DRAFT">Taslak</option>
-                  <option value="VOIDED">İptal</option>
-                  <option value="CORRECTED">Düzeltildi</option>
+                  <option value="">{t('common.all')}</option>
+                  <option value="POSTED">{t('status.posted')}</option>
+                  <option value="DRAFT">{t('status.draft')}</option>
+                  <option value="VOIDED">{t('status.voided')}</option>
+                  <option value="CORRECTED">{t('status.corrected')}</option>
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>Döviz</Label>
+                <Label>{t('reports.fx')}</Label>
                 <Input
                   value={currencyCode}
                   onChange={(e) => setCurrencyCode(e.target.value.toUpperCase())}
@@ -308,7 +437,7 @@ export function ReceiptListReportPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Kullanıcı ID</Label>
+                <Label>{t('reports.userId')}</Label>
                 <Input
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
@@ -327,16 +456,16 @@ export function ReceiptListReportPage() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                   <Receipt className="h-4 w-4 text-blue-600" />
-                  Fiş Listesi
+                  {t('reports.receiptList')}
                 </CardTitle>
                 <CardDescription>
-                  {filtered.length} / {stats.total} fiş listeleniyor
+                  {t('reports.receiptsListed', { shown: filtered.length, total: stats.total })}
                 </CardDescription>
               </div>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                 <Input
-                  placeholder="Fiş No veya Kullanıcı ara..."
+                  placeholder={t('reports.searchReceipt')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="h-9 w-64 bg-gray-50 pl-9"
@@ -359,31 +488,31 @@ export function ReceiptListReportPage() {
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Fiş No
+                      {t('vezne.receiptNo')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Tarih
+                      {t('common.date')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Şube
+                      {t('common.branch')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Tür
+                      {t('vezne.type')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Döviz
+                      {t('reports.fx')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Tutar
+                      {t('common.amount')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Kur
+                      {t('common.rate')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      TRY
+                      IQD
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Durum
+                      {t('common.status')}
                     </th>
                   </tr>
                 </thead>
@@ -394,19 +523,20 @@ export function ReceiptListReportPage() {
                         colSpan={9}
                         className="px-4 py-12 text-center text-sm text-gray-400"
                       >
-                        Filtreye uyan fiş yok
+                        {t('reports.noMatchingReceipts')}
                       </td>
                     </tr>
                   ) : (
                     filtered.map((r) => {
                       const sBadge = statusVariant[r.status] ?? {
-                        label: r.status,
+                        labelKey: '',
                         classes: 'bg-gray-100 text-gray-700',
                       };
                       return (
                         <tr
                           key={r.id}
                           className="cursor-pointer border-b border-gray-100 transition-colors hover:bg-gray-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
+                          onClick={() => setPrintReceipt(r)}
                         >
                           <td className="px-4 py-3 font-mono text-sm font-semibold text-gray-900 dark:text-slate-100">
                             {r.receiptNo}
@@ -421,12 +551,12 @@ export function ReceiptListReportPage() {
                             {r.receiptType === 'BUY' ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
                                 <TrendingDown className="h-3 w-3" />
-                                ALIŞ
+                                {t('reports.buyUpper')}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
                                 <TrendingUp className="h-3 w-3" />
-                                SATIŞ
+                                {t('reports.sellUpper')}
                               </span>
                             )}
                           </td>
@@ -442,13 +572,13 @@ export function ReceiptListReportPage() {
                             {Number(r.rate).toFixed(4)}
                           </td>
                           <td className="px-4 py-3 text-right font-mono text-sm font-semibold text-gray-900 dark:text-slate-100">
-                            {formatCurrency(Number(r.tryAmount), CurrencyCode.TRY, 'tr')}
+                            {formatCurrency(Number(r.tryAmount), CurrencyCode.IQD, 'tr')}
                           </td>
                           <td className="px-4 py-3">
                             <span
                               className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${sBadge.classes}`}
                             >
-                              {sBadge.label}
+                              {sBadge.labelKey ? t(sBadge.labelKey) : r.status}
                             </span>
                           </td>
                         </tr>
@@ -461,6 +591,7 @@ export function ReceiptListReportPage() {
           </div>
         </Card>
       </div>
+      <Receipt80mmModal receipt={printReceipt} open={!!printReceipt} onClose={() => setPrintReceipt(null)} />
     </div>
   );
 }

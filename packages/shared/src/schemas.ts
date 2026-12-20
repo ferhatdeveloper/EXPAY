@@ -69,6 +69,14 @@ export const CreateVezneReceiptSchema = z.object({
   description: z.string().max(255).optional(),
   taxCountry: z.enum(['TR', 'IQ']).optional(),
   taxExempted: z.boolean().optional(),
+  /** true = masraf tutarın içinden, false = haricen. */
+  feeIncluded: z.boolean().default(false).optional(),
+  feePercent: z.number().min(0).default(0).optional(),
+  feeFixed: z.number().min(0).default(0).optional(),
+  /** Olması gereken (hesaplanan) — opsiyonel, yoksa feeFixed+percent'ten türetilir. */
+  feeExpected: z.number().min(0).optional(),
+  /** Alınan masraf — elle override. Yoksa feeExpected kullanılır. */
+  feeTotal: z.number().min(0).optional(),
 });
 
 export const DraftVezneReceiptSchema = z.object({
@@ -87,6 +95,11 @@ export const DraftVezneReceiptSchema = z.object({
   description: z.string().max(255).optional(),
   taxCountry: z.enum(['TR', 'IQ']).optional(),
   taxExempted: z.boolean().optional(),
+  feeIncluded: z.boolean().default(false).optional(),
+  feePercent: z.number().min(0).default(0).optional(),
+  feeFixed: z.number().min(0).default(0).optional(),
+  feeExpected: z.number().min(0).optional(),
+  feeTotal: z.number().min(0).optional(),
 });
 
 export const PostVezneReceiptSchema = z.object({

@@ -8,7 +8,6 @@ export interface CurrencyMeta {
 }
 
 export const CURRENCY_META: Record<CurrencyCode, CurrencyMeta> = {
-  [CurrencyCode.TRY]: { code: CurrencyCode.TRY, name: 'Turk Lirasi', symbol: 'TL', decimalDigits: 2 },
   [CurrencyCode.USD]: { code: CurrencyCode.USD, name: 'US Dollar', symbol: '$', decimalDigits: 2 },
   [CurrencyCode.EUR]: { code: CurrencyCode.EUR, name: 'Euro', symbol: 'EUR', decimalDigits: 2 },
   [CurrencyCode.GBP]: { code: CurrencyCode.GBP, name: 'British Pound', symbol: 'GBP', decimalDigits: 2 },
@@ -45,20 +44,41 @@ export const CURRENCY_META: Record<CurrencyCode, CurrencyMeta> = {
 };
 
 /**
- * Calculate TRY amount from foreign amount and rate.
+ * Calculate base (local) amount from foreign amount and rate.
+ * Default base currency is IQD (Irak pazarı).
  */
-export function calculateTryAmount(foreignAmount: number, rate: number, receiptType: 'BUY' | 'SELL'): number {
-  if (receiptType === 'SELL') {
-    return roundCurrency(foreignAmount * rate, CurrencyCode.TRY);
+export function calculateBaseAmount(
+  amount: number,
+  rate: number,
+  baseCurrency: CurrencyCode = CurrencyCode.IQD,
+  currencyCode: CurrencyCode = CurrencyCode.USD,
+): number {
+  if (currencyCode === baseCurrency) {
+    return roundCurrency(amount, baseCurrency);
   }
-  return roundCurrency(foreignAmount * rate, CurrencyCode.TRY);
+  // Foreign -> Base (IQD)
+  return roundCurrency(amount * rate, baseCurrency);
 }
 
 /**
- * Calculate foreign amount from TRY amount and rate.
+ * Backward compatible alias (eski TRY hesaplamaları için).
  */
-export function calculateForeignAmount(tryAmount: number, rate: number): number {
-  return roundCurrency(tryAmount / rate, CurrencyCode.USD);
+export const calculateTryAmount = (
+  foreignAmount: number,
+  rate: number,
+  _receiptType: 'BUY' | 'SELL',
+): number => calculateBaseAmount(foreignAmount, rate);
+
+/**
+ * Calculate foreign amount from base (IQD) amount and rate.
+ */
+export function calculateForeignAmount(
+  baseAmount: number,
+  rate: number,
+  _currencyCode: CurrencyCode = CurrencyCode.USD,
+): number {
+  if (rate === 0) return 0;
+  return roundCurrency(baseAmount / rate, CurrencyCode.USD);
 }
 
 export function roundCurrency(value: number, code: CurrencyCode): number {
@@ -68,6 +88,7 @@ export function roundCurrency(value: number, code: CurrencyCode): number {
 }
 
 export function roundTry(value: number): number {
+  // Eski API uyumluluğu — IQD 0 ondalık, eski davranış 2 ondalık yuvarlıyordu.
   return Math.round(value * 100) / 100;
 }
 

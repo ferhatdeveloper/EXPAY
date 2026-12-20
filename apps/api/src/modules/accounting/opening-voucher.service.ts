@@ -77,11 +77,11 @@ export class OpeningVoucherService {
       description: string;
     }> = [];
 
-    // 100 KASA — TRY toplam (cashTransaction debit - credit)
+    // 100 KASA — IQD toplam (cashTransaction debit - credit) — pivot IQD
     const cashAgg = await tx.cashTransaction.aggregate({
       where: {
         branchId,
-        currencyCode: 'TRY',
+        currencyCode: 'IQD',
         txnDate: { gte: prevYearStart, lte: prevYearEnd },
         deletedAt: null,
       },
@@ -200,7 +200,7 @@ export class OpeningVoucherService {
         lines: {
           create: openingLines.map((l) => ({
             accountId: codeToAccount[l.accountCode],
-            currencyCode: 'TRY',
+            currencyCode: 'IQD',
             debit: l.debit,
             credit: l.credit,
             description: l.description,

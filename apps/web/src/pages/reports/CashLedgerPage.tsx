@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
   BookOpen,
@@ -27,6 +28,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useBranchId } from '@/hooks/use-branch-id';
 
 interface LedgerRow {
   id: string;
@@ -45,7 +47,8 @@ interface CashAccount {
 }
 
 export function CashLedgerPage() {
-  const branchId = useAuthStore((s) => s.user?.defaultBranchId) ?? '';
+  const { t } = useTranslation();
+  const branchId = useBranchId() ?? '';
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [cashAccountId, setCashAccountId] = useState('');
@@ -104,37 +107,37 @@ export function CashLedgerPage() {
   }, [arr, ledgerWithBalance]);
 
   const exportColumns = [
-    { key: 'txnDate' as const, header: 'Tarih' },
-    { key: 'cashAccount' as const, header: 'Hesap' },
-    { key: 'currencyCode' as const, header: 'Döviz' },
-    { key: 'debit' as const, header: 'Borç' },
-    { key: 'credit' as const, header: 'Alacak' },
-    { key: 'description' as const, header: 'Açıklama' },
+    { key: 'txnDate' as const, header: t('common.date') },
+    { key: 'cashAccount' as const, header: t('reports.account') },
+    { key: 'currencyCode' as const, header: t('reports.fx') },
+    { key: 'debit' as const, header: t('common.debit') },
+    { key: 'credit' as const, header: t('common.credit') },
+    { key: 'description' as const, header: t('common.description') },
   ];
 
   const handlePrint = () => {
     const rows = arr
       .map(
         (r) =>
-          `<tr><td>${new Date(r.txnDate).toLocaleString('tr-TR')}</td><td>${r.cashAccount.code} - ${r.cashAccount.name}</td><td>${r.currencyCode}</td><td>${Number(r.debit).toFixed(2)}</td><td>${Number(r.credit).toFixed(2)}</td><td>${r.description ?? ''}</td></tr>`,
+          `<tr><td>${formatDateTime(r.txnDate)}</td><td>${r.cashAccount.code} - ${r.cashAccount.name}</td><td>${r.currencyCode}</td><td>${Number(r.debit).toFixed(2)}</td><td>${Number(r.credit).toFixed(2)}</td><td>${r.description ?? ''}</td></tr>`,
       )
       .join('');
-    const html = `<h2>Kasa Defteri</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>Tarih</th><th>Hesap</th><th>Döviz</th><th>Borç</th><th>Alacak</th><th>Açıklama</th></tr></thead><tbody>${rows}</tbody></table>`;
-    printHtml('Kasa Defteri', html);
+    const html = `<h2>${t('reports.cashLedger')}</h2><table border="1" cellpadding="6" cellspacing="0"><thead><tr><th>${t('common.date')}</th><th>${t('reports.account')}</th><th>${t('reports.fx')}</th><th>${t('common.debit')}</th><th>${t('common.credit')}</th><th>${t('common.description')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    printHtml(t('reports.cashLedger'), html);
   };
 
   return (
-    <div className="-mx-6 -my-6 min-h-[calc(100vh-3.5rem)] bg-gray-50 p-6 dark:bg-slate-950">
+    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-slate-50">
               <BookOpen className="h-6 w-6 text-blue-600" />
-              Kasa Defteri
+              {t('reports.cashLedger')}
             </h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
-              Tarih aralığına ve kasa hesabına göre tüm borç/alacak hareketleri
+              {t('reports.cashLedgerDesc')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -157,7 +160,7 @@ export function CashLedgerPage() {
               <FileDown className="mr-2 h-4 w-4" /> CSV
             </Button>
             <Button variant="outline" size="sm" onClick={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" /> Yazdır
+              <Printer className="mr-2 h-4 w-4" /> {t('common.print')}
             </Button>
             <Button
               size="sm"
@@ -179,10 +182,10 @@ export function CashLedgerPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {formatCurrency(stats.opening, CurrencyCode.TRY, 'tr')}
+                {formatCurrency(stats.opening, CurrencyCode.IQD)}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Açılış Bakiyesi</div>
-              <div className="mt-2 text-xs text-slate-500">Dönem başı</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.openingBalance')}</div>
+              <div className="mt-2 text-xs text-slate-500">{t('reports.periodStart')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -193,10 +196,10 @@ export function CashLedgerPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {formatCurrency(stats.totalDebit, CurrencyCode.TRY, 'tr')}
+                {formatCurrency(stats.totalDebit, CurrencyCode.IQD)}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Toplam Giriş (Borç)</div>
-              <div className="mt-2 text-xs text-emerald-600">{stats.count} işlem</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.totalInflowDebit')}</div>
+              <div className="mt-2 text-xs text-emerald-600">{stats.count} {t('reports.commissionTxns')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -207,10 +210,10 @@ export function CashLedgerPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {formatCurrency(stats.totalCredit, CurrencyCode.TRY, 'tr')}
+                {formatCurrency(stats.totalCredit, CurrencyCode.IQD)}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Toplam Çıkış (Alacak)</div>
-              <div className="mt-2 text-xs text-rose-600">Dönem içi</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.totalOutflowCredit')}</div>
+              <div className="mt-2 text-xs text-rose-600">{t('reports.periodDuring')}</div>
             </CardContent>
           </Card>
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -221,10 +224,10 @@ export function CashLedgerPage() {
                 </div>
               </div>
               <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                {formatCurrency(stats.closing, CurrencyCode.TRY, 'tr')}
+                {formatCurrency(stats.closing, CurrencyCode.IQD)}
               </div>
-              <div className="text-sm text-gray-600 dark:text-slate-400">Kapanış Bakiyesi</div>
-              <div className="mt-2 text-xs text-blue-600">Dönem sonu</div>
+              <div className="text-sm text-gray-600 dark:text-slate-400">{t('reports.closingBalance')}</div>
+              <div className="mt-2 text-xs text-blue-600">{t('reports.periodEnd')}</div>
             </CardContent>
           </Card>
         </div>
@@ -234,20 +237,20 @@ export function CashLedgerPage() {
           <CardHeader className="border-b border-gray-200 dark:border-slate-800">
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <Filter className="h-4 w-4 text-blue-600" />
-              Filtreler
+              {t('common.filters')}
             </CardTitle>
-            <CardDescription>Kasa hesabı ve tarih filtresi</CardDescription>
+            <CardDescription>{t('reports.cashLedgerFilterHint')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div className="space-y-2">
-                <Label>Kasa Hesabı</Label>
+                <Label>{t('kasa.cashAccount')}</Label>
                 <select
                   value={cashAccountId}
                   onChange={(e) => setCashAccountId(e.target.value)}
                   className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 hover:bg-white"
                 >
-                  <option value="">Tümü</option>
+                  <option value="">{t('common.all')}</option>
                   {(accounts as CashAccount[]).map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.code} - {a.name}
@@ -256,7 +259,7 @@ export function CashLedgerPage() {
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>Başlangıç</Label>
+                <Label>{t('common.from')}</Label>
                 <Input
                   type="date"
                   value={startDate}
@@ -265,7 +268,7 @@ export function CashLedgerPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Bitiş</Label>
+                <Label>{t('common.to')}</Label>
                 <Input
                   type="date"
                   value={endDate}
@@ -282,10 +285,10 @@ export function CashLedgerPage() {
           <CardHeader className="border-b border-gray-200 dark:border-slate-800">
             <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <BookOpen className="h-4 w-4 text-blue-600" />
-              Kasa Hareketleri
+              {t('kasa.movements')}
             </CardTitle>
             <CardDescription>
-              {stats.count} işlem listeleniyor — running balance ile
+              {t('reports.ledgerListed', { count: stats.count })}
             </CardDescription>
           </CardHeader>
           <div className="overflow-x-auto">
@@ -303,22 +306,22 @@ export function CashLedgerPage() {
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Tarih
+                      {t('common.date')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Hesap
+                      {t('reports.account')}
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Açıklama
+                      {t('common.description')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Borç
+                      {t('common.debit')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Alacak
+                      {t('common.credit')}
                     </th>
                     <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      Bakiye
+                      {t('common.balance')}
                     </th>
                   </tr>
                 </thead>
@@ -329,7 +332,7 @@ export function CashLedgerPage() {
                         colSpan={6}
                         className="px-4 py-12 text-center text-sm text-gray-400"
                       >
-                        Filtreye uyan hareket yok
+                        {t('reports.noMatchingMovements')}
                       </td>
                     </tr>
                   ) : (
@@ -354,7 +357,7 @@ export function CashLedgerPage() {
                           {Number(r.debit) > 0 ? (
                             <span className="inline-flex items-center gap-1 font-mono font-semibold text-emerald-600">
                               <ArrowDownLeft className="h-3 w-3" />
-                              {formatCurrency(Number(r.debit), CurrencyCode.TRY, 'tr')}
+                              {formatCurrency(Number(r.debit), CurrencyCode.IQD, 'tr')}
                             </span>
                           ) : (
                             <span className="text-gray-300">—</span>
@@ -364,7 +367,7 @@ export function CashLedgerPage() {
                           {Number(r.credit) > 0 ? (
                             <span className="inline-flex items-center gap-1 font-mono font-semibold text-rose-600">
                               <ArrowUpRight className="h-3 w-3" />
-                              {formatCurrency(Number(r.credit), CurrencyCode.TRY, 'tr')}
+                              {formatCurrency(Number(r.credit), CurrencyCode.IQD, 'tr')}
                             </span>
                           ) : (
                             <span className="text-gray-300">—</span>
@@ -378,7 +381,7 @@ export function CashLedgerPage() {
                                 : 'text-rose-600'
                             }`}
                           >
-                            {formatCurrency(r.balance, CurrencyCode.TRY, 'tr')}
+                            {formatCurrency(r.balance, CurrencyCode.IQD)}
                           </span>
                         </td>
                       </tr>

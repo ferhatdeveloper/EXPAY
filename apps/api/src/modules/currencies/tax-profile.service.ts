@@ -253,7 +253,7 @@ export class TaxProfileService {
             // vergi hesabı borç (peşin ödeme)
             {
               accountId: accTax.id,
-              currencyCode: 'TRY',
+              currencyCode: 'IQD',
               debit: amount,
               credit: 0,
               description: `${taxType} vergi tahakkuku`,
@@ -261,7 +261,7 @@ export class TaxProfileService {
             // 100 KASA alacak
             {
               accountId: acc100.id,
-              currencyCode: 'TRY',
+              currencyCode: 'IQD',
               debit: 0,
               credit: amount,
               description: `${taxType} vergi ödemesi`,

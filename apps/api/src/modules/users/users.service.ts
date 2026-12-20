@@ -1,11 +1,15 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { CreateUserInput } from '@doviz/shared';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   async list(params: { branchId?: string; q?: string; page?: number; pageSize?: number }) {
     const { branchId, q, page = 1, pageSize = 50 } = params;
@@ -87,8 +91,13 @@ export class UsersService {
     return { ok: true };
   }
 
-  async softDelete(id: string) {
+  async softDelete(id: string, reason?: string) {
     await this.get(id);
+    // R-12: reason'ı audit context'e set et → Prisma middleware
+    // ChangeAuditLog.reason alanına yazar.
+    if (reason) {
+      this.audit.setReason(reason);
+    }
     await this.prisma.user.update({ where: { id }, data: { deletedAt: new Date(), status: 'DISABLED' } });
     return { ok: true };
   }

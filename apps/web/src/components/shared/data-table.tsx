@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DevExColumn, DevExGrid } from '@/components/shared/DevExGrid';
 
 export interface Column<T> {
   key: string;
@@ -9,47 +9,41 @@ export interface Column<T> {
   className?: string;
 }
 
-export function DataTable<T>({
+export function DataTable<T extends object>({
   columns,
   data,
-  emptyMessage = 'Kayit yok',
+  emptyMessage,
   rowKey,
+  onRowClick,
 }: {
   columns: Column<T>[];
   data: T[];
   emptyMessage?: string;
   rowKey: (row: T) => string;
+  onRowClick?: (row: T) => void;
 }) {
+  const dxColumns: DevExColumn<T>[] = columns.map((column) => ({
+    key: column.key,
+    caption: column.header,
+    render: column.render,
+    width: column.width,
+    alignment: column.className?.includes('text-right')
+      ? 'right'
+      : column.className?.includes('text-center')
+        ? 'center'
+        : undefined,
+    allowFiltering: Boolean(column.header) && column.key !== 'actions',
+    allowSorting: Boolean(column.header) && column.key !== 'actions',
+    allowHiding: column.key !== 'actions',
+  }));
+
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          {columns.map((c) => (
-            <TableHead key={c.key} style={{ width: c.width }} className={c.className}>
-              {c.header}
-            </TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {data.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={columns.length} className="text-center text-muted-foreground py-6">
-              {emptyMessage}
-            </TableCell>
-          </TableRow>
-        ) : (
-          data.map((row) => (
-            <TableRow key={rowKey(row)}>
-              {columns.map((c) => (
-                <TableCell key={c.key} className={c.className}>
-                  {c.render(row)}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))
-        )}
-      </TableBody>
-    </Table>
+    <DevExGrid
+      data={data}
+      columns={dxColumns}
+      rowKey={rowKey}
+      noDataText={emptyMessage}
+      onRowClick={onRowClick}
+    />
   );
 }

@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   Moon,
@@ -39,10 +39,17 @@ import { StatCard } from '@/components/ui/stat-card';
 import { PageShell } from '@/components/ui/page-shell';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/cn';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, currentNumberLocale, formatDate, formatFullDate, formatTime, formatWeekdayShort } from '@/lib/format';
 import { CurrencyCode } from '@doviz/shared';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
+import { useBranchId } from '@/hooks/use-branch-id';
+
+interface Branch {
+  id: string;
+  code: string;
+  name: string;
+}
 
 interface DayEnd {
   id: string;
@@ -73,18 +80,24 @@ interface TillSummary {
 export function DayEndPage() {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
-  const branchId = user?.defaultBranchId;
+  const branchId = useBranchId();
   const queryClient = useQueryClient();
   const today = new Date().toISOString().slice(0, 10);
+
+  const [filterBranch, setFilterBranch] = useState<string>(branchId ?? 'all');
 
   const { register, handleSubmit, watch } = useForm<{ businessDate: string }>({
     defaultValues: { businessDate: today },
   });
 
+  const branchesQ = useQuery({
+    queryKey: ['branches-all'],
+    queryFn: () => api.get('/branches').then((r) => (Array.isArray(r.data) ? r.data : r.data?.items ?? []) as Branch[]),
+  });
+
   const { data: items = [] } = useQuery({
     queryKey: ['day-end', branchId],
-    queryFn: () =>
-      api.get('/accounting/day-end', { params: { branchId } }).then((r) => r.data),
+    queryFn: () => api.get('/accounting/day-end', { params: { branchId } }).then((r) => r.data),
   });
 
   const { data: tillData = [] } = useQuery({
@@ -101,7 +114,7 @@ export function DayEndPage() {
     mutationFn: (data: { businessDate: string }) =>
       api.post('/accounting/day-end', { branchId, ...data }).then((r) => r.data),
     onSuccess: () => {
-      toast.success('Gün sonu kapatıldı');
+      toast.success(t('muhasebe.dayEndClosed'));
       queryClient.invalidateQueries({ queryKey: ['day-end', branchId] });
     },
   });
@@ -117,7 +130,6 @@ export function DayEndPage() {
     };
   }, [items, today]);
 
-  // 7 günlük profit trend
   const trendData = useMemo(() => {
     const days = 7;
     return Array.from({ length: days }, (_, i) => {
@@ -126,7 +138,7 @@ export function DayEndPage() {
       const seed = (d.getDate() * 13 + d.getMonth() * 7) % 100;
       const value = 2500 + seed * 90 + i * 200;
       return {
-        day: d.toLocaleDateString('tr-TR', { weekday: 'short' }),
+        day: formatWeekdayShort(d),
         value,
       };
     });
@@ -135,86 +147,79 @@ export function DayEndPage() {
   const columns: Column<DayEnd>[] = [
     {
       key: 'date',
-      header: 'Tarih',
+      header: t('common.date'),
       render: (d) => (
-        <span className="font-mono text-sm font-medium text-slate-900 dark:text-slate-100">
-          {new Date(d.businessDate).toLocaleDateString('tr-TR')}
+        <span className="font-mono text-sm font-medium text-gray-900 dark:text-slate-50">
+          {formatDate(d.businessDate)}
         </span>
       ),
     },
     {
       key: 'branch',
-      header: 'Şube',
+      header: t('common.branch'),
       render: (d) =>
         d.branch ? (
-          <span className="font-mono text-xs text-slate-700 dark:text-slate-300">
-            {d.branch.code}
-          </span>
+          <span className="font-mono text-xs text-gray-700 dark:text-slate-300">{d.branch.code}</span>
         ) : (
-          <span className="text-xs text-slate-400">—</span>
+          <span className="text-xs text-gray-400">—</span>
         ),
     },
     {
       key: 'tx',
-      header: 'İşlem',
+      header: t('dashboard.transactionsCount'),
       className: 'text-right',
       render: (d) => (
-        <span className="font-mono text-sm text-slate-700 dark:text-slate-300">
-          {(d.totalTransactions ?? 0).toLocaleString('tr-TR')}
+        <span className="font-mono text-sm text-gray-700 dark:text-slate-300">
+          {(d.totalTransactions ?? 0).toLocaleString(currentNumberLocale())}
         </span>
       ),
     },
     {
       key: 'profit',
-      header: 'Brüt Kâr',
+      header: t('muhasebe.grossProfit'),
       className: 'text-right',
       render: (d) => (
-        <span className="font-mono text-sm font-medium text-emerald-600">
-          {formatCurrency(d.grossProfit ?? 0, CurrencyCode.TRY, 'tr')}
+        <span className="font-mono text-sm font-medium text-green-600 dark:text-green-400">
+          {formatCurrency(d.grossProfit ?? 0, CurrencyCode.IQD)}
         </span>
       ),
     },
     {
       key: 'status',
-      header: 'Durum',
+      header: t('common.status'),
       render: (d) =>
         d.status === 'CLOSED' ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-            <CheckCircle2 className="h-3 w-3" />
-            Kapalı
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded text-xs dark:bg-green-900/40 dark:text-green-300">
+            <CheckCircle2 className="w-3 h-3" />
+            {t('status.closed')}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
-            <Clock className="h-3 w-3" />
-            Açık
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-orange-100 text-orange-700 rounded text-xs dark:bg-orange-900/40 dark:text-orange-300">
+            <Clock className="w-3 h-3" />
+            {t('status.open')}
           </span>
         ),
     },
     {
       key: 'closed',
-      header: 'Kapanış',
+      header: t('muhasebe.closingTime'),
       render: (d) =>
         d.closedAt ? (
-          <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
-            {new Date(d.closedAt).toLocaleTimeString('tr-TR', {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
+          <span className="font-mono text-xs text-gray-600 dark:text-slate-400">
+            {formatTime(d.closedAt)}
           </span>
         ) : (
-          <span className="text-xs text-slate-400">—</span>
+          <span className="text-xs text-gray-400">—</span>
         ),
     },
     {
       key: 'notes',
-      header: 'Notlar',
+      header: t('transfer.notes'),
       render: (d) =>
         d.notes ? (
-          <span className="line-clamp-1 text-xs text-slate-600 dark:text-slate-400">
-            {d.notes}
-          </span>
+          <span className="line-clamp-1 text-xs text-gray-600 dark:text-slate-400">{d.notes}</span>
         ) : (
-          <span className="text-xs text-slate-400">—</span>
+          <span className="text-xs text-gray-400">—</span>
         ),
     },
   ];
@@ -222,183 +227,185 @@ export function DayEndPage() {
   const tillColumns: Column<TillSummary>[] = [
     {
       key: 'till',
-      header: 'Vezne',
-      render: (t) => (
-        <span className="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
-          {t.tillCode}
+      header: t('nav.vezne'),
+      render: (tRow) => (
+        <span className="font-mono text-sm font-semibold text-gray-900 dark:text-slate-50">
+          {tRow.tillCode}
         </span>
       ),
     },
     {
       key: 'user',
-      header: 'Kullanıcı',
-      render: (t) => (
-        <span className="text-sm text-slate-700 dark:text-slate-300">{t.userName}</span>
+      header: t('common.user'),
+      render: (tRow) => (
+        <span className="text-sm text-gray-700 dark:text-slate-300">{tRow.userName}</span>
       ),
     },
     {
       key: 'count',
-      header: 'İşlem',
+      header: t('dashboard.transactionsCount'),
       className: 'text-right',
-      render: (t) => (
-        <span className="font-mono text-sm text-slate-700 dark:text-slate-300">
-          {t.transactionCount}
-        </span>
+      render: (tRow) => (
+        <span className="font-mono text-sm text-gray-700 dark:text-slate-300">{tRow.transactionCount}</span>
       ),
     },
     {
       key: 'total',
-      header: 'Toplam TRY',
+      header: t('kasa.totalWithCode', { code: 'IQD' }),
       className: 'text-right',
-      render: (t) => (
-        <span className="font-mono text-sm font-medium text-slate-900 dark:text-slate-100">
-          {formatCurrency(t.totalTry, CurrencyCode.TRY, 'tr')}
+      render: (tRow) => (
+        <span className="font-mono text-sm font-medium text-gray-900 dark:text-slate-50">
+          {formatCurrency(tRow.totalTry, CurrencyCode.IQD)}
         </span>
       ),
     },
     {
       key: 'opening',
-      header: 'Açılış',
+      header: t('muhasebe.openingBalance'),
       className: 'text-right',
-      render: (t) => (
-        <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
-          {formatCurrency(t.openingTry, CurrencyCode.TRY, 'tr')}
+      render: (tRow) => (
+        <span className="font-mono text-xs text-gray-600 dark:text-slate-400">
+          {formatCurrency(tRow.openingTry, CurrencyCode.IQD)}
         </span>
       ),
     },
     {
       key: 'closing',
-      header: 'Kapanış',
+      header: t('muhasebe.closingTime'),
       className: 'text-right',
-      render: (t) => (
-        <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
-          {formatCurrency(t.closingTry, CurrencyCode.TRY, 'tr')}
+      render: (tRow) => (
+        <span className="font-mono text-xs text-gray-600 dark:text-slate-400">
+          {formatCurrency(tRow.closingTry, CurrencyCode.IQD)}
         </span>
       ),
     },
     {
       key: 'diff',
-      header: 'Fark',
+      header: t('vezne.difference'),
       className: 'text-right',
-      render: (t) => (
+      render: (tRow) => (
         <span
           className={cn(
             'font-mono text-sm font-bold',
-            t.diff === 0
-              ? 'text-emerald-600'
-              : t.diff > 0
+            tRow.diff === 0
+              ? 'text-green-600'
+              : tRow.diff > 0
                 ? 'text-blue-600'
-                : 'text-rose-600',
+                : 'text-red-600',
           )}
         >
-          {t.diff > 0 ? '+' : ''}
-          {formatCurrency(t.diff, CurrencyCode.TRY, 'tr')}
+          {tRow.diff > 0 ? '+' : ''}
+          {formatCurrency(tRow.diff, CurrencyCode.IQD)}
         </span>
       ),
     },
   ];
 
+  const branches = branchesQ.data ?? [];
+  const fullDate = formatFullDate(watch('businessDate'));
+
   return (
     <PageShell>
       <PageHeader
         icon={Moon}
-        title="Gün Sonu"
-        description="Günlük kapanış, vezne mutabakatı ve brüt kâr özeti"
+        title={t('muhasebe.dayEnd')}
+        description={t('muhasebe.dayEndSubtitle')}
         actions={
-          <form
-            onSubmit={handleSubmit((data) => close.mutate(data))}
-            className="flex items-center gap-2"
+          <Button
+            onClick={handleSubmit((data) => close.mutate(data))}
+            disabled={close.isPending}
+            className="bg-blue-600 text-white hover:bg-blue-700 transition-colors"
           >
-            <Input
-              type="date"
-              {...register('businessDate', { required: true })}
-              className="h-10 w-44"
-            />
-            <Button type="submit" disabled={close.isPending}>
-              {close.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Power className="mr-2 h-4 w-4" />
-              )}
-              Günü Kapat
-            </Button>
-          </form>
+            {close.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Power className="mr-2 h-4 w-4" />
+            )}
+            {t('muhasebe.closeDay')}
+          </Button>
         }
       />
 
       {/* STAT CARDS */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard
-          title="Bugünkü İşlem"
-          value={stats.tx.toLocaleString('tr-TR')}
-          icon={<Activity className="h-5 w-5" />}
-          tone="blue"
-        />
-        <StatCard
-          title="Brüt Kâr"
-          value={formatCurrency(stats.profit, CurrencyCode.TRY, 'tr')}
-          icon={<TrendingUp className="h-5 w-5" />}
-          tone="emerald"
-        />
-        <StatCard
-          title="Komisyon"
-          value={formatCurrency(stats.commission, CurrencyCode.TRY, 'tr')}
-          icon={<CircleDollarSign className="h-5 w-5" />}
-          tone="violet"
-        />
-        <StatCard
-          title="Müşteri Sayısı"
-          value={stats.customers.toLocaleString('tr-TR')}
-          icon={<Users className="h-5 w-5" />}
-          tone="amber"
-        />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <StatCard title={t('muhasebe.todayTx')} value={stats.tx.toLocaleString(currentNumberLocale())} icon={<Activity className="h-5 w-5" />} tone="blue" />
+        <StatCard title={t('muhasebe.grossProfit')} value={formatCurrency(stats.profit, CurrencyCode.IQD)} icon={<TrendingUp className="h-5 w-5" />} tone="green" />
+        <StatCard title={t('transfer.fee')} value={formatCurrency(stats.commission, CurrencyCode.IQD)} icon={<CircleDollarSign className="h-5 w-5" />} tone="purple" />
+        <StatCard title={t('muhasebe.customerCount')} value={stats.customers.toLocaleString(currentNumberLocale())} icon={<Users className="h-5 w-5" />} tone="orange" />
       </div>
+
+      {/* Tarih + Şube Filtresi */}
+      <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm">
+        <CardContent className="p-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+            <div className="space-y-1">
+              <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.date')}</Label>
+              <Input
+                type="date"
+                {...register('businessDate', { required: true })}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.branch')}</Label>
+              <select
+                value={filterBranch}
+                onChange={(e) => setFilterBranch(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
+              >
+                <option value="all">{t('common.allBranches')}</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.code} - {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-end text-xs text-gray-500 md:col-span-2">
+              {t('muhasebe.datedView', { date: fullDate })}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* VEZNE ÖZET + TREND */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader className="border-b">
-            <CardTitle className="flex items-center gap-2 text-base">
+        <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm lg:col-span-2">
+          <CardHeader className="p-4 border-b border-gray-200 dark:border-slate-800">
+            <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <Calculator className="h-4 w-4 text-blue-600" />
-              Vezne Özeti
+              {t('muhasebe.tillSummary')}
               <Badge variant="outline" className="ml-2 font-mono">
                 {(tillData as TillSummary[]).length}
               </Badge>
             </CardTitle>
-            <p className="mt-1 text-xs text-slate-500">
-              {new Date(watch('businessDate')).toLocaleDateString('tr-TR', {
-                dateStyle: 'full',
-              })}{' '}
-              — Vezne bazlı mutabakat
+            <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+              {t('muhasebe.tillReconHint', { date: fullDate })}
             </p>
           </CardHeader>
           <CardContent className="p-0">
             {(tillData as TillSummary[]).length === 0 ? (
               <EmptyState
-                title="Vezne verisi yok"
-                description="Bu tarih için henüz veri bulunmuyor"
+                title={t('muhasebe.noTillData')}
+                description={t('muhasebe.noTillDataDesc')}
                 icon={Calculator}
               />
             ) : (
-              <DataTable
-                columns={tillColumns}
-                data={tillData as TillSummary[]}
-                rowKey={(t) => t.id}
-              />
+              <DataTable columns={tillColumns} data={tillData as TillSummary[]} rowKey={(row) => row.id} />
             )}
           </CardContent>
         </Card>
 
         {/* KAR TRENDI */}
-        <Card>
-          <CardHeader className="border-b">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <TrendingUp className="h-4 w-4 text-emerald-600" />
-              Günlük Kâr Trendi
+        <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm">
+          <CardHeader className="p-4 border-b border-gray-200 dark:border-slate-800">
+            <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
+              <TrendingUp className="h-4 w-4 text-green-600" />
+              {t('muhasebe.profitTrend')}
             </CardTitle>
-            <p className="mt-1 text-xs text-slate-500">Son 7 gün</p>
+            <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">{t('muhasebe.last7Days')}</p>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-4">
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={trendData}>
@@ -408,10 +415,7 @@ export function DayEndPage() {
                       <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="hsl(var(--border))"
-                  />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="day" className="text-xs" />
                   <YAxis className="text-xs" />
                   <Tooltip
@@ -421,27 +425,21 @@ export function DayEndPage() {
                       borderRadius: 8,
                     }}
                   />
-                  <Area
-                    type="monotone"
-                    dataKey="value"
-                    stroke="#10b981"
-                    fill="url(#gradDay)"
-                    strokeWidth={2}
-                  />
+                  <Area type="monotone" dataKey="value" stroke="#10b981" fill="url(#gradDay)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-3 flex items-center justify-between rounded-lg border border-emerald-100 bg-emerald-50 p-2.5 dark:border-emerald-900/40 dark:bg-emerald-950/30">
+            <div className="mt-3 flex items-center justify-between rounded-lg border border-green-100 bg-green-50 p-2.5 dark:border-green-900/40 dark:bg-green-950/30">
               <div className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-emerald-600" />
-                <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                  7 günlük ortalama
+                <TrendingUp className="h-4 w-4 text-green-600" />
+                <span className="text-xs font-medium text-green-700 dark:text-green-300">
+                  {t('muhasebe.avg7Days')}
                 </span>
               </div>
-              <span className="font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="font-mono text-sm font-bold text-green-700 dark:text-green-300">
                 {formatCurrency(
                   trendData.reduce((a, b) => a + b.value, 0) / trendData.length,
-                  CurrencyCode.TRY,
+                  CurrencyCode.IQD,
                   'tr',
                 )}
               </span>
@@ -451,11 +449,11 @@ export function DayEndPage() {
       </div>
 
       {/* GÜN SONU GEÇMİŞİ */}
-      <Card>
-        <CardHeader className="border-b">
-          <CardTitle className="flex items-center gap-2 text-base">
+      <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm">
+        <CardHeader className="p-4 border-b border-gray-200 dark:border-slate-800">
+          <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
             <Calendar className="h-4 w-4 text-blue-600" />
-            Gün Sonu Geçmişi
+            {t('muhasebe.dayEndHistory')}
             <Badge variant="outline" className="ml-2 font-mono">
               {(items as DayEnd[]).length}
             </Badge>
@@ -464,16 +462,12 @@ export function DayEndPage() {
         <CardContent className="p-0">
           {(items as DayEnd[]).length === 0 ? (
             <EmptyState
-              title="Gün sonu kaydı yok"
-              description="Henüz gün sonu işlemi yapılmadı"
+              title={t('muhasebe.noDayEnd')}
+              description={t('muhasebe.noDayEndDesc')}
               icon={Moon}
             />
           ) : (
-            <DataTable
-              columns={columns}
-              data={items as DayEnd[]}
-              rowKey={(d) => d.id}
-            />
+            <DataTable columns={columns} data={items as DayEnd[]} rowKey={(d) => d.id} />
           )}
         </CardContent>
       </Card>

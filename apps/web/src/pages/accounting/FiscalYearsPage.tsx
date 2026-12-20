@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   CalendarDays,
@@ -28,6 +28,7 @@ import { PageShell } from '@/components/ui/page-shell';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/cn';
 import { api } from '@/lib/api';
+import { currentNumberLocale, formatDate } from '@/lib/format';
 
 interface FiscalYear {
   id: string;
@@ -49,21 +50,21 @@ function getStatus(fy: FiscalYear): FYStatus {
   return 'OPEN';
 }
 
-const STATUS_META: Record<FYStatus, { label: string; tone: string; bg: string }> = {
+const STATUS_META: Record<FYStatus, { labelKey: string; tone: string; bg: string }> = {
   ACTIVE: {
-    label: 'Aktif',
-    tone: 'text-emerald-700 dark:text-emerald-300',
-    bg: 'bg-emerald-100 dark:bg-emerald-900/40',
+    labelKey: 'common.active',
+    tone: 'text-green-700 dark:text-green-300',
+    bg: 'bg-green-100 dark:bg-green-900/40',
   },
   OPEN: {
-    label: 'Açık',
+    labelKey: 'status.open',
     tone: 'text-blue-700 dark:text-blue-300',
     bg: 'bg-blue-100 dark:bg-blue-900/40',
   },
   CLOSED: {
-    label: 'Kapanmış',
-    tone: 'text-slate-700 dark:text-slate-300',
-    bg: 'bg-slate-100 dark:bg-slate-800',
+    labelKey: 'muhasebe.closedYear',
+    tone: 'text-gray-700 dark:text-slate-300',
+    bg: 'bg-gray-100 dark:bg-slate-800',
   },
 };
 
@@ -87,15 +88,13 @@ export function FiscalYearsPage() {
 
   const { data: items = [] } = useQuery({
     queryKey: ['fiscal-years'],
-    queryFn: () =>
-      api.get('/accounting/fiscal-years').then((r) => r.data),
+    queryFn: () => api.get('/accounting/fiscal-years').then((r) => r.data),
   });
 
   const create = useMutation({
-    mutationFn: (data: unknown) =>
-      api.post('/accounting/fiscal-years', data).then((r) => r.data),
+    mutationFn: (data: unknown) => api.post('/accounting/fiscal-years', data).then((r) => r.data),
     onSuccess: () => {
-      toast.success('Mali yıl oluşturuldu');
+      toast.success(t('muhasebe.fiscalCreated'));
       queryClient.invalidateQueries({ queryKey: ['fiscal-years'] });
       setShowForm(false);
       reset();
@@ -125,13 +124,13 @@ export function FiscalYearsPage() {
   const columns: Column<FiscalYear>[] = [
     {
       key: 'year',
-      header: 'Yıl',
+      header: t('muhasebe.year'),
       render: (f) => (
         <div className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 text-xs font-bold text-white">
             {String(f.year).slice(-2)}
           </div>
-          <span className="font-mono text-sm font-bold text-slate-900 dark:text-slate-100">
+          <span className="font-mono text-sm font-bold text-gray-900 dark:text-slate-50">
             {f.year}
           </span>
         </div>
@@ -139,57 +138,57 @@ export function FiscalYearsPage() {
     },
     {
       key: 'start',
-      header: 'Başlangıç',
+      header: t('common.from'),
       render: (f) => (
-        <span className="font-mono text-xs text-slate-700 dark:text-slate-300">
-          {new Date(f.startDate).toLocaleDateString('tr-TR')}
+        <span className="font-mono text-xs text-gray-700 dark:text-slate-300">
+          {formatDate(f.startDate)}
         </span>
       ),
     },
     {
       key: 'end',
-      header: 'Bitiş',
+      header: t('common.to'),
       render: (f) => (
-        <span className="font-mono text-xs text-slate-700 dark:text-slate-300">
-          {new Date(f.endDate).toLocaleDateString('tr-TR')}
+        <span className="font-mono text-xs text-gray-700 dark:text-slate-300">
+          {formatDate(f.endDate)}
         </span>
       ),
     },
     {
       key: 'opening',
-      header: 'Açılış Fişi',
+      header: t('muhasebe.openingVoucher'),
       render: (f) =>
         f.openingVoucherId ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-            <CheckCircle2 className="h-3 w-3" />
-            Var
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded text-xs dark:bg-green-900/40 dark:text-green-300">
+            <CheckCircle2 className="w-3 h-3" />
+            {t('common.exists')}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-            <XCircle className="h-3 w-3" />
-            Yok
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs dark:bg-slate-800 dark:text-slate-400">
+            <XCircle className="w-3 h-3" />
+            {t('common.missing')}
           </span>
         ),
     },
     {
       key: 'closing',
-      header: 'Kapanış Fişi',
+      header: t('muhasebe.closingVoucher'),
       render: (f) =>
         f.closingVoucherId ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
-            <CheckCircle2 className="h-3 w-3" />
-            Var
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs dark:bg-purple-900/40 dark:text-purple-300">
+            <CheckCircle2 className="w-3 h-3" />
+            {t('common.exists')}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-            <XCircle className="h-3 w-3" />
-            Yok
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs dark:bg-slate-800 dark:text-slate-400">
+            <XCircle className="w-3 h-3" />
+            {t('common.missing')}
           </span>
         ),
     },
     {
       key: 'status',
-      header: 'Durum',
+      header: t('common.status'),
       render: (f) => {
         const s = getStatus(f);
         const meta = STATUS_META[s];
@@ -202,7 +201,7 @@ export function FiscalYearsPage() {
             )}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-current" />
-            {meta.label}
+            {t(meta.labelKey)}
           </span>
         );
       },
@@ -213,15 +212,15 @@ export function FiscalYearsPage() {
       className: 'text-right',
       render: (f) => (
         <div className="flex items-center justify-end gap-1">
-          <Button variant="ghost" size="icon" className="h-8 w-8">
+          <Button variant="outline" size="icon" className="h-8 w-8 bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200">
             <Edit className="h-4 w-4" />
           </Button>
           {f.active ? (
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-600">
+            <Button variant="outline" size="icon" className="h-8 w-8 bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200 text-orange-600">
               <Lock className="h-4 w-4" />
             </Button>
           ) : (
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600">
+            <Button variant="outline" size="icon" className="h-8 w-8 bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200 text-green-600">
               <Power className="h-4 w-4" />
             </Button>
           )}
@@ -234,96 +233,89 @@ export function FiscalYearsPage() {
     <PageShell>
       <PageHeader
         icon={CalendarDays}
-        title="Mali Yıl"
-        description="Mali yıl dönemlerini, açılış / kapanış fişlerini yönetin"
+        title={t('muhasebe.fiscalYear')}
+        description={t('muhasebe.fiscalSubtitle')}
         actions={
-          <Button onClick={() => setShowForm((v) => !v)}>
+          <Button
+            onClick={() => setShowForm((v) => !v)}
+            className="bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+          >
             <Plus className="mr-2 h-4 w-4" />
-            {showForm ? 'İptal' : 'Yeni Yıl'}
+            {showForm ? t('common.cancel') : t('muhasebe.newYear')}
           </Button>
         }
       />
 
       {/* STAT CARDS */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard
-          title="Aktif Yıl"
-          value={stats.active.toString()}
-          icon={<Calendar className="h-5 w-5" />}
-          tone="emerald"
-        />
-        <StatCard
-          title="Toplam Yıl"
-          value={stats.total.toLocaleString('tr-TR')}
-          icon={<CalendarDays className="h-5 w-5" />}
-          tone="blue"
-        />
-        <StatCard
-          title="Açık Yıl"
-          value={stats.open.toString()}
-          icon={<FileText className="h-5 w-5" />}
-          tone="amber"
-        />
-        <StatCard
-          title="Kapanmış Yıl"
-          value={stats.closed.toString()}
-          icon={<Lock className="h-5 w-5" />}
-          tone="slate"
-        />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <StatCard title={t('common.active')} value={stats.active.toString()} icon={<Calendar className="h-5 w-5" />} tone="green" />
+        <StatCard title={t('common.total')} value={stats.total.toLocaleString(currentNumberLocale())} icon={<CalendarDays className="h-5 w-5" />} tone="blue" />
+        <StatCard title={t('status.open')} value={stats.open.toString()} icon={<FileText className="h-5 w-5" />} tone="orange" />
+        <StatCard title={t('muhasebe.closedYear')} value={stats.closed.toString()} icon={<Lock className="h-5 w-5" />} tone="gray" />
       </div>
 
-      <Card>
-        <CardHeader className="border-b">
+      <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm">
+        <CardHeader className="p-4 border-b border-gray-200 dark:border-slate-800">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <CalendarDays className="h-4 w-4 text-blue-600" />
-              Mali Yıl Listesi
+              {t('muhasebe.fiscalList')}
               <Badge variant="outline" className="ml-2 font-mono">
                 {filtered.length}
               </Badge>
             </CardTitle>
             <div className="relative">
-              <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
               <Input
-                placeholder="Yıl ara..."
+                placeholder={t('muhasebe.yearSearch')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-9 w-48 pl-7"
+                className="h-9 w-48 pl-7 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
               />
             </div>
           </div>
         </CardHeader>
         {showForm && (
-          <CardContent className="border-b bg-slate-50 dark:bg-slate-900/40">
+          <CardContent className="p-4 border-b border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-900/40">
             <form
               onSubmit={handleSubmit((data) => create.mutate(data))}
               className="grid grid-cols-1 gap-3 md:grid-cols-3"
             >
               <div className="space-y-1.5">
-                <Label>Yıl</Label>
+                <Label className="text-xs text-gray-600 dark:text-slate-400">{t('muhasebe.year')}</Label>
                 <Input
                   type="number"
+                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-gray-50 dark:bg-slate-800 dark:border-slate-700"
                   {...register('year', { required: true, valueAsNumber: true })}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Başlangıç</Label>
-                <Input type="date" {...register('startDate', { required: true })} />
+                <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.from')}</Label>
+                <Input
+                  type="date"
+                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-gray-50 dark:bg-slate-800 dark:border-slate-700"
+                  {...register('startDate', { required: true })}
+                />
               </div>
               <div className="space-y-1.5">
-                <Label>Bitiş</Label>
-                <Input type="date" {...register('endDate', { required: true })} />
+                <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.to')}</Label>
+                <Input
+                  type="date"
+                  className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-gray-50 dark:bg-slate-800 dark:border-slate-700"
+                  {...register('endDate', { required: true })}
+                />
               </div>
               <div className="md:col-span-3 flex items-center justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setShowForm(false)}
+                  className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
                 >
-                  İptal
+                  {t('common.cancel')}
                 </Button>
-                <Button type="submit" disabled={create.isPending}>
-                  <Plus className="mr-2 h-4 w-4" /> Yıl Oluştur
+                <Button type="submit" disabled={create.isPending} className="bg-blue-600 text-white hover:bg-blue-700 transition-colors">
+                  <Plus className="mr-2 h-4 w-4" /> {t('muhasebe.createYear')}
                 </Button>
               </div>
             </form>
@@ -332,16 +324,12 @@ export function FiscalYearsPage() {
         <CardContent className="p-0">
           {filtered.length === 0 ? (
             <EmptyState
-              title="Mali yıl bulunamadı"
-              description="Yeni mali yıl oluşturun"
+              title={t('muhasebe.fiscalNotFound')}
+              description={t('muhasebe.fiscalNotFoundDesc')}
               icon={CalendarDays}
             />
           ) : (
-            <DataTable
-              columns={columns}
-              data={filtered}
-              rowKey={(f) => f.id}
-            />
+            <DataTable columns={columns} data={filtered} rowKey={(f) => f.id} />
           )}
         </CardContent>
       </Card>

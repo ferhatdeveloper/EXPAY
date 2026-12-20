@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards, Body as Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post, UseGuards, Body as Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { LoginSchema, CreateUserSchema, LoginInput, CreateUserInput } from '@doviz/shared';
@@ -19,11 +19,17 @@ export class AuthController {
 
   @Post('refresh')
   refresh(@Body('refreshToken') refreshToken: string) {
+    if (!refreshToken || typeof refreshToken !== 'string') {
+      throw new BadRequestException('refreshToken is required');
+    }
     return this.auth.refresh(refreshToken);
   }
 
   @Post('logout')
   logout(@Body('refreshToken') refreshToken: string) {
+    if (!refreshToken || typeof refreshToken !== 'string') {
+      throw new BadRequestException('refreshToken is required');
+    }
     return this.auth.logout(refreshToken);
   }
 

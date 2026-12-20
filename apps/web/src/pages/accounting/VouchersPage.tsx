@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   FileText,
@@ -32,10 +32,11 @@ import { StatCard } from '@/components/ui/stat-card';
 import { PageShell } from '@/components/ui/page-shell';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/cn';
-import { formatCurrency } from '@/lib/format';
+import { formatCurrency, currentNumberLocale, formatDate } from '@/lib/format';
 import { CurrencyCode } from '@doviz/shared';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
+import { useBranchId } from '@/hooks/use-branch-id';
 
 interface Line {
   accountCode: string;
@@ -71,16 +72,16 @@ interface Voucher {
   }>;
 }
 
-const TYPE_META: Record<string, { label: string; tone: string; bg: string }> = {
-  NORMAL: { label: 'Normal', tone: 'text-blue-700 dark:text-blue-300', bg: 'bg-blue-100 dark:bg-blue-900/40' },
-  OPENING: { label: 'Açılış', tone: 'text-emerald-700 dark:text-emerald-300', bg: 'bg-emerald-100 dark:bg-emerald-900/40' },
-  CLOSING: { label: 'Kapanış', tone: 'text-violet-700 dark:text-violet-300', bg: 'bg-violet-100 dark:bg-violet-900/40' },
+const TYPE_META: Record<string, { labelKey: string; tone: string; bg: string }> = {
+  NORMAL: { labelKey: 'status.normal', tone: 'text-blue-700 dark:text-blue-300', bg: 'bg-blue-100 dark:bg-blue-900/40' },
+  OPENING: { labelKey: 'muhasebe.voucherOpening', tone: 'text-green-700 dark:text-green-300', bg: 'bg-green-100 dark:bg-green-900/40' },
+  CLOSING: { labelKey: 'muhasebe.voucherClosing', tone: 'text-purple-700 dark:text-purple-300', bg: 'bg-purple-100 dark:bg-purple-900/40' },
 };
 
 export function VouchersPage() {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
-  const branchId = user?.defaultBranchId;
+  const branchId = useBranchId();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState('');
@@ -93,8 +94,8 @@ export function VouchersPage() {
       date: new Date().toISOString().slice(0, 10),
       voucherType: 'NORMAL',
       lines: [
-        { accountCode: '', currencyCode: 'TRY', debit: 0, credit: 0 },
-        { accountCode: '', currencyCode: 'TRY', debit: 0, credit: 0 },
+        { accountCode: '', currencyCode: 'IQD', debit: 0, credit: 0 },
+        { accountCode: '', currencyCode: 'IQD', debit: 0, credit: 0 },
       ],
     },
   });
@@ -106,16 +107,13 @@ export function VouchersPage() {
   const { data: items = [] } = useQuery({
     queryKey: ['vouchers', branchId],
     queryFn: () =>
-      api
-        .get('/accounting/vouchers', { params: { branchId } })
-        .then((r) => r.data),
+      api.get('/accounting/vouchers', { params: { branchId } }).then((r) => r.data),
   });
 
   const create = useMutation({
-    mutationFn: (data: unknown) =>
-      api.post('/accounting/vouchers', data).then((r) => r.data),
+    mutationFn: (data: unknown) => api.post('/accounting/vouchers', data).then((r) => r.data),
     onSuccess: () => {
-      toast.success('Fiş oluşturuldu');
+      toast.success(t('muhasebe.voucherCreated'));
       queryClient.invalidateQueries({ queryKey: ['vouchers', branchId] });
       setShowForm(false);
       reset();
@@ -130,10 +128,7 @@ export function VouchersPage() {
       if (statusFilter === 'DRAFT' && v.postedAt) return false;
       if (search) {
         const q = search.toLowerCase();
-        if (
-          !v.voucherNo.toLowerCase().includes(q) &&
-          !v.description.toLowerCase().includes(q)
-        )
+        if (!v.voucherNo.toLowerCase().includes(q) && !v.description.toLowerCase().includes(q))
           return false;
       }
       return true;
@@ -150,21 +145,15 @@ export function VouchersPage() {
       const d = new Date(v.voucherDate);
       return d.getMonth() === month && d.getFullYear() === year;
     }).length;
-    const totalDebit = list.reduce(
-      (acc, v) => acc + Number(v.totalDebit ?? 0),
-      0,
-    );
-    const totalCredit = list.reduce(
-      (acc, v) => acc + Number(v.totalCredit ?? 0),
-      0,
-    );
+    const totalDebit = list.reduce((acc, v) => acc + Number(v.totalDebit ?? 0), 0);
+    const totalCredit = list.reduce((acc, v) => acc + Number(v.totalCredit ?? 0), 0);
     return { total, thisMonth, totalDebit, totalCredit };
   }, [items]);
 
   const columns: Column<Voucher>[] = [
     {
       key: 'no',
-      header: 'Fiş No',
+      header: t('vezne.receiptNo'),
       render: (v) => (
         <span className="font-mono text-sm font-semibold text-blue-600 dark:text-blue-400">
           {v.voucherNo}
@@ -173,16 +162,16 @@ export function VouchersPage() {
     },
     {
       key: 'date',
-      header: 'Tarih',
+      header: t('common.date'),
       render: (v) => (
-        <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
-          {new Date(v.voucherDate).toLocaleDateString('tr-TR')}
+        <span className="font-mono text-xs text-gray-600 dark:text-slate-400">
+          {formatDate(v.voucherDate)}
         </span>
       ),
     },
     {
       key: 'type',
-      header: 'Tip',
+      header: t('common.typeLabel'),
       render: (v) => {
         const meta = TYPE_META[v.voucherType];
         return (
@@ -193,65 +182,61 @@ export function VouchersPage() {
               meta?.tone,
             )}
           >
-            {meta?.label ?? v.voucherType}
+            {meta?.labelKey ? t(meta.labelKey) : v.voucherType}
           </span>
         );
       },
     },
     {
       key: 'branch',
-      header: 'Şube',
+      header: t('common.branch'),
       render: (v) =>
         v.branch ? (
-          <span className="font-mono text-xs text-slate-700 dark:text-slate-300">
-            {v.branch.code}
-          </span>
+          <span className="font-mono text-xs text-gray-700 dark:text-slate-300">{v.branch.code}</span>
         ) : (
-          <span className="text-xs text-slate-400">—</span>
+          <span className="text-xs text-gray-400">—</span>
         ),
     },
     {
       key: 'desc',
-      header: 'Açıklama',
+      header: t('common.description'),
       render: (v) => (
-        <span className="line-clamp-1 text-sm text-slate-700 dark:text-slate-300">
-          {v.description}
-        </span>
+        <span className="line-clamp-1 text-sm text-gray-700 dark:text-slate-300">{v.description}</span>
       ),
     },
     {
       key: 'debit',
-      header: 'Toplam Borç',
+      header: t('muhasebe.totalDebit'),
       className: 'text-right',
       render: (v) => (
-        <span className="font-mono text-sm font-medium text-rose-600 dark:text-rose-400">
-          {formatCurrency(Number(v.totalDebit), CurrencyCode.TRY, 'tr')}
+        <span className="font-mono text-sm font-medium text-red-600 dark:text-red-400">
+          {formatCurrency(Number(v.totalDebit), CurrencyCode.IQD, 'tr')}
         </span>
       ),
     },
     {
       key: 'credit',
-      header: 'Toplam Alacak',
+      header: t('muhasebe.totalCredit'),
       className: 'text-right',
       render: (v) => (
-        <span className="font-mono text-sm font-medium text-emerald-600 dark:text-emerald-400">
-          {formatCurrency(Number(v.totalCredit), CurrencyCode.TRY, 'tr')}
+        <span className="font-mono text-sm font-medium text-green-600 dark:text-green-400">
+          {formatCurrency(Number(v.totalCredit), CurrencyCode.IQD, 'tr')}
         </span>
       ),
     },
     {
       key: 'status',
-      header: 'Durum',
+      header: t('common.status'),
       render: (v) =>
         v.postedAt ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-            <CheckCircle2 className="h-3 w-3" />
-            Postali
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded text-xs dark:bg-green-900/40 dark:text-green-300">
+            <CheckCircle2 className="w-3 h-3" />
+            {t('muhasebe.postedLabel')}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
-            <Clock className="h-3 w-3" />
-            Bekliyor
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-orange-100 text-orange-700 rounded text-xs dark:bg-orange-900/40 dark:text-orange-300">
+            <Clock className="w-3 h-3" />
+            {t('muhasebe.waitingStatus')}
           </span>
         ),
     },
@@ -261,10 +246,10 @@ export function VouchersPage() {
       className: 'text-right',
       render: () => (
         <div className="flex items-center justify-end gap-1">
-          <Button variant="ghost" size="icon" className="h-8 w-8">
+          <Button variant="outline" size="icon" className="h-8 w-8 bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200">
             <Eye className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8">
+          <Button variant="outline" size="icon" className="h-8 w-8 bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200">
             <Edit className="h-4 w-4" />
           </Button>
         </div>
@@ -276,90 +261,72 @@ export function VouchersPage() {
     <PageShell>
       <PageHeader
         icon={FileText}
-        title="Muhasebe Fişleri"
-        description="Borç / alacak fişlerini yönetin — açılış, kapanış ve normal fişler"
+        title={t('muhasebe.vouchers')}
+        description={t('muhasebe.vouchersSubtitle')}
         actions={
-          <Button onClick={() => setShowForm((v) => !v)}>
+          <Button
+            onClick={() => setShowForm((v) => !v)}
+            className="bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+          >
             <Plus className="mr-2 h-4 w-4" />
-            {showForm ? 'İptal' : 'Yeni Fiş'}
+            {showForm ? t('common.cancel') : t('vezne.newReceipt')}
           </Button>
         }
       />
 
       {/* STAT CARDS */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard
-          title="Toplam Fiş"
-          value={stats.total.toLocaleString('tr-TR')}
-          icon={<Receipt className="h-5 w-5" />}
-          tone="blue"
-        />
-        <StatCard
-          title="Bu Ay"
-          value={stats.thisMonth.toLocaleString('tr-TR')}
-          icon={<Calendar className="h-5 w-5" />}
-          tone="violet"
-          sublabel="Aylık"
-        />
-        <StatCard
-          title="Toplam Borç"
-          value={formatCurrency(stats.totalDebit, CurrencyCode.TRY, 'tr')}
-          icon={<ArrowUpRight className="h-5 w-5" />}
-          tone="rose"
-        />
-        <StatCard
-          title="Toplam Alacak"
-          value={formatCurrency(stats.totalCredit, CurrencyCode.TRY, 'tr')}
-          icon={<ArrowDownRight className="h-5 w-5" />}
-          tone="emerald"
-        />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <StatCard title={t('muhasebe.totalVouchers')} value={stats.total.toLocaleString(currentNumberLocale())} icon={<Receipt className="h-5 w-5" />} tone="blue" />
+        <StatCard title={t('common.thisMonth')} value={stats.thisMonth.toLocaleString(currentNumberLocale())} icon={<Calendar className="h-5 w-5" />} tone="purple" sublabel={t('muhasebe.monthly')} />
+        <StatCard title={t('muhasebe.totalDebit')} value={formatCurrency(stats.totalDebit, CurrencyCode.IQD)} icon={<ArrowUpRight className="h-5 w-5" />} tone="red" />
+        <StatCard title={t('muhasebe.totalCredit')} value={formatCurrency(stats.totalCredit, CurrencyCode.IQD)} icon={<ArrowDownRight className="h-5 w-5" />} tone="green" />
       </div>
 
       {/* FİLTRE BAR + LİSTE */}
-      <Card>
-        <CardHeader className="border-b">
+      <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm">
+        <CardHeader className="p-4 border-b border-gray-200 dark:border-slate-800">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
               <FileText className="h-4 w-4 text-blue-600" />
-              Fiş Listesi
+              {t('vezne.receiptList')}
               <Badge variant="outline" className="ml-2 font-mono">
                 {filtered.length}
               </Badge>
             </CardTitle>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
-                <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                 <Input
-                  placeholder="Fiş no / açıklama ara..."
+                  placeholder={t('muhasebe.voucherSearch')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-9 w-56 pl-7"
+                  className="h-9 w-56 pl-7 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
                 />
               </div>
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="h-9 rounded-md border border-slate-200 bg-background px-3 text-sm dark:border-slate-800"
+                className="h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
               >
-                <option value="ALL">Tüm Tipler</option>
-                <option value="NORMAL">Normal</option>
-                <option value="OPENING">Açılış</option>
-                <option value="CLOSING">Kapanış</option>
+                <option value="ALL">{t('muhasebe.allTypes')}</option>
+                <option value="NORMAL">{t('status.normal')}</option>
+                <option value="OPENING">{t('muhasebe.voucherOpening')}</option>
+                <option value="CLOSING">{t('muhasebe.voucherClosing')}</option>
               </select>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-9 rounded-md border border-slate-200 bg-background px-3 text-sm dark:border-slate-800"
+                className="h-9 px-3 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
               >
-                <option value="ALL">Tüm Durumlar</option>
-                <option value="POSTED">Postali</option>
-                <option value="DRAFT">Bekliyor</option>
+                <option value="ALL">{t('admin.allStatuses')}</option>
+                <option value="POSTED">{t('muhasebe.postedLabel')}</option>
+                <option value="DRAFT">{t('muhasebe.waitingStatus')}</option>
               </select>
             </div>
           </div>
         </CardHeader>
         {showForm && (
-          <CardContent className="border-b bg-slate-50 dark:bg-slate-900/40">
+          <CardContent className="p-4 border-b border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-900/40">
             <form
               onSubmit={handleSubmit((data) =>
                 create.mutate({
@@ -372,24 +339,29 @@ export function VouchersPage() {
             >
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label>Tarih</Label>
-                  <Input type="date" {...register('date', { required: true })} />
+                  <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.date')}</Label>
+                  <Input
+                    type="date"
+                    className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-gray-50 dark:bg-slate-800 dark:border-slate-700"
+                    {...register('date', { required: true })}
+                  />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Tip</Label>
+                  <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.typeLabel')}</Label>
                   <select
                     {...register('voucherType')}
-                    className="h-10 w-full rounded-md border border-slate-200 bg-background px-3 text-sm dark:border-slate-800"
+                    className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-gray-50 dark:bg-slate-800 dark:border-slate-700"
                   >
-                    <option value="NORMAL">Normal</option>
-                    <option value="OPENING">Açılış</option>
-                    <option value="CLOSING">Kapanış</option>
+                    <option value="NORMAL">{t('status.normal')}</option>
+                    <option value="OPENING">{t('muhasebe.voucherOpening')}</option>
+                    <option value="CLOSING">{t('muhasebe.voucherClosing')}</option>
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Açıklama</Label>
+                  <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.description')}</Label>
                   <Input
-                    placeholder="Fiş açıklaması..."
+                    placeholder={t('muhasebe.voucherDescPlaceholder')}
+                    className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-gray-50 dark:bg-slate-800 dark:border-slate-700"
                     {...register('description', { required: true })}
                   />
                 </div>
@@ -397,7 +369,7 @@ export function VouchersPage() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label>Fiş Satırları</Label>
+                  <Label className="text-xs text-gray-600 dark:text-slate-400">{t('muhasebe.voucherLines')}</Label>
                   <Button
                     type="button"
                     variant="outline"
@@ -405,62 +377,63 @@ export function VouchersPage() {
                     onClick={() =>
                       append({
                         accountCode: '',
-                        currencyCode: 'TRY',
+                        currencyCode: 'IQD',
                         debit: 0,
                         credit: 0,
                       })
                     }
+                    className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
                   >
-                    <Plus className="mr-1 h-3 w-3" /> Satır Ekle
+                    <Plus className="mr-1 h-3 w-3" /> {t('muhasebe.addLine')}
                   </Button>
                 </div>
                 {fields.map((f, i) => (
                   <div
                     key={f.id}
-                    className="grid grid-cols-12 gap-2 rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-950"
+                    className="grid grid-cols-12 gap-2 rounded-lg border border-gray-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-950"
                   >
                     <Input
-                      className="col-span-3"
-                      placeholder="Hesap Kodu"
+                      className="col-span-3 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700"
+                      placeholder={t('common.accountCode')}
                       {...register(`lines.${i}.accountCode`, {
                         required: true,
                       })}
                     />
                     <Input
-                      className="col-span-2"
-                      placeholder="Döviz"
+                      className="col-span-2 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700"
+                      placeholder={t('muhasebe.fx')}
                       {...register(`lines.${i}.currencyCode`)}
                     />
                     <Input
-                      className="col-span-2"
+                      className="col-span-2 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700"
                       type="number"
                       step="any"
-                      placeholder="Borç"
+                      placeholder={t('common.debit')}
                       {...register(`lines.${i}.debit`, {
                         valueAsNumber: true,
                       })}
                     />
                     <Input
-                      className="col-span-2"
+                      className="col-span-2 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700"
                       type="number"
                       step="any"
-                      placeholder="Alacak"
+                      placeholder={t('common.credit')}
                       {...register(`lines.${i}.credit`, {
                         valueAsNumber: true,
                       })}
                     />
                     <Input
-                      className="col-span-2"
-                      placeholder="Açıklama"
+                      className="col-span-2 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700"
+                      placeholder={t('common.description')}
                       {...register(`lines.${i}.description`)}
                     />
                     <Button
                       type="button"
                       variant="outline"
-                      className="col-span-1"
+                      className="col-span-1 bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
                       onClick={() => removeLine(i)}
                     >
-                      Sil
+                      {t('common.delete')}
                     </Button>
                   </div>
                 ))}
@@ -471,11 +444,12 @@ export function VouchersPage() {
                   type="button"
                   variant="outline"
                   onClick={() => setShowForm(false)}
+                  className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
                 >
-                  İptal
+                  {t('common.cancel')}
                 </Button>
-                <Button type="submit" disabled={create.isPending}>
-                  <Plus className="mr-2 h-4 w-4" /> Fiş Oluştur
+                <Button type="submit" disabled={create.isPending} className="bg-blue-600 text-white hover:bg-blue-700 transition-colors">
+                  <Plus className="mr-2 h-4 w-4" /> {t('vezne.receiptCreate')}
                 </Button>
               </div>
             </form>
@@ -484,16 +458,12 @@ export function VouchersPage() {
         <CardContent className="p-0">
           {filtered.length === 0 ? (
             <EmptyState
-              title="Fiş bulunamadı"
-              description="Filtreleri değiştirin veya yeni fiş oluşturun"
+              title={t('muhasebe.voucherNotFound')}
+              description={t('muhasebe.voucherNotFoundDesc')}
               icon={Filter}
             />
           ) : (
-            <DataTable
-              columns={columns}
-              data={filtered}
-              rowKey={(v) => v.id}
-            />
+            <DataTable columns={columns} data={filtered} rowKey={(v) => v.id} />
           )}
         </CardContent>
       </Card>

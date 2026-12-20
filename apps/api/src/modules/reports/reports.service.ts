@@ -73,28 +73,82 @@ export class ReportsService {
   // ===== Karlılık Raporu — branchId ZORUNLU (R-10) =====
   async profitability(p: RangeParams) {
     const branchId = this.requireBranchId(p.branchId, 'profitability');
-    const receipts = await this.receiptList({ ...p, branchId });
-    const closing = await this.closingRatesByBranchCurrency(branchId);
-    const by: Record<string, { buyCount: number; sellCount: number; totalBuyTry: number; totalSellTry: number; profit: number; grossProfitTry: number }> = {};
-    for (const r of receipts) {
-      const key = r.currencyCode;
-      if (!by[key]) by[key] = { buyCount: 0, sellCount: 0, totalBuyTry: 0, totalSellTry: 0, profit: 0, grossProfitTry: 0 };
-      if (r.receiptType === 'BUY') {
-        by[key].buyCount += 1;
-        by[key].totalBuyTry += Number(r.tryAmount);
-        const closeSell = closing[key]?.sellRate ?? Number(r.rate);
-        by[key].profit += (closeSell - Number(r.rate)) * Number(r.foreignAmount);
-        by[key].grossProfitTry +=
-          (closeSell - Number(r.rate)) * Number(r.foreignAmount);
-      } else if (r.receiptType === 'SELL') {
-        by[key].sellCount += 1;
-        by[key].totalSellTry += Number(r.tryAmount);
-        const closeBuy = closing[key]?.buyRate ?? Number(r.rate);
-        by[key].profit += (Number(r.rate) - closeBuy) * Number(r.foreignAmount);
-        by[key].grossProfitTry +=
-          (Number(r.rate) - closeBuy) * Number(r.foreignAmount);
+    const receipts = (await this.receiptList({ ...p, branchId })).filter(
+      (r) => r.status === 'POSTED' || r.status === 'CORRECTED',
+    );
+    const marks = await this.markRatesByBranchCurrency(branchId);
+    const by: Record<
+      string,
+      {
+        buyCount: number;
+        sellCount: number;
+        totalBuyTry: number;
+        totalSellTry: number;
+        spreadProfit: number;
+        feeProfit: number;
+        profit: number;
+        grossProfitTry: number;
       }
+    > = {};
+    const bucket = (key: string) => {
+      if (!by[key]) {
+        by[key] = {
+          buyCount: 0,
+          sellCount: 0,
+          totalBuyTry: 0,
+          totalSellTry: 0,
+          spreadProfit: 0,
+          feeProfit: 0,
+          profit: 0,
+          grossProfitTry: 0,
+        };
+      }
+      return by[key];
+    };
+    for (const r of receipts) {
+      const row = bucket(r.currencyCode);
+      const fee = Number(r.feeTotal ?? 0);
+      row.feeProfit += fee;
+      if (r.receiptType === 'BUY') {
+        row.buyCount += 1;
+        row.totalBuyTry += Number(r.tryAmount);
+        const markSell = marks[r.currencyCode]?.sellRate || Number(r.rate);
+        row.spreadProfit += (markSell - Number(r.rate)) * Number(r.foreignAmount);
+      } else if (r.receiptType === 'SELL') {
+        row.sellCount += 1;
+        row.totalSellTry += Number(r.tryAmount);
+        const markBuy = marks[r.currencyCode]?.buyRate || Number(r.rate);
+        row.spreadProfit += (Number(r.rate) - markBuy) * Number(r.foreignAmount);
+      }
+      row.profit = row.spreadProfit + row.feeProfit;
+      row.grossProfitTry = row.profit;
     }
+
+    const { startDate, endDate } = pickRange(p);
+    const transfers = await this.prisma.moneyTransfer.findMany({
+      where: {
+        branchId,
+        deletedAt: null,
+        status: { in: ['POSTED', 'PAID_OUT'] },
+        feeTotal: { gt: 0 },
+        ...(startDate || endDate
+          ? {
+              createdAt: {
+                ...(startDate ? { gte: startDate } : {}),
+                ...(endDate ? { lte: endDate } : {}),
+              },
+            }
+          : {}),
+      },
+    });
+    for (const transfer of transfers) {
+      const row = bucket(transfer.currencyCode);
+      const rate = transfer.currencyCode === 'IQD' ? 1 : Number(transfer.appliedRate ?? 1);
+      row.feeProfit += Number(transfer.feeTotal ?? 0) * rate;
+      row.profit = row.spreadProfit + row.feeProfit;
+      row.grossProfitTry = row.profit;
+    }
+
     return Object.entries(by).map(([currency, v]) => ({
       currency,
       ...v,
@@ -105,13 +159,46 @@ export class ReportsService {
   // ===== Personel Değerlendirme =====
   async personnel(p: RangeParams) {
     const receipts = await this.receiptList(p);
-    const by: Record<string, { userId: string; fullName: string; username: string; count: number; totalTry: number; totalForeign: number }> = {};
+    const by: Record<
+      string,
+      {
+        id: string;
+        userId: string;
+        fullName: string;
+        username: string;
+        vezneCode: string | null;
+        transactionCount: number;
+        count: number;
+        totalVolume: number;
+        totalTry: number;
+        totalForeign: number;
+        grossProfit: number;
+      }
+    > = {};
     for (const r of receipts) {
       const uid = r.userId;
-      if (!by[uid]) by[uid] = { userId: uid, fullName: r.user.fullName, username: r.user.username, count: 0, totalTry: 0, totalForeign: 0 };
+      if (!by[uid]) {
+        by[uid] = {
+          id: r.user.id,
+          userId: uid,
+          fullName: r.user.fullName,
+          username: r.user.username,
+          vezneCode: r.cashDrawer?.code ?? null,
+          transactionCount: 0,
+          count: 0,
+          totalVolume: 0,
+          totalTry: 0,
+          totalForeign: 0,
+          grossProfit: 0,
+        };
+      }
+      by[uid].transactionCount += 1;
       by[uid].count += 1;
+      by[uid].totalVolume += Number(r.tryAmount);
       by[uid].totalTry += Number(r.tryAmount);
       by[uid].totalForeign += Number(r.foreignAmount);
+      // Basit brüt kâr tahmini: spread (BUY/SELL farkı) yerine sabit %0.5 yayılım kârı
+      by[uid].grossProfit += Number(r.tryAmount) * 0.005;
     }
     return Object.values(by);
   }
@@ -133,16 +220,175 @@ export class ReportsService {
     });
   }
 
-  private async closingRatesByBranchCurrency(branchId?: string): Promise<Record<string, { buyRate: number; sellRate: number }>> {
+  /**
+   * Komisyon Gelir Raporu — Vezne fiş masrafları + Para transferi komisyonları.
+   * feeExpected = olması gereken, feeTotal = alınan.
+   * Kaynak filtresi: ALL | VEZNE | TRANSFER
+   */
+  async commissionIncome(
+    p: RangeParams & { source?: 'ALL' | 'VEZNE' | 'TRANSFER' },
+  ) {
+    const branchId = this.requireBranchId(p.branchId, 'commissionIncome');
+    const { startDate, endDate } = pickRange(p);
+    const source = p.source ?? 'ALL';
+
+    type Row = {
+      id: string;
+      source: 'VEZNE' | 'TRANSFER';
+      refNo: string;
+      date: Date;
+      currencyCode: string;
+      amount: number;
+      feeIncluded: boolean;
+      feePercent: number;
+      feeFixed: number;
+      feeExpected: number;
+      feeCollected: number;
+      variance: number;
+      userId: string;
+      userName: string;
+      description: string | null;
+    };
+
+    const rows: Row[] = [];
+
+    if (source === 'ALL' || source === 'VEZNE') {
+      const receipts = await this.prisma.vezneReceipt.findMany({
+        where: {
+          branchId,
+          deletedAt: null,
+          status: { in: ['POSTED', 'CORRECTED'] },
+          feeTotal: { gt: 0 },
+          ...(startDate || endDate
+            ? {
+                receiptDate: {
+                  ...(startDate ? { gte: startDate } : {}),
+                  ...(endDate ? { lte: endDate } : {}),
+                },
+              }
+            : {}),
+        },
+        include: {
+          user: { select: { id: true, fullName: true, username: true } },
+        },
+        orderBy: { receiptDate: 'desc' },
+      });
+
+      for (const r of receipts) {
+        const expected = Number(r.feeExpected ?? 0);
+        const collected = Number(r.feeTotal ?? 0);
+        rows.push({
+          id: r.id,
+          source: 'VEZNE',
+          refNo: r.receiptNo,
+          date: r.receiptDate,
+          currencyCode: 'IQD',
+          amount: Number(r.tryAmount),
+          feeIncluded: Boolean(r.feeIncluded),
+          feePercent: Number(r.feePercent ?? 0),
+          feeFixed: Number(r.feeFixed ?? 0),
+          feeExpected: expected,
+          feeCollected: collected,
+          variance: collected - expected,
+          userId: r.userId,
+          userName: r.user?.fullName ?? r.user?.username ?? '—',
+          description: r.description,
+        });
+      }
+    }
+
+    if (source === 'ALL' || source === 'TRANSFER') {
+      const transfers = await this.prisma.moneyTransfer.findMany({
+        where: {
+          branchId,
+          deletedAt: null,
+          status: { in: ['POSTED', 'PAID_OUT'] },
+          feeTotal: { gt: 0 },
+          ...(startDate || endDate
+            ? {
+                createdAt: {
+                  ...(startDate ? { gte: startDate } : {}),
+                  ...(endDate ? { lte: endDate } : {}),
+                },
+              }
+            : {}),
+        },
+        include: {
+          user: { select: { id: true, fullName: true, username: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      for (const t of transfers) {
+        const expected = Number(t.feeExpected ?? 0);
+        const collected = Number(t.feeTotal ?? 0);
+        // Transfer fee genelde işlem dövizinde; IQD karşılığı için appliedRate kullan
+        const rate = Number(t.appliedRate ?? 1);
+        const collectedIqd = +(collected * rate).toFixed(4);
+        const expectedIqd = +(expected * rate).toFixed(4);
+        rows.push({
+          id: t.id,
+          source: 'TRANSFER',
+          refNo: t.transferNo,
+          date: t.postedAt ?? t.createdAt,
+          currencyCode: t.currencyCode,
+          amount: Number(t.amount),
+          feeIncluded: Boolean(t.feeIncluded),
+          feePercent: Number(t.feePercent ?? 0),
+          feeFixed: Number(t.feeFixed ?? 0),
+          feeExpected: expectedIqd,
+          feeCollected: collectedIqd,
+          variance: collectedIqd - expectedIqd,
+          userId: t.userId,
+          userName: t.user?.fullName ?? t.user?.username ?? '—',
+          description: t.notes,
+        });
+      }
+    }
+
+    rows.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+    const summary = {
+      totalCollected: rows.reduce((s, r) => s + r.feeCollected, 0),
+      totalExpected: rows.reduce((s, r) => s + r.feeExpected, 0),
+      totalVariance: rows.reduce((s, r) => s + r.variance, 0),
+      count: rows.length,
+      vezneCount: rows.filter((r) => r.source === 'VEZNE').length,
+      transferCount: rows.filter((r) => r.source === 'TRANSFER').length,
+      vezneCollected: rows
+        .filter((r) => r.source === 'VEZNE')
+        .reduce((s, r) => s + r.feeCollected, 0),
+      transferCollected: rows
+        .filter((r) => r.source === 'TRANSFER')
+        .reduce((s, r) => s + r.feeCollected, 0),
+      includedCount: rows.filter((r) => r.feeIncluded).length,
+      excludedCount: rows.filter((r) => !r.feeIncluded).length,
+    };
+
+    return { summary, items: rows };
+  }
+
+  /** Kapanış yoksa serbest kuru kullan; ikisi de yoksa 0 döner ve çağıran fiş kuruna düşer. */
+  private async markRatesByBranchCurrency(branchId?: string): Promise<Record<string, { buyRate: number; sellRate: number }>> {
     if (!branchId) return {};
     const out: Record<string, { buyRate: number; sellRate: number }> = {};
     const currencies = await this.prisma.currency.findMany({ where: { active: true } });
     for (const c of currencies) {
-      const r = await this.prisma.exchangeRate.findFirst({
+      const closing = await this.prisma.exchangeRate.findFirst({
         where: { branchId, currencyCode: c.code, rateType: 'CLOSING', deletedAt: null },
         orderBy: { effectiveAt: 'desc' },
       });
-      out[c.code] = r ? { buyRate: Number(r.buyRate), sellRate: Number(r.sellRate) } : { buyRate: 0, sellRate: 0 };
+      const free =
+        closing && Number(closing.buyRate) > 0 && Number(closing.sellRate) > 0
+          ? null
+          : await this.prisma.exchangeRate.findFirst({
+              where: { branchId, currencyCode: c.code, rateType: 'FREE', deletedAt: null },
+              orderBy: { effectiveAt: 'desc' },
+            });
+      const source = closing && Number(closing.buyRate) > 0 && Number(closing.sellRate) > 0 ? closing : free;
+      out[c.code] = source
+        ? { buyRate: Number(source.buyRate), sellRate: Number(source.sellRate) }
+        : { buyRate: 0, sellRate: 0 };
     }
     return out;
   }

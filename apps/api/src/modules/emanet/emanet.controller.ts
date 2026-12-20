@@ -22,6 +22,7 @@ import {
   EmanetReleaseSchema,
   EmanetCloseSchema,
   EmanetAdjustSchema,
+  EmanetExitSchema,
 } from './emanet.schema';
 
 @Controller('emanet')
@@ -100,5 +101,15 @@ export class EmanetController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.svc.adjust(input as never, user.id);
+  }
+
+  /** Emanet'ten çıkış (nakit veya müşteri cari). */
+  @Post('exit')
+  @RequirePermission('customer.emanetExit')
+  exit(
+    @Body(new ZodValidationPipe(EmanetExitSchema)) input: any,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.svc.exit(input as never, user.id);
   }
 }

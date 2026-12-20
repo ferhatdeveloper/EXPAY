@@ -6,6 +6,15 @@ export default {
   theme: {
     extend: {
       colors: {
+        gray: {
+          50: '#f9fafb',
+          100: '#f3f4f6',
+          200: '#e5e7eb',
+          500: '#6b7280',
+          600: '#4b5563',
+          700: '#374151',
+          900: '#111827',
+        },
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

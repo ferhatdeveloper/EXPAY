@@ -74,6 +74,19 @@ export class VezneService {
     });
   }
 
+  private async cashBalance(tx: Tx, branchId: string, currencyCode: string) {
+    const account = await tx.cashAccount.findFirst({
+      where: { branchId, currencyCode, deletedAt: null },
+      select: { id: true },
+    });
+    if (!account) return 0;
+    const sum = await tx.cashTransaction.aggregate({
+      where: { cashAccountId: account.id, deletedAt: null },
+      _sum: { debit: true, credit: true },
+    });
+    return Number(sum._sum.debit ?? 0) - Number(sum._sum.credit ?? 0);
+  }
+
   private async allocateReceiptNo(
     tx: Tx,
     branchId: string,
@@ -82,7 +95,7 @@ export class VezneService {
     // Branch timezone'una göre local gün başlangıcını hesapla
     const branch = await tx.branch.findUnique({
       where: { id: branchId },
-      select: { country: true, timezone: true },
+      select: { code: true, country: true, timezone: true },
     });
     const day = startOfDayInBranch(branch, businessDate);
     const updated = await tx.vezneReceiptSequence.upsert({
@@ -90,7 +103,7 @@ export class VezneService {
       create: { branchId, date: day, lastNumber: 1 },
       update: { lastNumber: { increment: 1 } },
     });
-    return `R-${formatYmd(branch, businessDate)}-${String(updated.lastNumber).padStart(5, '0')}`;
+    return `R-${branch?.code ?? 'BR'}-${formatYmd(branch, businessDate)}-${String(updated.lastNumber).padStart(5, '0')}`;
   }
 
   // ============================================================
@@ -256,9 +269,114 @@ export class VezneService {
   //  R-02 — atomic createReceipt (also R-03)
   // ============================================================
 
+  /**
+   * Gönderim masrafı hesabı.
+   * feeIncluded=false (haricen): fee = feeFixed + amount * feePercent/100
+   * feeIncluded=true  (içinden): fee = feeFixed + amount * feePercent/(100+feePercent)
+   * baseAmount: IQD pivot (tryAmount) üzerinden hesaplanır.
+   */
+  private computeReceiptFee(
+    baseAmount: number,
+    feeFixed: number,
+    feePercent: number,
+    feeIncluded: boolean,
+  ): number {
+    if (feeFixed <= 0 && feePercent <= 0) return 0;
+    if (!feeIncluded) {
+      return +((feeFixed + (baseAmount * feePercent) / 100).toFixed(4));
+    }
+    const pct = (baseAmount * feePercent) / (100 + feePercent);
+    return +((feeFixed + pct).toFixed(4));
+  }
+
+  /**
+   * Masraf > 0 ise komisyon geliri voucher + IQD kasa hareketi yazar.
+   * Haricen: kasaya ekstra giriş (debit). İçinden: satış satırından ayrışır
+   * (ana voucher zaten tryAmount yazar; fee ayrı 600 gelir satırı olarak kaydedilir).
+   */
+  private async postFeeVoucherAndCash(
+    tx: Tx,
+    receipt: VezneReceipt,
+    user: AuthUser,
+    feeTotal: number,
+  ): Promise<void> {
+    if (feeTotal <= 0) return;
+
+    const cashAcc = await tx.accountingAccount.findUnique({ where: { code: '100' } });
+    const feeAcc =
+      (await tx.accountingAccount.findUnique({ where: { code: '602' } })) ??
+      (await tx.accountingAccount.findUnique({ where: { code: '600' } }));
+    if (!cashAcc || !feeAcc) return;
+
+    const iqdAccount = await this.findOrCreateCashAccount(
+      tx,
+      receipt.branchId,
+      'IQD',
+      `Ana Kasa IQD (auto)`,
+    );
+
+    // Haricen: müşteriden ekstra IQD alındı → kasa debit
+    // İçinden: tutar zaten tryAmount içinde; kasa hareketi ana kayıtta yazıldı,
+    // burada sadece muhasebe ayrıştırması (komisyon geliri) yapılır.
+    const feeIncluded = Boolean(receipt.feeIncluded);
+    if (!feeIncluded) {
+      await tx.cashTransaction.create({
+        data: {
+          branchId: receipt.branchId,
+          cashAccountId: iqdAccount.id,
+          currencyCode: 'IQD',
+          debit: feeTotal,
+          credit: 0,
+          description: `Vezne masraf #${receipt.receiptNo} (haricen)`,
+          refType: 'VEZNE_FEE',
+          refId: receipt.id,
+          txnDate: receipt.postedAt ?? new Date(),
+        },
+      });
+    }
+
+    const voucherNo = await this.nextVoucherNo(tx, receipt.branchId);
+    await tx.accountingVoucher.create({
+      data: {
+        branchId: receipt.branchId,
+        voucherNo,
+        voucherType: 'NORMAL',
+        voucherDate: receipt.postedAt ?? new Date(),
+        description: `Vezne masraf ${receipt.receiptNo} — ${feeIncluded ? 'içinden' : 'haricen'} (alınan ${feeTotal})`,
+        totalDebit: feeTotal,
+        totalCredit: feeTotal,
+        userId: user.id,
+        postedAt: new Date(),
+        lines: {
+          create: [
+            {
+              accountId: cashAcc.id,
+              currencyCode: 'IQD',
+              debit: feeTotal,
+              credit: 0,
+              description: `Vezne #${receipt.receiptNo} masraf kasa`,
+            },
+            {
+              accountId: feeAcc.id,
+              currencyCode: 'IQD',
+              debit: 0,
+              credit: feeTotal,
+              description: `Vezne #${receipt.receiptNo} komisyon geliri`,
+            },
+          ],
+        },
+      },
+    });
+  }
+
   async createReceipt(input: CreateVezneReceiptInput, user: AuthUser) {
     if (input.tryAmount <= 0 || input.foreignAmount <= 0 || input.rate <= 0) {
       throw new BadRequestException('Amounts and rate must be positive');
+    }
+    if (['USD', 'EUR', 'GBP'].includes(input.currencyCode) && Number(input.rate) < 100) {
+      throw new BadRequestException(
+        `${input.currencyCode} kuru IQD piyasasına uymuyor (${input.rate}). Önce şube kurunu güncelleyin.`,
+      );
     }
     return this.prisma.$transaction(async (tx) => {
       // R-16: cashDrawerId açıkça verilmişse onu doğrula ve kullan.
@@ -271,12 +389,37 @@ export class VezneService {
         : null;
       if (!drawer) {
         drawer = await tx.cashDrawer.findFirst({
+          where: {
+            branchId: input.branchId,
+            deletedAt: null,
+            code: { endsWith: `-${input.currencyCode}` },
+          },
+        });
+      }
+      if (!drawer) {
+        drawer = await tx.cashDrawer.findFirst({
           where: { branchId: input.branchId, deletedAt: null },
           orderBy: { code: 'asc' },
         });
       }
       if (!drawer) throw new NotFoundException('Cash drawer not found for branch');
 
+      if (input.receiptType === 'BUY') {
+        const iqdNeed = Number(input.tryAmount);
+        const iqdBal = await this.cashBalance(tx, input.branchId, 'IQD');
+        if (iqdBal + 0.0001 < iqdNeed) {
+          throw new BadRequestException(
+            `IQD kasa yetersiz. Gerekli ${Math.round(iqdNeed)}, mevcut ${Math.round(iqdBal)}.`,
+          );
+        }
+      } else if (input.receiptType === 'SELL') {
+        const fxBal = await this.cashBalance(tx, input.branchId, input.currencyCode);
+        if (fxBal + 0.0001 < Number(input.foreignAmount)) {
+          throw new BadRequestException(
+            `${input.currencyCode} kasa yetersiz. Gerekli ${input.foreignAmount}, mevcut ${fxBal}.`,
+          );
+        }
+      }
       // R-04: yılın ilk günü + ilk POSTED fiş → otomatik açılış fişi
       await this.openingVoucher.ensureOpeningVoucher(
         tx,
@@ -284,6 +427,18 @@ export class VezneService {
         new Date(),
         { ...user, id: user.id } as AuthUser,
       );
+
+      const feeFixed = Number(input.feeFixed ?? 0);
+      const feePercent = Number(input.feePercent ?? 0);
+      const feeIncluded = Boolean(input.feeIncluded ?? false);
+      const feeExpected =
+        input.feeExpected !== undefined && input.feeExpected !== null
+          ? Number(input.feeExpected)
+          : this.computeReceiptFee(input.tryAmount, feeFixed, feePercent, feeIncluded);
+      const feeTotal =
+        input.feeTotal !== undefined && input.feeTotal !== null
+          ? Number(input.feeTotal)
+          : feeExpected;
 
       const receiptNo = await this.allocateReceiptNo(tx, input.branchId, new Date());
       const customerSnapshot = await this.buildCustomerSnapshot(tx, {
@@ -309,6 +464,11 @@ export class VezneService {
           customerPhone: customerSnapshot.customerPhone,
           idType: customerSnapshot.idType,
           idNumber: customerSnapshot.idNumber,
+          feeIncluded,
+          feePercent,
+          feeFixed,
+          feeExpected,
+          feeTotal,
           description: input.description,
           status: 'POSTED',
           postedAt: new Date(),
@@ -337,12 +497,6 @@ export class VezneService {
       await this.applyRateDifference(tx, receipt, user);
 
       // BUG FIX (P0): ana kasa + ana muhasebe fişi.
-      // BUY:  müşteriden yabancı al, TRY ver  → TRY kasadan çıkar (credit),
-      //                                         USD kasaya girer (debit).
-      //       Voucher: 600 SATIŞ borç +X TRY / 100 KASA alacak +X TRY.
-      // SELL: müşteriye yabancı ver, TRY al  → TRY kasaya girer (debit),
-      //                                         USD kasadan çıkar (credit).
-      //       Voucher: 100 KASA borç +X TRY / 600 SATIŞ alacak +X TRY.
       await this.postMainVoucherAndCash(
         tx,
         receipt,
@@ -350,6 +504,9 @@ export class VezneService {
         Number(receipt.tryAmount),
         Number(receipt.foreignAmount),
       );
+
+      // Gönderim masrafı (içinden / haricen)
+      await this.postFeeVoucherAndCash(tx, receipt, user, feeTotal);
 
       return receipt;
     });
@@ -674,6 +831,28 @@ export class VezneService {
           customerPhone: customerSnapshot.customerPhone,
           idType: customerSnapshot.idType,
           idNumber: customerSnapshot.idNumber,
+          feeIncluded: Boolean(input.feeIncluded ?? false),
+          feePercent: Number(input.feePercent ?? 0),
+          feeFixed: Number(input.feeFixed ?? 0),
+          feeExpected: Number(
+            input.feeExpected ??
+              this.computeReceiptFee(
+                input.tryAmount,
+                Number(input.feeFixed ?? 0),
+                Number(input.feePercent ?? 0),
+                Boolean(input.feeIncluded ?? false),
+              ),
+          ),
+          feeTotal: Number(
+            input.feeTotal ??
+              input.feeExpected ??
+              this.computeReceiptFee(
+                input.tryAmount,
+                Number(input.feeFixed ?? 0),
+                Number(input.feePercent ?? 0),
+                Boolean(input.feeIncluded ?? false),
+              ),
+          ),
           description: input.description,
           status: 'DRAFT',
         },
@@ -725,6 +904,7 @@ export class VezneService {
         Number(updated.tryAmount),
         Number(updated.foreignAmount),
       );
+      await this.postFeeVoucherAndCash(tx, updated, user, Number(updated.feeTotal));
       return updated;
     });
   }
@@ -1254,155 +1434,233 @@ export class VezneService {
   async monitor(branchId: string) {
     const drawers = await this.prisma.cashDrawer.findMany({
       where: { branchId, deletedAt: null },
+      orderBy: { code: 'asc' },
     });
-    const result: Array<{
-      drawerId: string;
-      code: string;
-      name: string;
-      status: string;
-      userName: string | null;
-      balances: Array<{
-        currencyCode: string;
-        foreignBalance: number;
-        tryBalance: number;
-      }>;
-    }> = [];
+    const cashRows = await this.prisma.cashTransaction.groupBy({
+      by: ['currencyCode'],
+      where: { branchId, deletedAt: null },
+      _sum: { debit: true, credit: true },
+    });
+    const balanceByCurrency = Object.fromEntries(
+      cashRows.map((row) => [
+        row.currencyCode,
+        round4(Number(row._sum.debit ?? 0) - Number(row._sum.credit ?? 0)),
+      ]),
+    );
+    const currencies = await this.prisma.currency.findMany({
+      where: { active: true },
+      select: { code: true },
+    });
+    const rateByCurrency: Record<string, number> = { IQD: 1 };
+    for (const c of currencies) {
+      if (c.code === 'IQD') continue;
+      const rate = await this.prisma.exchangeRate.findFirst({
+        where: { branchId, currencyCode: c.code, rateType: 'FREE', deletedAt: null },
+        orderBy: { effectiveAt: 'desc' },
+      });
+      rateByCurrency[c.code] = rate ? Number(rate.buyRate) : 0;
+    }
 
+    const result = [];
     for (const d of drawers) {
-      // 1) BUY/SELL'den yabancı döviz bakiyesi (R-02): her receipt satırı
-      //    CashTransaction olarak debit/credit yansır; net bakiye:
-      //      foreignBalance = Σ BUY foreignAmount - Σ SELL foreignAmount
-      //      tryBalance    = Σ SELL tryAmount    - Σ BUY tryAmount
-      const fxReceipts = await this.prisma.vezneReceipt.groupBy({
-        by: ['currencyCode'],
+      const currencyCode = d.code.includes('-')
+        ? d.code.slice(d.code.lastIndexOf('-') + 1)
+        : '';
+      const foreignBalance = currencyCode ? (balanceByCurrency[currencyCode] ?? 0) : 0;
+      const mark = rateByCurrency[currencyCode] ?? 0;
+      const tryBalance =
+        currencyCode === 'IQD' ? foreignBalance : round4(foreignBalance * mark);
+      const transactionCount = await this.prisma.vezneReceipt.count({
         where: {
           cashDrawerId: d.id,
           deletedAt: null,
           status: { in: ['POSTED', 'CORRECTED'] },
-          receiptType: { in: ['BUY', 'SELL'] },
-        },
-        _sum: { foreignAmount: true, tryAmount: true },
-      });
-
-      // 2) ADJUSTMENT (R-08) etkisi: fazla ise kasaya +, eksik ise -
-      //    receipt.description içinde "fazla" veya "eksik" anahtar kelimesi
-      //    ile işaret çıkarılır.
-      const adjReceipts = await this.prisma.vezneReceipt.findMany({
-        where: {
-          cashDrawerId: d.id,
-          deletedAt: null,
-          status: { in: ['POSTED', 'CORRECTED'] },
-          receiptType: 'ADJUSTMENT',
-        },
-        select: {
-          currencyCode: true,
-          tryAmount: true,
-          foreignAmount: true,
-          description: true,
         },
       });
-
-      const balances: Record<
-        string,
-        { foreignBalance: number; tryBalance: number }
-      > = {};
-
-      for (const r of fxReceipts) {
-        // groupBy sonucu BUY+SELL'i ayrı ayrı getirmediğinden, doğrudan
-        // CashTransaction debit/credit toplamı daha güvenilirdir. Ancak
-        // mevcut davranışı korumak için BUY ayrımını ayrı sorguyla alıyoruz.
-        const buySum = await this.prisma.vezneReceipt.aggregate({
-          where: {
-            cashDrawerId: d.id,
-            currencyCode: r.currencyCode,
-            deletedAt: null,
-            status: { in: ['POSTED', 'CORRECTED'] },
-            receiptType: 'BUY',
-          },
-          _sum: { foreignAmount: true, tryAmount: true },
-        });
-        const sellSum = await this.prisma.vezneReceipt.aggregate({
-          where: {
-            cashDrawerId: d.id,
-            currencyCode: r.currencyCode,
-            deletedAt: null,
-            status: { in: ['POSTED', 'CORRECTED'] },
-            receiptType: 'SELL',
-          },
-          _sum: { foreignAmount: true, tryAmount: true },
-        });
-        const buyFx = Number(buySum._sum.foreignAmount ?? 0);
-        const sellFx = Number(sellSum._sum.foreignAmount ?? 0);
-        const buyTry = Number(buySum._sum.tryAmount ?? 0);
-        const sellTry = Number(sellSum._sum.tryAmount ?? 0);
-        balances[r.currencyCode] = {
-          foreignBalance: buyFx - sellFx,
-          tryBalance: sellTry - buyTry,
-        };
-      }
-
-      // ADJUSTMENT'ları bakiyeye ekle
-      for (const a of adjReceipts) {
-        const sign =
-          typeof a.description === 'string' && a.description.includes('eksik')
-            ? -1
-            : 1; // "fazla" => +1, "eksik" => -1
-        const amt = Number(a.foreignAmount);
-        const tryAmt = Number(a.tryAmount);
-        if (!balances[a.currencyCode])
-          balances[a.currencyCode] = { foreignBalance: 0, tryBalance: 0 };
-        balances[a.currencyCode].foreignBalance += sign * amt;
-        balances[a.currencyCode].tryBalance += sign * tryAmt;
-      }
-
-      // Eğer sadece ADJUSTMENT olan bir döviz varsa balances'ta olmayabilir
-      // (fxReceipts boş döndü); yine de döviz kodunu dahil et:
-      for (const a of adjReceipts) {
-        if (!balances[a.currencyCode]) {
-          balances[a.currencyCode] = { foreignBalance: 0, tryBalance: 0 };
-        }
-      }
-
       result.push({
         drawerId: d.id,
         code: d.code,
         name: d.name,
         status: d.status,
         userName: null,
-        balances: Object.entries(balances).map(([code, b2]) => ({
-          currencyCode: code,
-          ...b2,
-        })),
+        transactionCount,
+        balances: currencyCode
+          ? [{ currencyCode, foreignBalance, tryBalance }]
+          : [],
       });
     }
-
     return result;
   }
 
-  async balances(branchId: string, currencyCode?: string) {
-    const where = {
-      branchId,
-      deletedAt: null,
-      status: { in: ['POSTED', 'CORRECTED'] as never },
-      receiptType: { in: ['BUY', 'SELL'] as never },
-      ...(currencyCode ? { currencyCode } : {}),
-    };
-    const items = await this.prisma.vezneReceipt.groupBy({
+  async balances(branchId: string, currencyCode?: string, date?: string) {
+    const dayStart = date ? new Date(`${date}T00:00:00.000Z`) : undefined;
+    const dayEnd = date ? new Date(`${date}T23:59:59.999Z`) : undefined;
+
+    const cashRows = await this.prisma.cashTransaction.groupBy({
       by: ['currencyCode'],
-      where,
-      _sum: { foreignAmount: true, tryAmount: true },
+      where: {
+        branchId,
+        deletedAt: null,
+        ...(currencyCode ? { currencyCode } : {}),
+        ...(dayEnd ? { txnDate: { lte: dayEnd } } : {}),
+      },
+      _sum: { debit: true, credit: true },
     });
-    return items.map((i) => ({
-      currencyCode: i.currencyCode,
-      totalForeign: Number(i._sum.foreignAmount ?? 0),
-      totalTry: Number(i._sum.tryAmount ?? 0),
-    }));
+
+    const receipts = await this.prisma.vezneReceipt.findMany({
+      where: {
+        branchId,
+        deletedAt: null,
+        status: { in: ['POSTED', 'CORRECTED'] },
+        receiptType: { in: ['BUY', 'SELL'] },
+        ...(currencyCode ? { currencyCode } : {}),
+        ...(dayStart && dayEnd ? { receiptDate: { gte: dayStart, lte: dayEnd } } : {}),
+      },
+      select: {
+        currencyCode: true,
+        receiptType: true,
+        foreignAmount: true,
+        rate: true,
+        feeTotal: true,
+      },
+    });
+
+    const transfers = await this.prisma.moneyTransfer.findMany({
+      where: {
+        branchId,
+        deletedAt: null,
+        status: { in: ['POSTED', 'PAID_OUT'] },
+        feeTotal: { gt: 0 },
+        ...(dayStart && dayEnd ? { createdAt: { gte: dayStart, lte: dayEnd } } : {}),
+      },
+      select: { feeTotal: true, currencyCode: true, appliedRate: true },
+    });
+
+    const marks = await this.markRates(branchId);
+    const byCurrency = new Map<
+      string,
+      { feeTotal: number; spreadProfit: number }
+    >();
+    const bucket = (code: string) => {
+      const current = byCurrency.get(code) ?? { feeTotal: 0, spreadProfit: 0 };
+      byCurrency.set(code, current);
+      return current;
+    };
+
+    for (const receipt of receipts) {
+      const row = bucket(receipt.currencyCode);
+      row.feeTotal += Number(receipt.feeTotal ?? 0);
+      const amount = Number(receipt.foreignAmount);
+      const rate = Number(receipt.rate);
+      if (receipt.receiptType === 'BUY') {
+        const markSell = marks[receipt.currencyCode]?.sellRate || rate;
+        row.spreadProfit += (markSell - rate) * amount;
+      } else {
+        const markBuy = marks[receipt.currencyCode]?.buyRate || rate;
+        row.spreadProfit += (rate - markBuy) * amount;
+      }
+    }
+
+    let transferFee = 0;
+    if (!currencyCode || currencyCode === 'IQD') {
+      for (const transfer of transfers) {
+        const rate = transfer.currencyCode === 'IQD' ? 1 : Number(transfer.appliedRate ?? 1);
+        transferFee += Number(transfer.feeTotal ?? 0) * rate;
+      }
+      if (transferFee > 0) bucket('IQD').feeTotal += transferFee;
+    }
+
+    const codes = new Set<string>([
+      ...cashRows.map((row) => row.currencyCode),
+      ...byCurrency.keys(),
+    ]);
+    if (currencyCode) {
+      for (const code of [...codes]) {
+        if (code !== currencyCode) codes.delete(code);
+      }
+    }
+
+    const items = [...codes]
+      .sort((a, b) => a.localeCompare(b))
+      .map((code) => {
+        const cash = cashRows.find((row) => row.currencyCode === code);
+        const balance = Number(cash?._sum.debit ?? 0) - Number(cash?._sum.credit ?? 0);
+        const mark = marks[code];
+        const unit = code === 'IQD' ? 1 : mark?.sellRate || mark?.buyRate || 0;
+        const profitRow = byCurrency.get(code) ?? { feeTotal: 0, spreadProfit: 0 };
+        const feeTotal = round4(profitRow.feeTotal);
+        const spreadProfit = round4(profitRow.spreadProfit);
+        return {
+          currencyCode: code,
+          totalForeign: round4(balance),
+          totalTry: round4(balance * unit),
+          feeTotal,
+          spreadProfit,
+          profit: round4(feeTotal + spreadProfit),
+        };
+      })
+      .filter((row) => row.totalForeign !== 0 || row.feeTotal !== 0 || row.spreadProfit !== 0);
+
+    const feeTotal = round4(items.reduce((sum, row) => sum + row.feeTotal, 0));
+    const spreadProfit = round4(items.reduce((sum, row) => sum + row.spreadProfit, 0));
+    return {
+      items,
+      feeTotal,
+      spreadProfit,
+      profit: round4(feeTotal + spreadProfit),
+    };
   }
 
-  listDrawers(branchId: string) {
-    return this.prisma.cashDrawer.findMany({
+  private async markRates(branchId: string) {
+    const out: Record<string, { buyRate: number; sellRate: number }> = {};
+    const currencies = await this.prisma.currency.findMany({ where: { active: true } });
+    for (const currency of currencies) {
+      const closing = await this.prisma.exchangeRate.findFirst({
+        where: { branchId, currencyCode: currency.code, rateType: 'CLOSING', deletedAt: null },
+        orderBy: { effectiveAt: 'desc' },
+      });
+      const free =
+        closing && Number(closing.buyRate) > 0 && Number(closing.sellRate) > 0
+          ? null
+          : await this.prisma.exchangeRate.findFirst({
+              where: { branchId, currencyCode: currency.code, rateType: 'FREE', deletedAt: null },
+              orderBy: { effectiveAt: 'desc' },
+            });
+      const source =
+        closing && Number(closing.buyRate) > 0 && Number(closing.sellRate) > 0 ? closing : free;
+      out[currency.code] = source
+        ? { buyRate: Number(source.buyRate), sellRate: Number(source.sellRate) }
+        : { buyRate: 0, sellRate: 0 };
+    }
+    return out;
+  }
+
+  async listDrawers(branchId: string) {
+    const drawers = await this.prisma.cashDrawer.findMany({
       where: { branchId, deletedAt: null },
       orderBy: { code: 'asc' },
+    });
+    const cashRows = await this.prisma.cashTransaction.groupBy({
+      by: ['currencyCode'],
+      where: { branchId, deletedAt: null },
+      _sum: { debit: true, credit: true },
+    });
+    const balanceByCurrency = Object.fromEntries(
+      cashRows.map((row) => [
+        row.currencyCode,
+        round4(Number(row._sum.debit ?? 0) - Number(row._sum.credit ?? 0)),
+      ]),
+    );
+    return drawers.map((drawer) => {
+      const currencyCode = drawer.code.includes('-')
+        ? drawer.code.slice(drawer.code.lastIndexOf('-') + 1)
+        : '';
+      return {
+        ...drawer,
+        currencyCode,
+        balances: balanceByCurrency,
+        balance: currencyCode ? (balanceByCurrency[currencyCode] ?? 0) : 0,
+      };
     });
   }
 }
