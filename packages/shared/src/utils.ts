@@ -22,6 +22,7 @@ export const CURRENCY_META: Record<CurrencyCode, CurrencyMeta> = {
   [CurrencyCode.CNY]: { code: CurrencyCode.CNY, name: 'Chinese Yuan', symbol: 'CNY', decimalDigits: 2 },
   [CurrencyCode.IRR]: { code: CurrencyCode.IRR, name: 'Iranian Rial', symbol: 'IRR', decimalDigits: 0 },
   [CurrencyCode.IQD]: { code: CurrencyCode.IQD, name: 'Iraqi Dinar', symbol: 'IQD', decimalDigits: 0 },
+  [CurrencyCode.TRY]: { code: CurrencyCode.TRY, name: 'Turkish Lira', symbol: 'TL', decimalDigits: 2 },
   [CurrencyCode.SEK]: { code: CurrencyCode.SEK, name: 'Swedish Krona', symbol: 'SEK', decimalDigits: 2 },
   [CurrencyCode.NOK]: { code: CurrencyCode.NOK, name: 'Norwegian Krone', symbol: 'NOK', decimalDigits: 2 },
   [CurrencyCode.DKK]: { code: CurrencyCode.DKK, name: 'Danish Krone', symbol: 'DKK', decimalDigits: 2 },

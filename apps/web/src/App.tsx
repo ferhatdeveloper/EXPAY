@@ -47,7 +47,20 @@ import { DocsPage } from '@/pages/docs/DocsPage';
 import { TransferListPage } from '@/pages/transfer/TransferListPage';
 import { TransferNewPage } from '@/pages/transfer/TransferNewPage';
 import { TransferDetailPage } from '@/pages/transfer/TransferDetailPage';
+import { IncomingRemittancePage } from '@/pages/transfer/IncomingRemittancePage';
+import { ArbitragePage } from '@/pages/vezne/ArbitragePage';
+import { GoldCounterPage } from '@/pages/vezne/GoldCounterPage';
+import { GoldStockPage } from '@/pages/vezne/GoldStockPage';
+import { GoldPurchasePage } from '@/pages/vezne/GoldPurchasePage';
+import { GoldDebtsPage } from '@/pages/vezne/GoldDebtsPage';
+import { GoldWorkshopPage } from '@/pages/vezne/GoldWorkshopPage';
+import { GoldCountPage } from '@/pages/vezne/GoldCountPage';
+import { GoldReportsPage } from '@/pages/vezne/GoldReportsPage';
+import { WatchlistPage } from '@/pages/admin/WatchlistPage';
+import { FifoProfitPage } from '@/pages/reports/FifoProfitPage';
+import { ExchangeXmlPage } from '@/pages/reports/ExchangeXmlPage';
 import { PwaInstallBanner } from '@/components/shared/PwaInstallBanner';
+import { MarketsPage } from '@/pages/markets/MarketsPage';
 
 export default function App() {
   return (
@@ -58,9 +71,11 @@ export default function App() {
       {/* Public — Kiosk & TV ekranı (auth'sız) */}
       <Route path="/display" element={<CustomerDisplayPage />} />
       <Route path="/queue" element={<QueueTakePage />} />
+      <Route path="/m" element={<Navigate to="/" replace />} />
 
       <Route element={<AppLayout />}>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/markets" element={<MarketsPage />} />
 
         {/* Queue (Müşteri Sıra Sistemi) */}
         <Route path="/counter" element={<CounterCallPage />} />
@@ -68,10 +83,19 @@ export default function App() {
         <Route path="/admin/users" element={<UsersPage />} />
         <Route path="/admin/roles" element={<RolesPage />} />
         <Route path="/admin/branches" element={<BranchesPage />} />
+        <Route path="/admin/watchlist" element={<WatchlistPage />} />
 
         <Route path="/vezne/receipts/create" element={<VezneReceiptCreatePage />} />
         <Route path="/vezne/receipts" element={<VezneReceiptListPage />} />
         <Route path="/vezne/transfer" element={<VezneTransferPage />} />
+        <Route path="/vezne/arbitrage" element={<ArbitragePage />} />
+        <Route path="/vezne/gold" element={<GoldCounterPage />} />
+        <Route path="/vezne/gold-stock" element={<GoldStockPage />} />
+        <Route path="/vezne/gold-purchase" element={<GoldPurchasePage />} />
+        <Route path="/vezne/gold-debts" element={<GoldDebtsPage />} />
+        <Route path="/vezne/gold-workshop" element={<GoldWorkshopPage />} />
+        <Route path="/vezne/gold-count" element={<GoldCountPage />} />
+        <Route path="/vezne/gold-reports" element={<GoldReportsPage />} />
         <Route path="/vezne/monitor" element={<VezneMonitorPage />} />
         <Route path="/vezne/banknote" element={<VezneBanknoteCountPage />} />
         <Route path="/vezne/balance" element={<VezneBalancePage />} />
@@ -87,6 +111,8 @@ export default function App() {
         <Route path="/reports/receipt-list" element={<ReceiptListReportPage />} />
         <Route path="/reports/daily-detail" element={<DailyDetailReportPage />} />
         <Route path="/reports/profitability" element={<ProfitabilityReportPage />} />
+        <Route path="/reports/fifo-profit" element={<FifoProfitPage />} />
+        <Route path="/reports/exchange-xml" element={<ExchangeXmlPage />} />
         <Route path="/reports/commission-income" element={<CommissionIncomeReportPage />} />
         <Route path="/reports/personnel" element={<PersonnelReportPage />} />
         <Route path="/reports/cash-ledger" element={<CashLedgerPage />} />
@@ -105,6 +131,7 @@ export default function App() {
 
         <Route path="/transfer" element={<TransferListPage />} />
         <Route path="/transfer/new" element={<TransferNewPage />} />
+        <Route path="/transfer/incoming" element={<IncomingRemittancePage />} />
         <Route path="/transfer/:id" element={<TransferDetailPage />} />
 
         <Route path="/accounting/accounts" element={<AccountingAccountsPage />} />

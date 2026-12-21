@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateCustomerInput, CreateCustomerMovementInput } from '@doviz/shared';
 import { AuthUser } from '@doviz/shared';
+import { signedCariAmount, signedForeignAmount } from './cari-balance';
 
 @Injectable()
 export class CustomerService {
@@ -26,28 +27,25 @@ export class CustomerService {
    * işaretli tutarı esas alıyoruz — tek satırda hem pivot hem foreign imzalı toplam.
    */
   private async computeBalances(customerId: string) {
-    const movements = await this.prisma.customerMovement.groupBy({
-      by: ['customerId', 'currencyCode', 'foreignCurrency'],
+    const movements = await this.prisma.customerMovement.findMany({
       where: { customerId, deletedAt: null },
-      _sum: { amount: true, foreignAmount: true },
+      select: { currencyCode: true, foreignCurrency: true, direction: true, amount: true, foreignAmount: true },
     });
 
     const balancesByCurrency = new Map<string, number>();
 
     for (const m of movements) {
       if (m.foreignCurrency) {
-        // Foreign tarafı — doğrudan foreignAmount (imzalı)
         const cur = m.foreignCurrency;
         balancesByCurrency.set(
           cur,
-          (balancesByCurrency.get(cur) ?? 0) + Number(m._sum.foreignAmount ?? 0),
+          (balancesByCurrency.get(cur) ?? 0) + signedForeignAmount(m.direction, m.foreignAmount),
         );
       } else {
-        // Pivot tarafı (IQD) — amount (imzalı)
         const cur = m.currencyCode || 'IQD';
         balancesByCurrency.set(
           cur,
-          (balancesByCurrency.get(cur) ?? 0) + Number(m._sum.amount ?? 0),
+          (balancesByCurrency.get(cur) ?? 0) + signedCariAmount(m.direction, m.amount),
         );
       }
     }
@@ -58,11 +56,12 @@ export class CustomerService {
     }));
   }
 
-  list(branchId?: string, q?: string) {
+  list(branchId?: string, q?: string, partyType?: string) {
     return this.prisma.customer.findMany({
       where: {
         deletedAt: null,
         ...(branchId ? { branchId } : {}),
+        ...(partyType ? { partyType } : {}),
         ...(q
           ? {
               OR: [
@@ -85,6 +84,7 @@ export class CustomerService {
       fullName: string;
       code: string | null;
       branchId: string;
+      partyType: string;
       balances: Array<{ currencyCode: string; balance: number }>;
     }> = [];
     for (const c of customers) {
@@ -93,6 +93,7 @@ export class CustomerService {
         fullName: c.fullName,
         code: c.code,
         branchId: c.branchId,
+        partyType: c.partyType,
         balances: await this.computeBalances(c.id),
       });
     }
@@ -198,12 +199,14 @@ export class CustomerService {
     const out: Array<{
       customerId: string;
       fullName: string;
+      partyType: string;
       balances: Array<{ currencyCode: string; balance: number }>;
     }> = [];
     for (const c of customers) {
       out.push({
         customerId: c.id,
         fullName: c.fullName,
+        partyType: c.partyType,
         balances: await this.computeBalances(c.id),
       });
     }

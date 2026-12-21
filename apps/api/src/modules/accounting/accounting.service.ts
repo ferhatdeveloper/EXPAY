@@ -6,6 +6,18 @@ import {
   CreateFiscalYearInput,
 } from '@doviz/shared';
 import { AuthUser } from "@doviz/shared";
+import {
+  computeDrawerBalances,
+  drawerCurrencyFromCode,
+  parseBusinessDate,
+  toBusinessDate,
+} from '../cash/drawer-ops.guard';
+
+export type DayEndCountInput = {
+  cashDrawerId: string;
+  currencyCode?: string;
+  countedAmount: number;
+};
 
 @Injectable()
 export class AccountingService {
@@ -137,31 +149,157 @@ export class AccountingService {
   }
 
   // ===== Day end =====
-  async dayEnd(branchId: string, user: AuthUser, notes?: string) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const existing = await this.prisma.dayEnd.findFirst({ where: { branchId, businessDate: today } });
-    if (existing) {
-      if (existing.status === 'CLOSED') throw new BadRequestException('Day already closed');
-      return this.prisma.dayEnd.update({
-        where: { id: existing.id },
-        data: { status: 'CLOSED', closedAt: new Date(), notes },
+  async listDayEndTills(branchId: string, date?: string) {
+    if (!branchId) throw new BadRequestException('branchId zorunludur');
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { country: true, timezone: true },
+    });
+    const businessDate = date ? parseBusinessDate(date) : toBusinessDate(branch);
+    const drawers = await this.prisma.cashDrawer.findMany({
+      where: { branchId, deletedAt: null },
+      orderBy: { code: 'asc' },
+    });
+    const balances = await computeDrawerBalances(this.prisma as never, branchId);
+    const dayEnd = await this.prisma.dayEnd.findFirst({
+      where: { branchId, businessDate },
+      include: { counts: true, user: { select: { fullName: true, username: true } } },
+    });
+    const countByDrawer = new Map(
+      (dayEnd?.counts ?? []).map((row) => [`${row.cashDrawerId}:${row.currencyCode}`, row]),
+    );
+
+    const nextDay = new Date(businessDate.getTime() + 24 * 60 * 60 * 1000);
+    const result = [];
+    for (const drawer of drawers) {
+      const currencyCode = drawerCurrencyFromCode(drawer.code) || 'IQD';
+      const systemAmount = Number(balances.get(drawer.id)?.[currencyCode] ?? 0);
+      const saved = countByDrawer.get(`${drawer.id}:${currencyCode}`);
+      const receipts = await this.prisma.vezneReceipt.findMany({
+        where: {
+          cashDrawerId: drawer.id,
+          deletedAt: null,
+          status: { in: ['POSTED', 'CORRECTED'] },
+          receiptDate: { gte: businessDate, lt: nextDay },
+        },
+        select: { tryAmount: true, userId: true, user: { select: { fullName: true } } },
+      });
+      const counted = saved ? Number(saved.countedAmount) : systemAmount;
+      const diff = saved ? Number(saved.difference) : 0;
+      result.push({
+        id: drawer.id,
+        tillCode: drawer.code,
+        userName: receipts[0]?.user?.fullName ?? dayEnd?.user?.fullName ?? '—',
+        transactionCount: receipts.length,
+        totalTry: receipts.reduce((sum, row) => sum + Number(row.tryAmount ?? 0), 0),
+        openingTry: Number(drawer.openingBalance ?? 0),
+        closingTry: counted,
+        systemAmount,
+        countedAmount: saved ? Number(saved.countedAmount) : null,
+        diff,
+        currencyCode,
+        status: drawer.status,
       });
     }
-    return this.prisma.dayEnd.create({
-      data: {
-        branchId,
-        userId: user.id,
-        businessDate: today,
-        status: 'CLOSED',
-        closedAt: new Date(),
-        notes,
-      },
+    return result;
+  }
+
+  async dayEnd(
+    branchId: string,
+    user: AuthUser,
+    notes?: string,
+    businessDateInput?: string,
+    counts?: DayEndCountInput[],
+  ) {
+    if (!branchId) throw new BadRequestException('branchId zorunludur');
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { country: true, timezone: true },
+    });
+    if (!branch) throw new NotFoundException('Branch not found');
+    const businessDate = businessDateInput
+      ? parseBusinessDate(businessDateInput)
+      : toBusinessDate(branch);
+
+    const drawers = await this.prisma.cashDrawer.findMany({
+      where: { branchId, deletedAt: null },
+      orderBy: { code: 'asc' },
+    });
+    if (!counts?.length) {
+      throw new BadRequestException('Gün sonu için vezne sayımı zorunludur');
+    }
+    const countByDrawer = new Map(counts.map((row) => [row.cashDrawerId, row]));
+    for (const drawer of drawers) {
+      const row = countByDrawer.get(drawer.id);
+      if (!row || row.countedAmount === undefined || row.countedAmount === null || Number.isNaN(Number(row.countedAmount))) {
+        throw new BadRequestException(`${drawer.code} için sayım girilmelidir`);
+      }
+      if (Number(row.countedAmount) < 0) {
+        throw new BadRequestException(`${drawer.code} sayımı negatif olamaz`);
+      }
+    }
+
+    const balances = await computeDrawerBalances(this.prisma as never, branchId);
+
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.dayEnd.findFirst({ where: { branchId, businessDate } });
+      if (existing?.status === 'CLOSED') throw new BadRequestException('Day already closed');
+
+      const dayEnd = existing
+        ? await tx.dayEnd.update({
+            where: { id: existing.id },
+            data: { status: 'CLOSED', closedAt: new Date(), notes, userId: user.id },
+          })
+        : await tx.dayEnd.create({
+            data: {
+              branchId,
+              userId: user.id,
+              businessDate,
+              status: 'CLOSED',
+              closedAt: new Date(),
+              notes,
+            },
+          });
+
+      await tx.dayEndCount.deleteMany({ where: { dayEndId: dayEnd.id } });
+      for (const drawer of drawers) {
+        const currencyCode = drawerCurrencyFromCode(drawer.code) || 'IQD';
+        const systemAmount = Number(balances.get(drawer.id)?.[currencyCode] ?? 0);
+        const countedAmount = Number(countByDrawer.get(drawer.id)!.countedAmount);
+        const difference = Number((countedAmount - systemAmount).toFixed(4));
+        await tx.dayEndCount.create({
+          data: {
+            dayEndId: dayEnd.id,
+            cashDrawerId: drawer.id,
+            currencyCode,
+            systemAmount,
+            countedAmount,
+            difference,
+          },
+        });
+        await tx.cashDrawer.update({
+          where: { id: drawer.id },
+          data: {
+            status: 'CLOSED',
+            closedAt: new Date(),
+            closingBalance: countedAmount,
+          },
+        });
+      }
+
+      return tx.dayEnd.findFirst({
+        where: { id: dayEnd.id },
+        include: { counts: true },
+      });
     });
   }
 
   listDayEnds(branchId: string) {
-    return this.prisma.dayEnd.findMany({ where: { branchId }, orderBy: { businessDate: 'desc' } });
+    return this.prisma.dayEnd.findMany({
+      where: { branchId },
+      include: { counts: true },
+      orderBy: { businessDate: 'desc' },
+    });
   }
 
   // ===== Ledger (defter kebir) =====

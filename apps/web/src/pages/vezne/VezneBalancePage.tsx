@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Calendar, CircleDollarSign, Euro, Wallet, DollarSign, Globe, Receipt, TrendingUp } from 'lucide-react';
+import { CircleDollarSign, Euro, Wallet, DollarSign, Globe, Receipt, TrendingUp } from 'lucide-react';
 import { DevExGrid, type DevExColumn } from '@/components/shared/DevExGrid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,7 +9,7 @@ import { StatCard } from '@/components/ui/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
-import { currentNumberLocale, formatIqd } from '@/lib/format';
+import { currentNumberLocale, formatIqd, isPreciousMetalCode } from '@/lib/format';
 import { useBranchId } from '@/hooks/use-branch-id';
 
 interface BalanceRow {
@@ -31,7 +31,7 @@ interface BalanceReport {
 export function VezneBalancePage() {
   const { t } = useTranslation();
   const branchId = useBranchId();
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const { data } = useQuery({
     queryKey: ['vezne-balances', branchId, date],
@@ -60,7 +60,10 @@ export function VezneBalancePage() {
       alignment: 'right',
       render: (row) => (
         <span className="font-mono text-gray-900 dark:text-slate-100">
-          {Number(row.totalForeign).toLocaleString(currentNumberLocale(), { minimumFractionDigits: 2 })}
+          {Number(row.totalForeign).toLocaleString(currentNumberLocale(), {
+            minimumFractionDigits: isPreciousMetalCode(row.currencyCode) ? 4 : 2,
+          })}
+          {isPreciousMetalCode(row.currencyCode) ? ' g' : ''}
         </span>
       ),
     },
@@ -138,11 +141,10 @@ export function VezneBalancePage() {
                 {t('vezne.balancesSubtitle')}
               </p>
             </div>
-            <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-800">
-              <Calendar className="h-4 w-4 text-blue-600" />
+            <div className="w-40">
               <Input
                 type="date"
-                className="w-40 border-0 bg-transparent p-0 text-sm focus:outline-none"
+                className="w-40"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
               />
@@ -153,7 +155,7 @@ export function VezneBalancePage() {
 
       <div className="space-y-4 p-3 sm:space-y-6 sm:p-4 lg:p-6">
         {/* KPI */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
 <StatCard
           title={t('vezne.totalIqd')}
           value={`IQD ${total('IQD').toLocaleString(currentNumberLocale())}`}
@@ -181,7 +183,7 @@ export function VezneBalancePage() {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:gap-4">
           <StatCard
             title={t('reports.feeProfit')}
             value={`IQD ${formatIqd(feeTotal)}`}
@@ -242,7 +244,10 @@ export function VezneBalancePage() {
                       </Badge>
                     </div>
                     <p className="mt-3 text-3xl font-bold text-gray-900 dark:text-slate-50">
-                      {Number(row.totalForeign).toLocaleString(currentNumberLocale(), { minimumFractionDigits: 2 })}
+                      {Number(row.totalForeign).toLocaleString(currentNumberLocale(), {
+                        minimumFractionDigits: isPreciousMetalCode(row.currencyCode) ? 4 : 2,
+                      })}
+                      {isPreciousMetalCode(row.currencyCode) ? ' g' : ''}
                     </p>
                     <p className="mt-2 text-xs text-gray-600 dark:text-slate-400">
                       {t('vezne.iqdEquivalentColon')} IQD

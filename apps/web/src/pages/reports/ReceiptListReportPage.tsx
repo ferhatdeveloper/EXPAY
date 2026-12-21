@@ -14,7 +14,6 @@ import {
   Search,
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth-store';
 import { exportToCSV, exportToExcel, printHtml } from '@/components/shared/exporters';
 import { formatCurrency, formatDateTime, currentNumberLocale } from '@/lib/format';
 import { CurrencyCode } from '@doviz/shared';
@@ -31,7 +30,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useBranchId } from '@/hooks/use-branch-id';
+import { useReportBranch } from '@/hooks/use-report-branch';
+import { ReportBranchSelect } from '@/components/shared/ReportBranchSelect';
 
 interface R {
   id: string;
@@ -83,7 +83,7 @@ const statusVariant: Record<
 
 export function ReceiptListReportPage() {
   const { t } = useTranslation();
-  const branchId = useBranchId() ?? '';
+  const { branchId, setBranchId, canQueryAll } = useReportBranch(true);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [status, setStatus] = useState('');
@@ -98,7 +98,7 @@ export function ReceiptListReportPage() {
       api
         .get('/reports/receipt-list', {
           params: {
-            branchId,
+            branchId: branchId || undefined,
             startDate,
             endDate,
             status: status || undefined,
@@ -285,7 +285,7 @@ export function ReceiptListReportPage() {
             <Button
               variant="outline"
               size="sm"
-              className="bg-gray-100 text-gray-700 hover:bg-gray-200"
+              className="bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               onClick={() => exportToExcel('fis-listesi', arr as never, exportColumns as never)}
             >
               <FileSpreadsheet className="mr-2 h-4 w-4" />
@@ -294,7 +294,7 @@ export function ReceiptListReportPage() {
             <Button
               variant="outline"
               size="sm"
-              className="bg-gray-100 text-gray-700 hover:bg-gray-200"
+              className="bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               onClick={() => exportToCSV('fis-listesi', arr as never)}
             >
               <FileDown className="mr-2 h-4 w-4" />
@@ -316,7 +316,7 @@ export function ReceiptListReportPage() {
         </div>
 
         {/* KPI CARDS */}
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <CardContent className="p-4">
               <div className="mb-3 flex items-center justify-between">
@@ -393,14 +393,15 @@ export function ReceiptListReportPage() {
             <CardDescription>{t('reports.receiptFilterHint')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-5">
+              <ReportBranchSelect value={branchId} onChange={setBranchId} allowAll={canQueryAll} />
               <div className="space-y-2">
                 <Label>{t('common.from')}</Label>
                 <Input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="bg-gray-50"
+                  className="bg-gray-50 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
               <div className="space-y-2">
@@ -409,7 +410,7 @@ export function ReceiptListReportPage() {
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="bg-gray-50"
+                  className="bg-gray-50 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
               <div className="space-y-2">
@@ -417,7 +418,7 @@ export function ReceiptListReportPage() {
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 hover:bg-white"
+                  className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 lg:text-sm"
                 >
                   <option value="">{t('common.all')}</option>
                   <option value="POSTED">{t('status.posted')}</option>
@@ -433,7 +434,7 @@ export function ReceiptListReportPage() {
                   onChange={(e) => setCurrencyCode(e.target.value.toUpperCase())}
                   placeholder="USD"
                   maxLength={4}
-                  className="bg-gray-50"
+                  className="bg-gray-50 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
               <div className="space-y-2">
@@ -442,7 +443,7 @@ export function ReceiptListReportPage() {
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
                   placeholder="UUID"
-                  className="bg-gray-50"
+                  className="bg-gray-50 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -462,132 +463,26 @@ export function ReceiptListReportPage() {
                   {t('reports.receiptsListed', { shown: filtered.length, total: stats.total })}
                 </CardDescription>
               </div>
-              <div className="relative">
+              <div className="relative w-full lg:w-64">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                 <Input
                   placeholder={t('reports.searchReceipt')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-9 w-64 bg-gray-50 pl-9"
+                  className="h-10 w-full bg-gray-50 pl-9 dark:bg-slate-800 dark:text-slate-100 lg:h-9 lg:w-64"
                 />
               </div>
             </div>
           </CardHeader>
-          <div className="overflow-x-auto">
-            {isLoading ? (
-              <div className="space-y-2 p-6">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-10 w-full animate-pulse rounded bg-gray-100 dark:bg-slate-800"
-                  />
-                ))}
-              </div>
-            ) : (
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      {t('vezne.receiptNo')}
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      {t('common.date')}
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      {t('common.branch')}
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      {t('vezne.type')}
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      {t('reports.fx')}
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      {t('common.amount')}
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      {t('common.rate')}
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      IQD
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
-                      {t('common.status')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={9}
-                        className="px-4 py-12 text-center text-sm text-gray-400"
-                      >
-                        {t('reports.noMatchingReceipts')}
-                      </td>
-                    </tr>
-                  ) : (
-                    filtered.map((r) => {
-                      const sBadge = statusVariant[r.status] ?? {
-                        labelKey: '',
-                        classes: 'bg-gray-100 text-gray-700',
-                      };
-                      return (
-                        <tr
-                          key={r.id}
-                          className="cursor-pointer border-b border-gray-100 transition-colors hover:bg-gray-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
-                          onClick={() => setPrintReceipt(r)}
-                        >
-                          <td className="px-4 py-3 font-mono text-sm font-semibold text-gray-900 dark:text-slate-100">
-                            {r.receiptNo}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-700 dark:text-slate-300">
-                            {formatDateTime(r.receiptDate)}
-                          </td>
-                          <td className="px-4 py-3 text-sm text-gray-700 dark:text-slate-300">
-                            {r.branch?.code ?? '—'}
-                          </td>
-                          <td className="px-4 py-3">
-                            {r.receiptType === 'BUY' ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                                <TrendingDown className="h-3 w-3" />
-                                {t('reports.buyUpper')}
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
-                                <TrendingUp className="h-3 w-3" />
-                                {t('reports.sellUpper')}
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="inline-flex items-center rounded-md border border-gray-200 px-2 py-0.5 font-mono text-xs font-semibold dark:border-slate-700">
-                              {r.currencyCode}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-right font-mono text-sm font-medium text-gray-900 dark:text-slate-100">
-                            {Number(r.foreignAmount).toFixed(2)}
-                          </td>
-                          <td className="px-4 py-3 text-right font-mono text-sm text-gray-600 dark:text-slate-400">
-                            {Number(r.rate).toFixed(4)}
-                          </td>
-                          <td className="px-4 py-3 text-right font-mono text-sm font-semibold text-gray-900 dark:text-slate-100">
-                            {formatCurrency(Number(r.tryAmount), CurrencyCode.IQD, 'tr')}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span
-                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${sBadge.classes}`}
-                            >
-                              {sBadge.labelKey ? t(sBadge.labelKey) : r.status}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            )}
+          <div className="p-3 lg:p-4">
+            <DevExGrid
+              data={filtered}
+              columns={columns}
+              keyExpr="id"
+              loading={isLoading}
+              noDataText={t('reports.noMatchingReceipts')}
+              onRowClick={(row) => setPrintReceipt(row)}
+            />
           </div>
         </Card>
       </div>

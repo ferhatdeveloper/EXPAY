@@ -11,3 +11,5 @@ coverage
 .idea
 *.tsbuildinfo
 .cache
+apps/api/uploads
+uploads

@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -8,9 +9,9 @@ import { toast } from 'sonner';
 import {
   Banknote,
   Calculator,
+  Plus,
   Clock,
   FileText,
-  Plus,
   Receipt,
   TrendingUp,
   TrendingDown,
@@ -42,6 +43,7 @@ import { CurrencyCode } from '@doviz/shared';
 import { Receipt80mmModal } from '@/components/shared/Receipt80mmModal';
 import type { PrintableReceipt } from '@/lib/receipt-80mm';
 import { useBranchId } from '@/hooks/use-branch-id';
+import { IdCameraScanner } from '@/components/shared/IdCameraScanner';
 
 type IdTypeValue = '' | 'ID_CARD' | 'PASSPORT' | 'DRIVER_LICENSE' | 'OTHER';
 const ID_TYPES: { value: Exclude<IdTypeValue, ''> }[] = [
@@ -49,6 +51,14 @@ const ID_TYPES: { value: Exclude<IdTypeValue, ''> }[] = [
   { value: 'PASSPORT' },
   { value: 'DRIVER_LICENSE' },
   { value: 'OTHER' },
+];
+
+type ReceiptTab = 'operation' | 'customer' | 'fee' | 'preview';
+const RECEIPT_TABS: Array<{ id: ReceiptTab; labelKey: string }> = [
+  { id: 'operation', labelKey: 'vezne.receiptTabOperation' },
+  { id: 'customer', labelKey: 'vezne.receiptTabCustomer' },
+  { id: 'fee', labelKey: 'vezne.receiptTabFee' },
+  { id: 'preview', labelKey: 'vezne.receiptTabPreview' },
 ];
 
 interface CustomerLite {
@@ -63,17 +73,36 @@ interface CustomerLite {
 }
 
 const field =
-  'h-11 w-full px-3 bg-gray-50 border border-gray-200 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white sm:h-10 sm:text-sm';
+  'h-10 w-full px-3 bg-gray-50 border border-gray-200 rounded-lg text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:text-sm';
 
 const inputClass =
-  'w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white sm:py-2 sm:text-sm';
+  'w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:py-2 sm:text-sm';
+
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return isDesktop;
+}
 
 export function VezneReceiptCreatePage() {
   const { t, i18n } = useTranslation();
+  const [searchParams] = useSearchParams();
   const branchId = useBranchId()!;
   const queryClient = useQueryClient();
+  const isDesktop = useIsDesktop();
   const [error, setError] = useState<string | null>(null);
   const [printReceipt, setPrintReceipt] = useState<PrintableReceipt | null>(null);
+  const [activeTab, setActiveTab] = useState<ReceiptTab>('operation');
 
   // ---------- Müşteri Seçimi ----------
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerLite | null>(null);
@@ -95,6 +124,9 @@ export function VezneReceiptCreatePage() {
     feePercent: z.coerce.number().min(0).default(0),
     feeFixed: z.coerce.number().min(0).default(0),
     feeTotal: z.coerce.number().min(0).default(0),
+    customerName: z.string().optional(),
+    idType: z.string().optional(),
+    idNumber: z.string().optional(),
   }) as any;
 
   const { data: drawers = [] } = useQuery({
@@ -126,6 +158,12 @@ export function VezneReceiptCreatePage() {
         .get('/vezne/receipts', { params: { branchId, page: 1, pageSize: 5 } })
         .then((r) => r.data.items ?? []),
     enabled: !!branchId,
+  });
+
+  const { data: kycThreshold } = useQuery({
+    queryKey: ['kyc-threshold'],
+    queryFn: () => api.get('/compliance/kyc-threshold').then((r) => r.data as { amount: number }),
+    staleTime: 60_000,
   });
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<any>({
@@ -169,6 +207,10 @@ export function VezneReceiptCreatePage() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  useEffect(() => {
+    if (activeTab !== 'customer') setComboboxOpen(false);
+  }, [activeTab]);
+
   // ---------- Form Submit ----------
   const mutation = useMutation({
     mutationFn: (input: any) => api.post('/vezne/receipts', input).then((r) => r.data),
@@ -188,6 +230,7 @@ export function VezneReceiptCreatePage() {
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['customers-list'] });
       setError(null);
+      setActiveTab('operation');
       // Form sıfırlama
       setSelectedCustomer(null);
       setFeeManuallyEdited(false);
@@ -198,7 +241,11 @@ export function VezneReceiptCreatePage() {
       setValue('feeFixed', 0);
       setValue('feeTotal', 0);
     },
-    onError: (err: any) => setError(err.response?.data?.message ?? t('common.error')),
+    onError: (err: any) => {
+      const message = err.response?.data?.message ?? t('common.error');
+      setError(message);
+      toast.error(message);
+    },
   });
 
   const amount = Number(watch('foreignAmount')) || 0;
@@ -207,14 +254,25 @@ export function VezneReceiptCreatePage() {
   const typedTotal = Number(watch('tryAmount')) || 0;
   const total = typedTotal || computedTotal;
   const type = watch('receiptType');
+
+  useEffect(() => {
+    const next = searchParams.get('type');
+    if (next === 'BUY' || next === 'SELL') setValue('receiptType', next);
+  }, [searchParams, setValue]);
   const currencyCode = watch('currencyCode') || 'USD';
+  const kycIdType = String(watch('idType') ?? '').trim();
+  const kycIdNumber = String(watch('idNumber') ?? '').trim();
+  const kycRequired =
+    Boolean(kycThreshold?.amount) &&
+    total + 0.00005 >= Number(kycThreshold?.amount) &&
+    (!kycIdType || !kycIdNumber) &&
+    !(selectedCustomer?.idType && selectedCustomer?.idNumber);
 
   useEffect(() => {
     if (!drawers.length) return;
-    const match =
-      (drawers as Array<{ id: string; currencyCode?: string; code?: string }>).find(
-        (d) => d.currencyCode === currencyCode || d.code?.endsWith(`-${currencyCode}`),
-      ) ?? (drawers as Array<{ id: string }>)[0];
+    const match = (drawers as Array<{ id: string; currencyCode?: string; code?: string }>).find(
+      (d) => d.currencyCode === currencyCode || d.code?.endsWith(`-${currencyCode}`),
+    );
     if (match) setValue('cashDrawerId', match.id);
   }, [drawers, currencyCode, setValue]);
 
@@ -314,6 +372,20 @@ export function VezneReceiptCreatePage() {
     mutation.mutate(payload);
   };
 
+  const onInvalid = (errs: Record<string, unknown>) => {
+    if (errs.cashDrawerId || errs.foreignAmount || errs.rate || errs.tryAmount || errs.currencyCode || errs.receiptType) {
+      setActiveTab('operation');
+      return;
+    }
+    if (errs.customerName || errs.idType || errs.idNumber || errs.description) {
+      setActiveTab('customer');
+      return;
+    }
+    if (errs.feeIncluded || errs.feePercent || errs.feeFixed || errs.feeTotal) {
+      setActiveTab('fee');
+    }
+  };
+
   // Hızlı müşteri ekleme form verisi
   const [quickName, setQuickName] = useState('');
   const [quickPhone, setQuickPhone] = useState('');
@@ -366,21 +438,57 @@ export function VezneReceiptCreatePage() {
     setSearch('');
   };
 
+  const showPanel = (tab: ReceiptTab) => isDesktop || activeTab === tab;
+  const panelClass = (tab: ReceiptTab, extra = '') =>
+    showPanel(tab) ? `space-y-3 ${extra}`.trim() : 'hidden';
+
+  const saveBlock = (
+    <>
+      {kycRequired && !isDesktop && activeTab !== 'customer' && (
+        <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          {t('watchlist.kycRequired', { amount: kycThreshold?.amount })}
+        </p>
+      )}
+
+      {(errors.foreignAmount || errors.rate || errors.cashDrawerId || error) && (
+        <p className="text-sm text-rose-600">
+          {error ?? t('common.required')}
+        </p>
+      )}
+
+      {(drawers as Array<{ id: string; status?: string }>).find((d) => d.id === watch('cashDrawerId'))
+        ?.status === 'CLOSED' ? (
+        <p className="text-sm text-rose-600">{t('vezne.drawerClosedBlocked')}</p>
+      ) : null}
+
+      <div className="sticky z-20 max-lg:bottom-[calc(3.75rem+env(safe-area-inset-bottom))] lg:static">
+        <Button
+          className="mobile-cta h-10 w-full bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          type="submit"
+          disabled={mutation.isPending}
+        >
+          <Receipt className="mr-2 h-4 w-4" />
+          {t('vezne.saveReceipt')}
+        </Button>
+      </div>
+    </>
+  );
+
   return (
-    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 dark:bg-slate-950 sm:-mx-4 sm:-my-4 lg:-mx-6 lg:-my-6">
-      <div className="border-b bg-white shadow-sm dark:border-slate-900">
-        <div className="px-3 py-3 sm:px-6 sm:py-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 pb-[calc(5.5rem+env(safe-area-inset-bottom))] dark:bg-slate-950 sm:-mx-4 sm:-my-4 lg:-mx-6 lg:-my-6 lg:pb-0">
+      <div className="border-b bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="px-3 py-2.5 sm:px-6 sm:py-3 lg:py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-gray-900 dark:text-slate-50 sm:text-2xl">
-                <Banknote className="h-6 w-6 text-blue-600" />
+              <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight text-gray-900 dark:text-slate-50 sm:text-2xl">
+                <Banknote className="h-5 w-5 text-blue-600 sm:h-6 sm:w-6" />
                 {t('vezne.receiptCreate')}
               </h1>
-              <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
+              <p className="mt-0.5 hidden text-sm text-gray-600 dark:text-slate-400 sm:block">
                 {t('vezne.receiptSubtitle')}
               </p>
             </div>
-            <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-700 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300">
+            <div className="hidden items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-700 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300 sm:flex">
               <Clock className="h-4 w-4 text-blue-600" />
               <span className="font-mono">{new Date().toLocaleString(i18n.language)}</span>
             </div>
@@ -388,27 +496,64 @@ export function VezneReceiptCreatePage() {
         </div>
       </div>
 
-      <div className="space-y-4 p-3 sm:space-y-6 sm:p-4 lg:p-6">
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Sol: Yeni Fiş Formu */}
-          <Card className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-gray-200 dark:border-slate-800">
-            <CardHeader className="border-b border-gray-200 dark:border-slate-800 p-4">
-              <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
-                <Plus className="h-5 w-5 text-blue-600" />
-                {t('vezne.newReceipt')}
-              </CardTitle>
-              <CardDescription className="text-gray-600 dark:text-slate-400">
-                {t('vezne.preview')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-4">
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                {/* BUY/SELL Toggle */}
+      <div className={`space-y-3 p-3 sm:p-4 lg:space-y-6 lg:p-6 ${isDesktop ? '' : 'mx-auto max-w-3xl'}`}>
+        <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-3">
+          {!isDesktop ? (
+          <div
+            role="tablist"
+            aria-label={t('vezne.receiptTabs')}
+            className="grid grid-cols-4 gap-1 rounded-lg bg-gray-100 p-1 dark:bg-slate-800 lg:hidden"
+          >
+            {RECEIPT_TABS.map((tab) => {
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  id={`receipt-tab-${tab.id}`}
+                  aria-selected={selected}
+                  aria-controls={`receipt-panel-${tab.id}`}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`h-8 min-h-8 rounded-md px-1 text-[11px] font-semibold leading-none transition-colors sm:h-9 sm:min-h-9 sm:text-xs ${
+                    selected
+                      ? 'bg-white text-blue-700 shadow-sm dark:bg-slate-700 dark:text-blue-300'
+                      : 'text-gray-600 hover:bg-gray-50 dark:text-slate-400 dark:hover:bg-slate-700/60'
+                  }`}
+                >
+                  {t(tab.labelKey)}
+                </button>
+              );
+            })}
+          </div>
+          ) : null}
+
+          <div className={isDesktop ? 'grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-6' : 'space-y-3'}>
+          <Card className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            {isDesktop ? (
+              <CardHeader className="border-b border-gray-200 p-4 dark:border-slate-800">
+                <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
+                  <Plus className="h-5 w-5 text-blue-600" />
+                  {t('vezne.newReceipt')}
+                </CardTitle>
+                <CardDescription className="hidden text-gray-600 dark:text-slate-400 sm:block">
+                  {t('vezne.preview')}
+                </CardDescription>
+              </CardHeader>
+            ) : null}
+            <CardContent className="p-3 sm:p-4">
+              <div
+                role={isDesktop ? undefined : 'tabpanel'}
+                id="receipt-panel-operation"
+                aria-labelledby={isDesktop ? undefined : 'receipt-tab-operation'}
+                hidden={!showPanel('operation')}
+                className={panelClass('operation')}
+              >
                 <div className="grid grid-cols-2 gap-2 rounded-lg bg-gray-100 p-1 dark:bg-slate-800">
                   <button
                     type="button"
                     onClick={() => setValue('receiptType', 'BUY')}
-                    className={`rounded-md py-2 text-sm font-semibold transition-colors ${
+                    className={`min-h-10 rounded-md py-1.5 text-sm font-semibold transition-colors ${
                       type === 'BUY'
                         ? 'bg-white text-emerald-600 shadow-sm dark:bg-slate-700'
                         : 'text-gray-600 hover:bg-gray-50 dark:text-slate-400'
@@ -419,7 +564,7 @@ export function VezneReceiptCreatePage() {
                   <button
                     type="button"
                     onClick={() => setValue('receiptType', 'SELL')}
-                    className={`rounded-md py-2 text-sm font-semibold transition-colors ${
+                    className={`min-h-10 rounded-md py-1.5 text-sm font-semibold transition-colors ${
                       type === 'SELL'
                         ? 'bg-white text-rose-600 shadow-sm dark:bg-slate-700'
                         : 'text-gray-600 hover:bg-gray-50 dark:text-slate-400'
@@ -429,19 +574,21 @@ export function VezneReceiptCreatePage() {
                   </button>
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="col-span-2 space-y-1.5">
                     <Label className="text-xs text-gray-600 dark:text-slate-400">{t('vezne.drawer')}</Label>
                     <select {...register('cashDrawerId')} className={`${field} px-3`}>
                       <option value="">{t('vezne.noDrawerSelected')}</option>
-                      {drawers.map((d: any) => (
+                      {(drawers as Array<{ id: string; name: string; status?: string; currencyCode?: string; code?: string }>)
+                        .filter((d) => d.currencyCode === currencyCode || d.code?.endsWith(`-${currencyCode}`))
+                        .map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.name}
+                          {d.name} ({d.status === 'OPEN' ? t('status.open') : t('status.closed')})
                         </option>
                       ))}
                     </select>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.currency')}</Label>
                     <select
                       className={`${field} px-3`}
@@ -460,10 +607,11 @@ export function VezneReceiptCreatePage() {
                       ))}
                     </select>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label className="text-xs text-gray-600 dark:text-slate-400">{t('vezne.foreignAmount')}</Label>
                     <Input
                       type="number"
+                      inputMode="decimal"
                       step="any"
                       className={inputClass}
                       {...register('foreignAmount', {
@@ -479,13 +627,14 @@ export function VezneReceiptCreatePage() {
                       })}
                     />
                   </div>
-                  <div className="space-y-2">
+                  <div className="col-span-2 space-y-1.5">
                     <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.rate')}</Label>
-                    <div className="flex gap-2">
+                    <div className="flex flex-row gap-2">
                       <Input
                         type="number"
+                        inputMode="decimal"
                         step="any"
-                        className={`${inputClass} font-mono`}
+                        className={`${inputClass} min-w-0 flex-1 font-mono`}
                         {...register('rate', {
                           onChange: (e) => {
                             const nextRate = Number(e.target.value) || 0;
@@ -501,20 +650,21 @@ export function VezneReceiptCreatePage() {
                       <Button
                         type="button"
                         variant="outline"
-                        className="h-11 shrink-0 px-3 sm:h-10"
+                        className="h-10 shrink-0 px-2.5"
                         onClick={() => void pullRate()}
                         disabled={!branchId || pullingRate}
+                        aria-label={t('vezne.pullRate')}
                       >
                         {pullingRate ? (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          <Loader2 className="h-4 w-4 animate-spin sm:mr-2" />
                         ) : (
-                          <RefreshCw className="mr-2 h-4 w-4" />
+                          <RefreshCw className="h-4 w-4 sm:mr-2" />
                         )}
-                        {t('vezne.pullRate')}
+                        <span className="hidden sm:inline">{t('vezne.pullRate')}</span>
                       </Button>
                     </div>
                   </div>
-                  <div className="space-y-2 md:col-span-2">
+                  <div className="col-span-2 space-y-1.5">
                     <Label className="text-xs text-gray-600 dark:text-slate-400">{t('vezne.tryEquivalent')}</Label>
                     <Input
                       type="text"
@@ -532,14 +682,21 @@ export function VezneReceiptCreatePage() {
                     />
                   </div>
                 </div>
+              </div>
 
-                {/* ---------- MÜŞTERİ ALANI ---------- */}
-                <div className="space-y-2 md:col-span-2 border-t border-gray-200 dark:border-slate-800 pt-4">
-                  <div className="flex items-center justify-between">
-                    <Label className="flex items-center gap-1 text-xs text-gray-600 dark:text-slate-400">
-                      <User className="h-3.5 w-3.5" />
-                      {t('vezne.customer')}
-                      <span className="text-gray-400 dark:text-slate-500 font-normal">
+              <div
+                role={isDesktop ? undefined : 'tabpanel'}
+                id="receipt-panel-customer"
+                aria-labelledby={isDesktop ? undefined : 'receipt-tab-customer'}
+                hidden={!showPanel('customer')}
+                className={panelClass('customer', isDesktop ? 'border-t border-gray-200 pt-4 dark:border-slate-800' : '')}
+              >
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <Label className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-gray-600 dark:text-slate-400">
+                      <User className="h-3.5 w-3.5 shrink-0" />
+                      <span>{t('vezne.customer')}</span>
+                      <span className="font-normal text-gray-400 dark:text-slate-500">
                         ({t('vezne.noIdRequired')})
                       </span>
                     </Label>
@@ -547,16 +704,15 @@ export function VezneReceiptCreatePage() {
                       <button
                         type="button"
                         onClick={() => setQuickCustomerOpen(true)}
-                        className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                        className="flex shrink-0 items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
                       >
                         <UserPlus className="h-3.5 w-3.5" />
-                        {t('vezne.quickCustomerTitle')}
+                        <span className="max-w-[6.5rem] truncate sm:max-w-none">{t('vezne.quickCustomerTitle')}</span>
                       </button>
                     )}
                   </div>
 
                   {selectedCustomer ? (
-                    // Seçili müşteri kartı
                     <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-900/40 dark:bg-blue-950/30">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
@@ -601,7 +757,6 @@ export function VezneReceiptCreatePage() {
                       </div>
                     </div>
                   ) : (
-                    // Searchable combobox
                     <div ref={comboRef} className="relative">
                       <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -671,8 +826,28 @@ export function VezneReceiptCreatePage() {
                   )}
                 </div>
 
-                {/* ---------- KİMLİK BİLGİSİ ---------- */}
-                <div className="grid gap-3 md:grid-cols-2 border-t border-gray-200 dark:border-slate-800 pt-4">
+                {kycRequired && (
+                  <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                    {t('watchlist.kycRequired', { amount: kycThreshold?.amount })}
+                  </p>
+                )}
+
+                <div>
+                  <IdCameraScanner
+                    onResult={(result) => {
+                      if (result.idType) setValue('idType', result.idType);
+                      if (result.idNumber) setValue('idNumber', result.idNumber);
+                      if (result.fullName) setValue('customerName', result.fullName);
+                      const match = (customers as Array<{ id: string; fullName: string; idNumber?: string | null }>).find(
+                        (c) =>
+                          (result.idNumber && c.idNumber && c.idNumber === result.idNumber) ||
+                          (result.fullName && c.fullName?.toLowerCase() === result.fullName.toLowerCase()),
+                      );
+                      if (match) setSelectedCustomer(match as never);
+                    }}
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1 text-xs text-gray-600 dark:text-slate-400">
                       <IdCard className="h-3.5 w-3.5" />
@@ -703,7 +878,6 @@ export function VezneReceiptCreatePage() {
                     <Input
                       className={inputClass + ' font-mono'}
                       placeholder={selectedCustomer?.idNumber ?? t('vezne.noIdRequired')}
-                      disabled={!idType}
                       {...register('idNumber')}
                     />
                   </div>
@@ -713,173 +887,173 @@ export function VezneReceiptCreatePage() {
                   <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.description')}</Label>
                   <Input className={inputClass} {...register('description')} />
                 </div>
+              </div>
 
-                {/* ---------- GÖNDERİM MASRAFI ---------- */}
-                <div className="space-y-3 border-t border-gray-200 dark:border-slate-800 pt-4">
-                  <Label className="flex items-center gap-1 text-sm font-semibold text-gray-900 dark:text-slate-50">
-                    <Banknote className="h-4 w-4 text-blue-600" />
-                    {t('vezne.feeTitle')}
-                  </Label>
+              <div
+                role={isDesktop ? undefined : 'tabpanel'}
+                id="receipt-panel-fee"
+                aria-labelledby={isDesktop ? undefined : 'receipt-tab-fee'}
+                hidden={!showPanel('fee')}
+                className={panelClass('fee', isDesktop ? 'border-t border-gray-200 pt-4 dark:border-slate-800' : '')}
+              >
+                <Label className="flex items-center gap-1 text-sm font-semibold text-gray-900 dark:text-slate-50">
+                  <Banknote className="h-4 w-4 text-blue-600" />
+                  {t('vezne.feeTitle')}
+                </Label>
 
-                  <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setValue('feeIncluded', true);
-                        setFeeManuallyEdited(false);
-                      }}
-                      className={`rounded-lg border p-3 text-left text-sm transition-all ${
-                        feeIncluded
-                          ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-400 dark:bg-blue-950/40'
-                          : 'border-gray-200 bg-gray-50 hover:border-gray-300 dark:border-slate-700 dark:bg-slate-800/40'
-                      }`}
-                    >
-                      <p className="font-semibold text-gray-900 dark:text-slate-50">
-                        {t('vezne.feeIncluded')}
-                      </p>
-                      <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
-                        {t('vezne.feeIncludedDesc')}
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setValue('feeIncluded', false);
-                        setFeeManuallyEdited(false);
-                      }}
-                      className={`rounded-lg border p-3 text-left text-sm transition-all ${
-                        !feeIncluded
-                          ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-400 dark:bg-blue-950/40'
-                          : 'border-gray-200 bg-gray-50 hover:border-gray-300 dark:border-slate-700 dark:bg-slate-800/40'
-                      }`}
-                    >
-                      <p className="font-semibold text-gray-900 dark:text-slate-50">
-                        {t('vezne.feeExcluded')}
-                      </p>
-                      <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
-                        {t('vezne.feeExcludedDesc')}
-                      </p>
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                    <div className="space-y-1">
-                      <Label className="text-xs text-gray-600 dark:text-slate-400">
-                        {t('vezne.feeFixed')}
-                      </Label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        className={inputClass}
-                        {...register('feeFixed')}
-                        onChange={(e) => {
-                          setValue('feeFixed', e.target.value);
-                          setFeeManuallyEdited(false);
-                        }}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs text-gray-600 dark:text-slate-400">
-                        {t('vezne.feePercent')} (%)
-                      </Label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        className={inputClass}
-                        {...register('feePercent')}
-                        onChange={(e) => {
-                          setValue('feePercent', e.target.value);
-                          setFeeManuallyEdited(false);
-                        }}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs text-gray-600 dark:text-slate-400">
-                        {t('vezne.feeCollected')}
-                        {!feeIncluded && (
-                          <span className="ml-1 text-blue-600">({t('vezne.editable')})</span>
-                        )}
-                      </Label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        className={inputClass}
-                        value={feeCollected}
-                        disabled={feeIncluded}
-                        onChange={(e) => {
-                          setValue('feeTotal', e.target.value);
-                          setFeeManuallyEdited(true);
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {(feeExpected > 0 || feeCollected > 0) && (
-                    <div
-                      className={`rounded-lg border p-3 ${
-                        feeDiffers
-                          ? 'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30'
-                          : 'border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-800/40'
-                      }`}
-                    >
-                      <div className="grid grid-cols-2 gap-3 text-sm">
-                        <div>
-                          <p className="text-xs text-gray-500 dark:text-slate-400">
-                            {t('vezne.feeExpected')}
-                          </p>
-                          <p className="font-bold text-gray-900 dark:text-slate-50">
-                            IQD {formatIqd(feeExpected)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-500 dark:text-slate-400">
-                            {t('vezne.feeCollected')}
-                          </p>
-                          <p
-                            className={`font-bold ${
-                              feeDiffers
-                                ? 'text-amber-700 dark:text-amber-300'
-                                : 'text-gray-900 dark:text-slate-50'
-                            }`}
-                          >
-                            IQD {formatIqd(feeCollected)}
-                          </p>
-                        </div>
-                      </div>
-                      {feeDiffers && (
-                        <p className="mt-2 text-xs font-medium text-amber-800 dark:text-amber-200">
-                          {t('vezne.feeMismatch', {
-                            expected: formatIqd(feeExpected),
-                            collected: formatIqd(feeCollected),
-                          })}
-                        </p>
-                      )}
-                    </div>
-                  )}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setValue('feeIncluded', true);
+                      setFeeManuallyEdited(false);
+                    }}
+                    className={`rounded-lg border p-3 text-left text-sm transition-all ${
+                      feeIncluded
+                        ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-400 dark:bg-blue-950/40'
+                        : 'border-gray-200 bg-gray-50 hover:border-gray-300 dark:border-slate-700 dark:bg-slate-800/40'
+                    }`}
+                  >
+                    <p className="font-semibold text-gray-900 dark:text-slate-50">
+                      {t('vezne.feeIncluded')}
+                    </p>
+                    <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
+                      {t('vezne.feeIncludedDesc')}
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setValue('feeIncluded', false);
+                      setFeeManuallyEdited(false);
+                    }}
+                    className={`rounded-lg border p-3 text-left text-sm transition-all ${
+                      !feeIncluded
+                        ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200 dark:border-blue-400 dark:bg-blue-950/40'
+                        : 'border-gray-200 bg-gray-50 hover:border-gray-300 dark:border-slate-700 dark:bg-slate-800/40'
+                    }`}
+                  >
+                    <p className="font-semibold text-gray-900 dark:text-slate-50">
+                      {t('vezne.feeExcluded')}
+                    </p>
+                    <p className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">
+                      {t('vezne.feeExcludedDesc')}
+                    </p>
+                  </button>
                 </div>
 
-                {(errors.foreignAmount || errors.rate || errors.cashDrawerId || error) && (
-                  <p className="text-sm text-rose-600">
-                    {error ?? t('common.required')}
-                  </p>
-                )}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-gray-600 dark:text-slate-400">
+                      {t('vezne.feeFixed')}
+                    </Label>
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      className={inputClass}
+                      {...register('feeFixed')}
+                      onChange={(e) => {
+                        setValue('feeFixed', e.target.value);
+                        setFeeManuallyEdited(false);
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-gray-600 dark:text-slate-400">
+                      {t('vezne.feePercent')} (%)
+                    </Label>
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      className={inputClass}
+                      {...register('feePercent')}
+                      onChange={(e) => {
+                        setValue('feePercent', e.target.value);
+                        setFeeManuallyEdited(false);
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-gray-600 dark:text-slate-400">
+                      {t('vezne.feeCollected')}
+                      {!feeIncluded && (
+                        <span className="ml-1 text-blue-600">({t('vezne.editable')})</span>
+                      )}
+                    </Label>
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      className={inputClass}
+                      value={feeCollected}
+                      disabled={feeIncluded}
+                      onChange={(e) => {
+                        setValue('feeTotal', e.target.value);
+                        setFeeManuallyEdited(true);
+                      }}
+                    />
+                  </div>
+                </div>
 
-                <Button
-                  className="w-full bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                  type="submit"
-                  disabled={mutation.isPending}
-                >
-                  <Receipt className="mr-2 h-4 w-4" />
-                  {t('vezne.saveReceipt')}
-                </Button>
-              </form>
+                {(feeExpected > 0 || feeCollected > 0) && (
+                  <div
+                    className={`rounded-lg border p-3 ${
+                      feeDiffers
+                        ? 'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30'
+                        : 'border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-800/40'
+                    }`}
+                  >
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div>
+                        <p className="text-xs text-gray-500 dark:text-slate-400">
+                          {t('vezne.feeExpected')}
+                        </p>
+                        <p className="font-bold text-gray-900 dark:text-slate-50">
+                          IQD {formatIqd(feeExpected)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-500 dark:text-slate-400">
+                          {t('vezne.feeCollected')}
+                        </p>
+                        <p
+                          className={`font-bold ${
+                            feeDiffers
+                              ? 'text-amber-700 dark:text-amber-300'
+                              : 'text-gray-900 dark:text-slate-50'
+                          }`}
+                        >
+                          IQD {formatIqd(feeCollected)}
+                        </p>
+                      </div>
+                    </div>
+                    {feeDiffers && (
+                      <p className="mt-2 text-xs font-medium text-amber-800 dark:text-amber-200">
+                        {t('vezne.feeMismatch', {
+                          expected: formatIqd(feeExpected),
+                          collected: formatIqd(feeCollected),
+                        })}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {isDesktop ? <div className="mt-4 space-y-3">{saveBlock}</div> : null}
             </CardContent>
           </Card>
 
-          {/* Sağ: Önizleme + Son 5 Fiş */}
-          <div className="space-y-6">
-            <Card className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-gray-200 dark:border-slate-800">
-              <CardHeader className="border-b border-gray-200 dark:border-slate-800 p-4">
+          <div
+            role={isDesktop ? undefined : 'tabpanel'}
+            id="receipt-panel-preview"
+            aria-labelledby={isDesktop ? undefined : 'receipt-tab-preview'}
+            hidden={!showPanel('preview')}
+            className={showPanel('preview') ? (isDesktop ? 'space-y-6' : 'space-y-4') : 'hidden'}
+          >
+            <Card className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <CardHeader className="border-b border-gray-200 p-4 dark:border-slate-800">
                 <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                   <Calculator className="h-5 w-5 text-blue-600" />
                   {t('vezne.preview')}
@@ -888,12 +1062,12 @@ export function VezneReceiptCreatePage() {
                   {t('vezne.liveCalculate')}
                 </CardDescription>
               </CardHeader>
-              <CardContent className="p-4 space-y-4">
-                <div className="rounded-lg border border-blue-200 bg-blue-50 p-5 dark:border-blue-900/40 dark:bg-blue-950/30">
+              <CardContent className="space-y-4 p-4">
+                <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/40 dark:bg-blue-950/30 sm:p-5">
                   <p className="text-xs uppercase tracking-wider text-gray-600 dark:text-slate-400">
                     {t('vezne.iqdEquivalent')}
                   </p>
-                  <p className="mt-1 text-3xl font-bold text-blue-700 dark:text-blue-300">
+                  <p className="mt-1 text-2xl font-bold text-blue-700 dark:text-blue-300 sm:text-3xl">
                     IQD {formatIqd(total)}
                   </p>
                   <p className="mt-2 text-sm text-gray-700 dark:text-slate-300">
@@ -919,7 +1093,9 @@ export function VezneReceiptCreatePage() {
                   <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
                     <span className="text-xs text-gray-600 dark:text-slate-400">{t('vezne.customer')}</span>
                     <p className="mt-1 truncate font-semibold text-gray-900 dark:text-slate-100">
-                      {selectedCustomer ? selectedCustomer.fullName : t('vezne.guestCustomer')}
+                      {selectedCustomer
+                        ? selectedCustomer.fullName
+                        : String(watch('customerName') ?? '').trim() || t('vezne.guestCustomer')}
                     </p>
                   </div>
                 </div>
@@ -934,21 +1110,21 @@ export function VezneReceiptCreatePage() {
               </CardContent>
             </Card>
 
-            <Card className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-gray-200 dark:border-slate-800">
-              <CardHeader className="border-b border-gray-200 dark:border-slate-800 p-4">
+            <Card className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <CardHeader className="border-b border-gray-200 p-4 dark:border-slate-800">
                 <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
                   <FileText className="h-5 w-5 text-gray-500" />
                   {t('vezne.last5Receipts')}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 space-y-2">
+              <CardContent className="space-y-2 p-4">
                 {recent.length ? (
                   recent.map((r: any) => (
                     <button
                       type="button"
                       key={r.id}
                       onClick={() => setPrintReceipt(r)}
-                      className="flex w-full items-center justify-between border-b border-gray-100 pb-2 text-sm transition-colors hover:bg-gray-50 dark:border-slate-800 last:border-0"
+                      className="flex w-full items-center justify-between border-b border-gray-100 pb-2 text-sm transition-colors hover:bg-gray-50 last:border-0 dark:border-slate-800"
                     >
                       <span className="font-mono font-medium text-gray-900 dark:text-slate-100">
                         {r.receiptNo}
@@ -968,12 +1144,15 @@ export function VezneReceiptCreatePage() {
                     </button>
                   ))
                 ) : (
-                  <p className="text-gray-400 text-sm py-8 text-center">{t('vezne.noReceipts')}</p>
+                  <p className="py-8 text-center text-sm text-gray-400">{t('vezne.noReceipts')}</p>
                 )}
               </CardContent>
             </Card>
           </div>
-        </div>
+          </div>
+
+          {!isDesktop ? saveBlock : null}
+        </form>
       </div>
 
       {/* ---------- HIZLI MÜŞTERİ EKLEME MODAL ---------- */}
@@ -1071,6 +1250,14 @@ export function VezneReceiptCreatePage() {
                   <p className="text-[10px] uppercase tracking-wider text-gray-500 dark:text-slate-400">
                     {t('vezne.noIdRequired')}
                   </p>
+                  <IdCameraScanner
+                    onResult={(result) => {
+                      if (result.fullName) setQuickName(result.fullName);
+                      if (result.phone) setQuickPhone(result.phone);
+                      if (result.idType) setQuickIdType(result.idType);
+                      if (result.idNumber) setQuickIdNumber(result.idNumber);
+                    }}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label className="flex items-center gap-1 text-xs text-gray-600 dark:text-slate-400">
@@ -1098,7 +1285,6 @@ export function VezneReceiptCreatePage() {
                   <Input
                     value={quickIdNumber}
                     onChange={(e) => setQuickIdNumber(e.target.value)}
-                    disabled={!quickIdType}
                     className={inputClass + ' font-mono'}
                     placeholder="A12345678"
                   />

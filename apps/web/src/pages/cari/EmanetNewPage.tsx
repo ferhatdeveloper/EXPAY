@@ -293,6 +293,7 @@ export function EmanetNewPage() {
                     <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.weightGrams')}</Label>
                     <Input
                       type="number"
+                      inputMode="decimal"
                       step="0.0001"
                       value={form.weightGrams ?? ''}
                       onChange={(e) => update({ weightGrams: Number(e.target.value) || undefined })}
@@ -304,6 +305,7 @@ export function EmanetNewPage() {
                     <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.purityFineness')}</Label>
                     <Input
                       type="number"
+                      inputMode="decimal"
                       step="0.0001"
                       min="0"
                       max="1"
@@ -324,6 +326,7 @@ export function EmanetNewPage() {
                   </Label>
                   <Input
                     type="number"
+                    inputMode="decimal"
                     step="0.0001"
                     value={form.initialAmount || ''}
                     onChange={(e) => update({ initialAmount: Number(e.target.value) || 0 })}
@@ -337,6 +340,7 @@ export function EmanetNewPage() {
                   </Label>
                   <Input
                     type="number"
+                    inputMode="decimal"
                     step="0.00000001"
                     value={form.entryRate || ''}
                     onChange={(e) => update({ entryRate: Number(e.target.value) || 0 })}

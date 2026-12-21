@@ -13,6 +13,7 @@ export enum CurrencyCode {
   CNY = 'CNY',
   IRR = 'IRR',
   IQD = 'IQD',
+  TRY = 'TRY',
   SEK = 'SEK',
   NOK = 'NOK',
   DKK = 'DKK',
@@ -80,6 +81,7 @@ export const RTL_LANGUAGES: Language[] = ['ar', 'ckb', 'fa'];
 
 export const DEFAULT_CURRENCIES: CurrencyCode[] = [
   CurrencyCode.IQD,
+  CurrencyCode.TRY,
   CurrencyCode.USD,
   CurrencyCode.EUR,
   CurrencyCode.GBP,

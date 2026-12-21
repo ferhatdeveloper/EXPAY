@@ -7,7 +7,8 @@
 //
 // Veriler docs-registry'den gelir; metinler i18n üzerinden 5 dilde gelir.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Info, X, Lightbulb, ListChecks, Sparkles, BookOpen, ExternalLink, ChevronRight } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -162,8 +163,8 @@ export function PageDocModal({
   const title = t(entry.titleKey);
   const summary = t(entry.summaryKey);
 
-  return (
-    <div className="fixed inset-0 z-[200] flex items-start justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-sm sm:p-6">
+  return createPortal(
+    <div className="fixed inset-0 z-[220] flex items-start justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-sm sm:p-6">
       <div className="my-4 w-full max-w-3xl rounded-2xl bg-white shadow-2xl ring-1 ring-gray-200 dark:bg-slate-900 dark:ring-slate-700">
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 rounded-t-2xl border-b border-gray-200 bg-white/95 px-6 py-4 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
           <div className="flex items-start gap-3">
@@ -217,7 +218,8 @@ export function PageDocModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -236,8 +238,35 @@ export function PageInfoButton({
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [panelPos, setPanelPos] = useState({ top: 0, left: 0, width: 420 });
 
   const entry = findDocByPath(location.pathname);
+
+  useEffect(() => {
+    setOpen(false);
+    setModalOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const width = Math.min(420, Math.max(280, window.innerWidth - 16));
+      let left = rect.right - width;
+      left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+      const top = Math.min(rect.bottom + 8, window.innerHeight - 24);
+      setPanelPos({ top, left, width });
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+    };
+  }, [open]);
 
   if (!entry) return null;
 
@@ -259,10 +288,12 @@ export function PageInfoButton({
     <>
       <div className="relative inline-block">
         <button
+          ref={buttonRef}
           type="button"
           onClick={handleClick}
           title={t('docs.openHelp')}
           aria-label={t('docs.openHelp')}
+          aria-expanded={open}
           className={cn(
             'group inline-flex items-center justify-center gap-1.5 rounded-lg text-blue-600 transition-all',
             'hover:bg-blue-50 hover:text-blue-700 active:scale-95',
@@ -276,28 +307,33 @@ export function PageInfoButton({
           <Info className={cn(variant === 'header' ? 'h-4 w-4' : 'h-3.5 w-3.5')} />
         </button>
 
-        {open && (
-          <>
-            <div
-              className="fixed inset-0 z-40"
-              onClick={() => setOpen(false)}
-              aria-hidden="true"
-            />
-            <div className="absolute right-0 top-full z-50 mt-2 animate-in fade-in slide-in-from-top-2 duration-150">
-              <div className="rounded-xl bg-white p-3 shadow-2xl ring-1 ring-gray-200 dark:bg-slate-900 dark:ring-slate-700">
-                <DocPopoverContent entry={entry} t={t} onNavigate={() => setOpen(false)} />
-                <div className="mt-2 border-t border-gray-200 pt-2 dark:border-slate-700">
-                  <button
-                    onClick={handleOpenModal}
-                    className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300"
-                  >
-                    {t('docs.popupView')}
-                  </button>
+        {open &&
+          createPortal(
+            <>
+              <div
+                className="fixed inset-0 z-[200]"
+                onClick={() => setOpen(false)}
+                aria-hidden="true"
+              />
+              <div
+                className="fixed z-[210] animate-in fade-in slide-in-from-top-2 duration-150"
+                style={{ top: panelPos.top, left: panelPos.left, width: panelPos.width }}
+              >
+                <div className="max-h-[min(70vh,calc(100dvh-5.5rem))] overflow-y-auto rounded-xl bg-white p-3 shadow-2xl ring-1 ring-gray-200 dark:bg-slate-900 dark:ring-slate-700">
+                  <DocPopoverContent entry={entry} t={t} onNavigate={() => setOpen(false)} />
+                  <div className="mt-2 border-t border-gray-200 pt-2 dark:border-slate-700">
+                    <button
+                      onClick={handleOpenModal}
+                      className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+                    >
+                      {t('docs.popupView')}
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          </>
-        )}
+            </>,
+            document.body,
+          )}
       </div>
 
       {modalOpen && <PageDocModal entry={entry} onClose={() => setModalOpen(false)} />}

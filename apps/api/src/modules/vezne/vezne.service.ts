@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import type { Prisma, PrismaClient, VezneReceipt } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -26,6 +27,18 @@ import {
   isFirstDayOfYearInBranch,
   formatYmd,
 } from '../../common/utils/date.util';
+import { assertBranchCurrencyCanPay } from '../cash/cash-balance.guard';
+import {
+  assertBusinessDayOpen,
+  assertDrawerCanPay,
+  assertDrawerOpen,
+  computeDrawerBalances,
+  drawerCurrencyFromCode,
+  findCurrencyDrawer,
+  requireOpenCurrencyDrawer,
+  requireOpenDrawer,
+} from '../cash/drawer-ops.guard';
+import { ComplianceService } from '../compliance/compliance.service';
 
 type CreateReceiptInputWithDrawer = CreateVezneReceiptInput & {
   cashDrawerId?: string;
@@ -57,6 +70,7 @@ export class VezneService {
     private readonly rateDifference: RateDifferenceService,
     private readonly openingVoucher: OpeningVoucherService,
     private readonly taxProfile: TaxProfileService,
+    @Optional() private readonly compliance?: ComplianceService,
   ) {}
 
   // ============================================================
@@ -74,17 +88,86 @@ export class VezneService {
     });
   }
 
-  private async cashBalance(tx: Tx, branchId: string, currencyCode: string) {
-    const account = await tx.cashAccount.findFirst({
-      where: { branchId, currencyCode, deletedAt: null },
-      select: { id: true },
-    });
-    if (!account) return 0;
-    const sum = await tx.cashTransaction.aggregate({
-      where: { cashAccountId: account.id, deletedAt: null },
-      _sum: { debit: true, credit: true },
-    });
-    return Number(sum._sum.debit ?? 0) - Number(sum._sum.credit ?? 0);
+  private async assertReceiptCashOutflow(
+    tx: Tx,
+    receiptType: string,
+    branchId: string,
+    currencyCode: string,
+    tryAmount: number,
+    foreignAmount: number,
+    drawerId?: string,
+  ) {
+    if (receiptType === 'BUY') {
+      await assertBranchCurrencyCanPay(tx, {
+        branchId,
+        currencyCode: 'IQD',
+        amount: Number(tryAmount),
+      });
+      const iqdDrawer = await findCurrencyDrawer(tx as never, branchId, 'IQD', false);
+      if (iqdDrawer) {
+        await assertDrawerCanPay(tx as never, {
+          branchId,
+          drawerId: iqdDrawer.id,
+          currencyCode: 'IQD',
+          amount: Number(tryAmount),
+        });
+      }
+    } else if (receiptType === 'SELL') {
+      await assertBranchCurrencyCanPay(tx, {
+        branchId,
+        currencyCode,
+        amount: Number(foreignAmount),
+      });
+      const payDrawer =
+        (await findCurrencyDrawer(tx as never, branchId, currencyCode, false)) ??
+        (drawerId
+          ? await tx.cashDrawer.findFirst({ where: { id: drawerId, deletedAt: null } })
+          : null);
+      if (payDrawer) {
+        await assertDrawerCanPay(tx as never, {
+          branchId,
+          drawerId: payDrawer.id,
+          currencyCode,
+          amount: Number(foreignAmount),
+        });
+      }
+    }
+  }
+
+  private async assertReceiptTillReady(
+    tx: Tx,
+    branchId: string,
+    drawer: { id: string; status: string; code: string; name: string },
+    currencyCode: string,
+  ) {
+    await assertBusinessDayOpen(tx as never, branchId);
+    assertDrawerOpen(drawer);
+    if (currencyCode !== 'IQD') {
+      await requireOpenCurrencyDrawer(tx as never, branchId, 'IQD');
+    }
+  }
+
+  /** Fiş dövizi, kodu D-{döviz} olan çekmeceye yazılır. Yanlış çekmece reddedilir. */
+  private async resolveReceiptDrawer(
+    tx: Tx,
+    branchId: string,
+    currencyCode: string,
+    cashDrawerId?: string,
+  ) {
+    const matching = await findCurrencyDrawer(tx as never, branchId, currencyCode, false);
+    if (!matching) {
+      throw new NotFoundException(`${currencyCode} çekmecesi tanımlı değil`);
+    }
+    if (cashDrawerId && cashDrawerId !== matching.id) {
+      const chosen = await tx.cashDrawer.findFirst({
+        where: { id: cashDrawerId, branchId, deletedAt: null },
+      });
+      if (!chosen) throw new BadRequestException('Çekmece bu şubeye ait değil');
+      throw new BadRequestException(
+        `${currencyCode} fişi ${matching.code} çekmecesinde işlenmelidir`,
+      );
+    }
+    return matching;
   }
 
   private async allocateReceiptNo(
@@ -320,10 +403,12 @@ export class VezneService {
     // burada sadece muhasebe ayrıştırması (komisyon geliri) yapılır.
     const feeIncluded = Boolean(receipt.feeIncluded);
     if (!feeIncluded) {
+      const iqdDrawer = await findCurrencyDrawer(tx as never, receipt.branchId, 'IQD', false);
       await tx.cashTransaction.create({
         data: {
           branchId: receipt.branchId,
           cashAccountId: iqdAccount.id,
+          cashDrawerId: iqdDrawer?.id ?? receipt.cashDrawerId,
           currencyCode: 'IQD',
           debit: feeTotal,
           credit: 0,
@@ -378,48 +463,33 @@ export class VezneService {
         `${input.currencyCode} kuru IQD piyasasına uymuyor (${input.rate}). Önce şube kurunu güncelleyin.`,
       );
     }
+    if (this.compliance) {
+      await this.compliance.assertPartyAllowed({
+        names: [input.customerName],
+        iqdAmount: Number(input.tryAmount),
+        idType: input.idType,
+        idNumber: input.idNumber,
+        customerId: input.customerId,
+      });
+    }
     return this.prisma.$transaction(async (tx) => {
-      // R-16: cashDrawerId açıkça verilmişse onu doğrula ve kullan.
-      // Verilmemişse dövize uygun drawer'ı seç (IQD pivot için IQD drawer).
-      // Geriye-uyumluluk: hiçbir şey bulunamazsa ilk aktif drawer fallback.
-      let drawer = input.cashDrawerId
-        ? await tx.cashDrawer.findFirst({
-            where: { id: input.cashDrawerId, branchId: input.branchId, deletedAt: null },
-          })
-        : null;
-      if (!drawer) {
-        drawer = await tx.cashDrawer.findFirst({
-          where: {
-            branchId: input.branchId,
-            deletedAt: null,
-            code: { endsWith: `-${input.currencyCode}` },
-          },
-        });
-      }
-      if (!drawer) {
-        drawer = await tx.cashDrawer.findFirst({
-          where: { branchId: input.branchId, deletedAt: null },
-          orderBy: { code: 'asc' },
-        });
-      }
-      if (!drawer) throw new NotFoundException('Cash drawer not found for branch');
+      const drawer = await this.resolveReceiptDrawer(
+        tx,
+        input.branchId,
+        input.currencyCode,
+        input.cashDrawerId,
+      );
+      await this.assertReceiptTillReady(tx, input.branchId, drawer, input.currencyCode);
 
-      if (input.receiptType === 'BUY') {
-        const iqdNeed = Number(input.tryAmount);
-        const iqdBal = await this.cashBalance(tx, input.branchId, 'IQD');
-        if (iqdBal + 0.0001 < iqdNeed) {
-          throw new BadRequestException(
-            `IQD kasa yetersiz. Gerekli ${Math.round(iqdNeed)}, mevcut ${Math.round(iqdBal)}.`,
-          );
-        }
-      } else if (input.receiptType === 'SELL') {
-        const fxBal = await this.cashBalance(tx, input.branchId, input.currencyCode);
-        if (fxBal + 0.0001 < Number(input.foreignAmount)) {
-          throw new BadRequestException(
-            `${input.currencyCode} kasa yetersiz. Gerekli ${input.foreignAmount}, mevcut ${fxBal}.`,
-          );
-        }
-      }
+      await this.assertReceiptCashOutflow(
+        tx,
+        input.receiptType,
+        input.branchId,
+        input.currencyCode,
+        Number(input.tryAmount),
+        Number(input.foreignAmount),
+        drawer.id,
+      );
       // R-04: yılın ilk günü + ilk POSTED fiş → otomatik açılış fişi
       await this.openingVoucher.ensureOpeningVoucher(
         tx,
@@ -550,11 +620,27 @@ export class VezneService {
 
     // BUY: IQD kasadan çıkar (credit), foreign kasaya girer (debit)
     // SELL: IQD kasaya girer (debit), foreign kasadan çıkar (credit)
+    await this.assertReceiptCashOutflow(
+      tx,
+      receipt.receiptType,
+      receipt.branchId,
+      receipt.currencyCode,
+      tryAmount,
+      foreignAmount,
+      receipt.cashDrawerId,
+    );
+    const iqdDrawer = await findCurrencyDrawer(tx as never, receipt.branchId, 'IQD', false);
+    const foreignDrawer =
+      (await findCurrencyDrawer(tx as never, receipt.branchId, receipt.currencyCode, false)) ??
+      (await tx.cashDrawer.findFirst({
+        where: { id: receipt.cashDrawerId, deletedAt: null },
+      }));
     await tx.cashTransaction.createMany({
       data: [
         {
           branchId: receipt.branchId,
           cashAccountId: iqdAccount.id,
+          cashDrawerId: iqdDrawer?.id ?? receipt.cashDrawerId,
           currencyCode: 'IQD',
           debit: isBuy ? 0 : tryAmount,
           credit: isBuy ? tryAmount : 0,
@@ -566,6 +652,7 @@ export class VezneService {
         {
           branchId: receipt.branchId,
           cashAccountId: foreignAccount.id,
+          cashDrawerId: foreignDrawer?.id ?? receipt.cashDrawerId,
           currencyCode: receipt.currencyCode,
           debit: isBuy ? foreignAmount : 0,
           credit: isBuy ? 0 : foreignAmount,
@@ -796,17 +883,23 @@ export class VezneService {
     if (input.tryAmount <= 0 || input.foreignAmount <= 0 || input.rate <= 0) {
       throw new BadRequestException('Amounts and rate must be positive');
     }
+    if (this.compliance) {
+      await this.compliance.assertPartyAllowed({
+        names: [input.customerName],
+        iqdAmount: Number(input.tryAmount),
+        idType: input.idType,
+        idNumber: input.idNumber,
+        customerId: input.customerId,
+      });
+    }
     return this.prisma.$transaction(async (tx) => {
-      // R-16: explicit cashDrawerId varsa onu kullan; yoksa branch'in aktif drawer'ı.
-      const drawer = input.cashDrawerId
-        ? await tx.cashDrawer.findFirst({
-            where: { id: input.cashDrawerId, branchId: input.branchId, deletedAt: null },
-          })
-        : await tx.cashDrawer.findFirst({
-            where: { branchId: input.branchId, deletedAt: null },
-            orderBy: { code: 'asc' },
-          });
-      if (!drawer) throw new NotFoundException('Cash drawer not found for branch');
+      const drawer = await this.resolveReceiptDrawer(
+        tx,
+        input.branchId,
+        input.currencyCode,
+        input.cashDrawerId,
+      );
+      await this.assertReceiptTillReady(tx, input.branchId, drawer, input.currencyCode);
       const receiptNo = await this.allocateReceiptNo(tx, input.branchId, new Date());
       const customerSnapshot = await this.buildCustomerSnapshot(tx, {
         customerId: input.customerId,
@@ -874,10 +967,35 @@ export class VezneService {
           `Only DRAFT receipts can be posted (current: ${r.status})`,
         );
       }
+      if (this.compliance) {
+        await this.compliance.assertPartyAllowed({
+          names: [r.customerName],
+          iqdAmount: Number(r.tryAmount),
+          idType: r.idType,
+          idNumber: r.idNumber,
+          customerId: r.customerId,
+        });
+      }
       // R-17: Draft'tan POSTED'a geçerken tryAmount'ı yeniden hesapla (IQD pivot).
       // Draft oluşturulduktan sonra kur değişmiş olabilir; bu adım muhasebe
       // tutarının güncel kura göre yazılmasını garanti eder.
       const recomputedTry = round4(Number(r.foreignAmount) * Number(r.rate));
+      const drawer = await this.resolveReceiptDrawer(
+        tx,
+        r.branchId,
+        r.currencyCode,
+        r.cashDrawerId,
+      );
+      await this.assertReceiptTillReady(tx, r.branchId, drawer, r.currencyCode);
+      await this.assertReceiptCashOutflow(
+        tx,
+        r.receiptType,
+        r.branchId,
+        r.currencyCode,
+        recomputedTry,
+        Number(r.foreignAmount),
+        r.cashDrawerId,
+      );
       const updated = await tx.vezneReceipt.update({
         where: { id: r.id },
         data: { status: 'POSTED', postedAt: new Date(), tryAmount: recomputedTry },
@@ -925,6 +1043,11 @@ export class VezneService {
       if (original.status === 'VOIDED') {
         throw new BadRequestException('Cannot correct a voided receipt');
       }
+      const drawer = await tx.cashDrawer.findFirst({
+        where: { id: original.cashDrawerId, deletedAt: null },
+      });
+      if (!drawer) throw new NotFoundException('Cash drawer not found');
+      await this.assertReceiptTillReady(tx, original.branchId, drawer, original.currencyCode);
 
       // R-09: eski customer hareketlerini ters çevir
       await this.reverseCustomerMovementsForReceipt(
@@ -1050,6 +1173,11 @@ export class VezneService {
           'Cannot void a corrected receipt — its reverse already exists',
         );
       }
+      const drawer = await tx.cashDrawer.findFirst({
+        where: { id: original.cashDrawerId, deletedAt: null },
+      });
+      if (!drawer) throw new NotFoundException('Cash drawer not found');
+      await this.assertReceiptTillReady(tx, original.branchId, drawer, original.currencyCode);
 
       // R-09: eski customer hareketlerini ters çevir
       await this.reverseCustomerMovementsForReceipt(tx, original, user, 'İPTAL');
@@ -1160,24 +1288,84 @@ export class VezneService {
   // ============================================================
 
   async createTransfer(input: CreateVezneTransferInput, user: AuthUser) {
+    if (!input.toCashDrawerId) {
+      throw new BadRequestException('Hedef çekmece zorunludur');
+    }
     if (input.fromCashDrawerId === input.toCashDrawerId) {
       throw new BadRequestException(
         'Source and target drawers cannot be the same',
       );
     }
-    return this.prisma.$transaction(async (tx) =>
-      tx.vezneTransfer.create({
+    return this.prisma.$transaction(async (tx) => {
+      await assertBusinessDayOpen(tx as never, input.branchId);
+      const fromDrawer = await requireOpenDrawer(tx as never, input.fromCashDrawerId, input.branchId);
+      const toDrawer = await requireOpenDrawer(tx as never, input.toCashDrawerId, input.branchId);
+      const amount = Number(input.amount);
+      await assertDrawerCanPay(tx as never, {
+        branchId: input.branchId,
+        drawerId: fromDrawer.id,
+        currencyCode: input.currencyCode,
+        amount,
+      });
+      const cashAccount = await tx.cashAccount.findFirst({
+        where: {
+          branchId: input.branchId,
+          currencyCode: input.currencyCode,
+          deletedAt: null,
+        },
+      });
+      if (!cashAccount) {
+        throw new BadRequestException(`${input.currencyCode} kasa hesabı tanımlı değil`);
+      }
+      await assertBranchCurrencyCanPay(tx, {
+        branchId: input.branchId,
+        currencyCode: input.currencyCode,
+        amount,
+      });
+
+      const transfer = await tx.vezneTransfer.create({
         data: {
           branchId: input.branchId,
-          fromDrawerId: input.fromCashDrawerId,
-          toDrawerId: input.toCashDrawerId,
+          fromDrawerId: fromDrawer.id,
+          toDrawerId: toDrawer.id,
           currencyCode: input.currencyCode,
           amount: input.amount,
           description: input.description,
           userId: user.id,
         },
-      }),
-    );
+      });
+
+      const label = input.description?.trim()
+        ? `Çekmece transferi: ${input.description.trim()}`
+        : `Çekmece transferi ${fromDrawer.code} → ${toDrawer.code}`;
+      await tx.cashTransaction.create({
+        data: {
+          branchId: input.branchId,
+          cashAccountId: cashAccount.id,
+          cashDrawerId: fromDrawer.id,
+          currencyCode: input.currencyCode,
+          debit: 0,
+          credit: amount,
+          description: label,
+          refType: 'VEZNE_TRANSFER',
+          refId: transfer.id,
+        },
+      });
+      await tx.cashTransaction.create({
+        data: {
+          branchId: input.branchId,
+          cashAccountId: cashAccount.id,
+          cashDrawerId: toDrawer.id,
+          currencyCode: input.currencyCode,
+          debit: amount,
+          credit: 0,
+          description: label,
+          refType: 'VEZNE_TRANSFER',
+          refId: transfer.id,
+        },
+      });
+      return transfer;
+    });
   }
 
   async correctTransfer(id: string, reason: string, user: AuthUser) {
@@ -1187,11 +1375,12 @@ export class VezneService {
       });
       if (!t) throw new NotFoundException('Transfer not found');
       if (t.status === 'CANCELLED') return t;
-      // R-20: Eski davranış yalnızca description güncelliyordu; bu da kasa
-      // bakiyesinde iz bırakmadan "iptal" görünümü yaratıyordu. Yeni davranış:
-      //  1) Orijinal transfer CANCELLED yapılır
-      //  2) Aynı tutar/dövizde ters bir transfer satırı yazılır (audit trail)
-      //  3) Kasa hareketlerini etkilememesi adına ters satır description'da işaretlenir
+      await assertBusinessDayOpen(tx as never, t.branchId);
+      if (t.toDrawerId) {
+        await requireOpenDrawer(tx as never, t.toDrawerId, t.branchId);
+      }
+      await requireOpenDrawer(tx as never, t.fromDrawerId, t.branchId);
+
       await tx.vezneTransfer.update({
         where: { id },
         data: {
@@ -1199,7 +1388,7 @@ export class VezneService {
           description: `${t.description ?? ''} | Düzeltme: ${reason}`,
         },
       });
-      return tx.vezneTransfer.create({
+      const reverse = await tx.vezneTransfer.create({
         data: {
           branchId: t.branchId,
           fromDrawerId: t.toDrawerId ?? t.fromDrawerId,
@@ -1211,11 +1400,58 @@ export class VezneService {
           userId: user.id,
         },
       });
+
+      const originalCash = await tx.cashTransaction.findMany({
+        where: { refType: 'VEZNE_TRANSFER', refId: t.id, deletedAt: null },
+      });
+      if (originalCash.length && t.toDrawerId) {
+        const amount = Number(t.amount);
+        await assertDrawerCanPay(tx as never, {
+          branchId: t.branchId,
+          drawerId: t.toDrawerId,
+          currencyCode: t.currencyCode,
+          amount,
+        });
+        const cashAccount = await tx.cashAccount.findFirst({
+          where: { branchId: t.branchId, currencyCode: t.currencyCode, deletedAt: null },
+        });
+        if (cashAccount) {
+          await tx.cashTransaction.create({
+            data: {
+              branchId: t.branchId,
+              cashAccountId: cashAccount.id,
+              cashDrawerId: t.toDrawerId,
+              currencyCode: t.currencyCode,
+              debit: 0,
+              credit: amount,
+              description: `Ters çekmece transferi: ${reason}`,
+              refType: 'VEZNE_TRANSFER',
+              refId: reverse.id,
+            },
+          });
+          await tx.cashTransaction.create({
+            data: {
+              branchId: t.branchId,
+              cashAccountId: cashAccount.id,
+              cashDrawerId: t.fromDrawerId,
+              currencyCode: t.currencyCode,
+              debit: amount,
+              credit: 0,
+              description: `Ters çekmece transferi: ${reason}`,
+              refType: 'VEZNE_TRANSFER',
+              refId: reverse.id,
+            },
+          });
+        }
+      }
+      return reverse;
     });
   }
 
   async bulkTransferToMain(input: BulkTransferToMainInput, user: AuthUser) {
     return this.prisma.$transaction(async (tx) => {
+      await assertBusinessDayOpen(tx as never, input.branchId);
+      await requireOpenDrawer(tx as never, input.fromCashDrawerId, input.branchId);
       const transfers = await Promise.all(
         input.items.map((item) =>
           tx.vezneTransfer.create({
@@ -1240,6 +1476,25 @@ export class VezneService {
       });
       if (cashAccount) {
         for (const item of input.items) {
+          await assertDrawerCanPay(tx as never, {
+            branchId: input.branchId,
+            drawerId: input.fromCashDrawerId,
+            currencyCode: item.currencyCode,
+            amount: Number(item.amount),
+          });
+          await tx.cashTransaction.create({
+            data: {
+              branchId: input.branchId,
+              cashAccountId: input.toCashAccountId,
+              cashDrawerId: input.fromCashDrawerId,
+              currencyCode: item.currencyCode,
+              debit: 0,
+              credit: Number(item.amount),
+              description: input.description ?? `Toplu transfer (${item.currencyCode})`,
+              refType: 'BULK_TRANSFER',
+              refId: transfers.find((t) => t.currencyCode === item.currencyCode)?.id,
+            },
+          });
           await tx.cashTransaction.create({
             data: {
               branchId: input.branchId,
@@ -1436,17 +1691,7 @@ export class VezneService {
       where: { branchId, deletedAt: null },
       orderBy: { code: 'asc' },
     });
-    const cashRows = await this.prisma.cashTransaction.groupBy({
-      by: ['currencyCode'],
-      where: { branchId, deletedAt: null },
-      _sum: { debit: true, credit: true },
-    });
-    const balanceByCurrency = Object.fromEntries(
-      cashRows.map((row) => [
-        row.currencyCode,
-        round4(Number(row._sum.debit ?? 0) - Number(row._sum.credit ?? 0)),
-      ]),
-    );
+    const drawerBalances = await computeDrawerBalances(this.prisma as never, branchId);
     const currencies = await this.prisma.currency.findMany({
       where: { active: true },
       select: { code: true },
@@ -1463,20 +1708,36 @@ export class VezneService {
 
     const result = [];
     for (const d of drawers) {
-      const currencyCode = d.code.includes('-')
-        ? d.code.slice(d.code.lastIndexOf('-') + 1)
-        : '';
-      const foreignBalance = currencyCode ? (balanceByCurrency[currencyCode] ?? 0) : 0;
-      const mark = rateByCurrency[currencyCode] ?? 0;
-      const tryBalance =
-        currencyCode === 'IQD' ? foreignBalance : round4(foreignBalance * mark);
-      const transactionCount = await this.prisma.vezneReceipt.count({
+      const currencyCode = drawerCurrencyFromCode(d.code);
+      const own = drawerBalances.get(d.id) ?? {};
+      const codes = new Set<string>([
+        ...(currencyCode ? [currencyCode] : []),
+        ...Object.keys(own),
+      ]);
+      const balances = [...codes]
+        .filter((code) => code)
+        .filter((code) => code === currencyCode || Math.abs(Number(own[code] ?? 0)) > 0.00005)
+        .map((code) => {
+          const foreignBalance = round4(Number(own[code] ?? 0));
+          const mark = rateByCurrency[code] ?? 0;
+          const tryBalance = code === 'IQD' ? foreignBalance : round4(foreignBalance * mark);
+          return { currencyCode: code, foreignBalance, tryBalance };
+        });
+      const receiptCount = await this.prisma.vezneReceipt.count({
         where: {
           cashDrawerId: d.id,
           deletedAt: null,
           status: { in: ['POSTED', 'CORRECTED'] },
         },
       });
+      const goldCount = await this.prisma.cashTransaction.count({
+        where: {
+          cashDrawerId: d.id,
+          deletedAt: null,
+          refType: { in: ['GOLD_COUNTER', 'GOLD_COUNTER_VOID'] },
+        },
+      });
+      const transactionCount = receiptCount + goldCount;
       result.push({
         drawerId: d.id,
         code: d.code,
@@ -1484,9 +1745,7 @@ export class VezneService {
         status: d.status,
         userName: null,
         transactionCount,
-        balances: currencyCode
-          ? [{ currencyCode, foreignBalance, tryBalance }]
-          : [],
+        balances,
       });
     }
     return result;
@@ -1640,27 +1899,56 @@ export class VezneService {
       where: { branchId, deletedAt: null },
       orderBy: { code: 'asc' },
     });
-    const cashRows = await this.prisma.cashTransaction.groupBy({
-      by: ['currencyCode'],
-      where: { branchId, deletedAt: null },
-      _sum: { debit: true, credit: true },
-    });
-    const balanceByCurrency = Object.fromEntries(
-      cashRows.map((row) => [
-        row.currencyCode,
-        round4(Number(row._sum.debit ?? 0) - Number(row._sum.credit ?? 0)),
-      ]),
-    );
+    const drawerBalances = await computeDrawerBalances(this.prisma as never, branchId);
     return drawers.map((drawer) => {
-      const currencyCode = drawer.code.includes('-')
-        ? drawer.code.slice(drawer.code.lastIndexOf('-') + 1)
-        : '';
+      const currencyCode = drawerCurrencyFromCode(drawer.code);
+      const balances = drawerBalances.get(drawer.id) ?? {};
       return {
         ...drawer,
         currencyCode,
-        balances: balanceByCurrency,
-        balance: currencyCode ? (balanceByCurrency[currencyCode] ?? 0) : 0,
+        balances,
+        balance: currencyCode ? round4(Number(balances[currencyCode] ?? 0)) : 0,
       };
+    });
+  }
+
+  async openDrawer(id: string, branchId: string) {
+    const drawer = await this.prisma.cashDrawer.findFirst({
+      where: { id, branchId, deletedAt: null },
+    });
+    if (!drawer) throw new NotFoundException('Cash drawer not found');
+    await assertBusinessDayOpen(this.prisma as never, branchId);
+    if (drawer.status === 'OPEN') return drawer;
+    const balances = await computeDrawerBalances(this.prisma as never, branchId);
+    const currencyCode = drawerCurrencyFromCode(drawer.code);
+    const openingBalance = currencyCode ? Number(balances.get(drawer.id)?.[currencyCode] ?? 0) : 0;
+    return this.prisma.cashDrawer.update({
+      where: { id },
+      data: {
+        status: 'OPEN',
+        openedAt: new Date(),
+        closedAt: null,
+        openingBalance,
+      },
+    });
+  }
+
+  async closeDrawer(id: string, branchId: string) {
+    const drawer = await this.prisma.cashDrawer.findFirst({
+      where: { id, branchId, deletedAt: null },
+    });
+    if (!drawer) throw new NotFoundException('Cash drawer not found');
+    if (drawer.status === 'CLOSED') return drawer;
+    const balances = await computeDrawerBalances(this.prisma as never, branchId);
+    const currencyCode = drawerCurrencyFromCode(drawer.code);
+    const closingBalance = currencyCode ? Number(balances.get(drawer.id)?.[currencyCode] ?? 0) : 0;
+    return this.prisma.cashDrawer.update({
+      where: { id },
+      data: {
+        status: 'CLOSED',
+        closedAt: new Date(),
+        closingBalance,
+      },
     });
   }
 }

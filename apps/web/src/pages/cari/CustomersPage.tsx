@@ -36,6 +36,7 @@ import {
   Tooltip,
 } from 'recharts';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { IdCameraScanner } from '@/components/shared/IdCameraScanner';
 import { PageShell } from '@/components/ui/page-shell';
 import { StatCard } from '@/components/ui/stat-card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -67,6 +68,7 @@ interface Customer {
   country?: string;
   idType?: string;
   idNumber?: string;
+  partyType?: string;
 }
 
 interface Branch {
@@ -84,6 +86,7 @@ interface CustomerForm {
   country?: string;
   idType?: string;
   idNumber?: string;
+  partyType?: string;
 }
 
 const PIE_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899', '#f97316'];
@@ -118,6 +121,7 @@ export function CustomersPage() {
   const [filterBranch, setFilterBranch] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [filterParty, setFilterParty] = useState<string>('all');
 
   // Modal state'leri
   const [formMode, setFormMode] = useState<'closed' | 'create' | 'edit'>('closed');
@@ -156,8 +160,9 @@ export function CustomersPage() {
       setValue('country', editingCustomer.country ?? 'IQ');
       setValue('idType', editingCustomer.idType ?? '');
       setValue('idNumber', editingCustomer.idNumber ?? '');
+      setValue('partyType', editingCustomer.partyType ?? 'CUSTOMER');
     } else if (formMode === 'create') {
-      reset({ code: '', fullName: '', phone: '', email: '', address: '' });
+      reset({ code: '', fullName: '', phone: '', email: '', address: '', partyType: 'CUSTOMER' });
     }
   }, [formMode, editingCustomer, setValue, reset]);
 
@@ -216,6 +221,7 @@ export function CustomersPage() {
       if (filterBranch !== 'all' && c.branchId !== filterBranch) return false;
       if (filterStatus === 'active' && !c.active) return false;
       if (filterStatus === 'passive' && c.active) return false;
+      if (filterParty !== 'all' && (c.partyType || 'CUSTOMER') !== filterParty) return false;
       if (search) {
         const s = search.toLowerCase();
         if (
@@ -227,7 +233,7 @@ export function CustomersPage() {
       }
       return true;
     });
-  }, [customers, filterBranch, filterStatus, search]);
+  }, [customers, filterBranch, filterStatus, filterParty, search]);
 
   const stats = useMemo(() => {
     const total = customers.length;
@@ -280,7 +286,7 @@ export function CustomersPage() {
               size="sm"
               onClick={() => customersQ.refetch()}
               disabled={customersQ.isFetching}
-              className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
+              className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <RefreshCw className={`mr-2 h-4 w-4 ${customersQ.isFetching ? 'animate-spin' : ''}`} />
               {t('common.refresh')}
@@ -339,6 +345,18 @@ export function CustomersPage() {
                   </select>
                 </div>
                 <div className="space-y-1">
+                  <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.partyType')}</Label>
+                  <select
+                    value={filterParty}
+                    onChange={(e) => setFilterParty(e.target.value)}
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
+                  >
+                    <option value="all">{t('common.all')}</option>
+                    <option value="CUSTOMER">{t('cari.partyCustomer')}</option>
+                    <option value="WHOLESALER">{t('cari.partyWholesaler')}</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
                   <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.searchLabel')}</Label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -379,6 +397,7 @@ export function CustomersPage() {
                       <tr className="bg-gray-50 border-b border-gray-200 dark:bg-slate-900/40 dark:border-slate-800">
                         <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('common.code')}</th>
                         <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('common.customer')}</th>
+                        <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('cari.partyType')}</th>
                         <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('common.phone')}</th>
                         <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('common.country')}</th>
                         <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">{t('cari.iqdBalance')}</th>
@@ -402,6 +421,9 @@ export function CustomersPage() {
                                 {c.idType}: {c.idNumber}
                               </div>
                             )}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-gray-700 dark:text-slate-300">
+                            {c.partyType === 'WHOLESALER' ? t('cari.partyWholesaler') : t('cari.partyCustomer')}
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1 text-xs text-gray-700 dark:text-slate-300">
@@ -441,7 +463,7 @@ export function CustomersPage() {
                                 size="sm"
                                 onClick={() => setStatementModal(c)}
                                 title={t('cari.createStatement')}
-                                className="bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200"
+                                className="bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200 dark:hover:bg-blue-900/50"
                               >
                                 <FileText className="h-3.5 w-3.5" />
                               </Button>
@@ -450,7 +472,7 @@ export function CustomersPage() {
                                 size="sm"
                                 onClick={() => openEdit(c)}
                                 title={t('common.edit')}
-                                className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
+                                className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </Button>
@@ -463,7 +485,7 @@ export function CustomersPage() {
                                 }}
                                 disabled={remove.isPending}
                                 title={t('common.delete')}
-                                className="bg-red-50 text-red-600 hover:bg-red-100 border-red-200"
+                                className="bg-red-50 text-red-600 hover:bg-red-100 border-red-200 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-900/50"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
@@ -592,6 +614,17 @@ export function CustomersPage() {
             </div>
 
             <div className="space-y-1">
+              <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.partyType')}</Label>
+              <select
+                {...register('partyType')}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
+              >
+                <option value="CUSTOMER">{t('cari.partyCustomer')}</option>
+                <option value="WHOLESALER">{t('cari.partyWholesaler')}</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
               <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.country')}</Label>
               <select
                 {...register('country')}
@@ -603,6 +636,17 @@ export function CustomersPage() {
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <IdCameraScanner
+                onResult={(result) => {
+                  if (result.idType) setValue('idType', result.idType);
+                  if (result.idNumber) setValue('idNumber', result.idNumber);
+                  if (result.fullName) setValue('fullName', result.fullName);
+                  if (result.phone) setValue('phone', result.phone);
+                }}
+              />
             </div>
 
             <div className="space-y-1">

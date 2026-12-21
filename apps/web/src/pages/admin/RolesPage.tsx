@@ -176,7 +176,7 @@ export function RolesPage() {
         </div>
 
         {/* STAT CARDS */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-4">
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <CardContent className="p-4">
               <div className="mb-3 flex items-center justify-between">
@@ -261,7 +261,7 @@ export function RolesPage() {
             <CardContent className="space-y-4 pt-4">
               <form
                 onSubmit={handleSubmit((data) => create.mutate(data))}
-                className="grid grid-cols-1 gap-4 md:grid-cols-3"
+                className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3"
               >
                 <div className="space-y-2">
                   <Label>{t('common.code')}</Label>
@@ -333,7 +333,7 @@ export function RolesPage() {
                   placeholder={t('admin.searchRole', { defaultValue: 'Rol ara...' })}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-9 w-64 bg-gray-50 pl-9"
+                  className="h-10 w-full bg-gray-50 pl-9 lg:h-9 lg:w-64"
                 />
               </div>
             </div>
@@ -519,7 +519,7 @@ export function RolesPage() {
                           </span>
                         </div>
                       </button>
-                      <div className="grid grid-cols-1 gap-2 p-3 md:grid-cols-2">
+                      <div className="grid grid-cols-2 gap-2 p-3 md:grid-cols-2">
                         {perms.map((p) => {
                           const checked = selectedPermissions.includes(p.code);
                           return (

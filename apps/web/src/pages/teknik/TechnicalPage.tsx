@@ -476,7 +476,8 @@ function PermissionsTab() {
   const grouped = ((perms as PermissionTech[]) ?? []).reduce<
     Record<string, PermissionTech[]>
   >((acc, p) => {
-    (acc[p.group] ??= []).push(p);
+    const group = p.group?.trim() || p.code.split('.')[0] || t('common.other');
+    (acc[group] ??= []).push(p);
     return acc;
   }, {});
 
@@ -563,7 +564,7 @@ function FilesTab() {
             placeholder={t('teknik.fileSearchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-9 w-64 bg-gray-50"
+            className="h-10 w-full bg-gray-50 lg:h-9 lg:w-64"
           />
         </div>
       </CardHeader>

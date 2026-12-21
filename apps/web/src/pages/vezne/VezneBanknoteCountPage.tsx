@@ -88,8 +88,8 @@ export function VezneBanknoteCountPage() {
                   }),
                 )}
               >
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-2 sm:col-span-2">
                     <Label className="text-xs text-gray-600 dark:text-slate-400">{t('vezne.vezne')}</Label>
                     <select
                       {...register('cashDrawerId')}
@@ -117,6 +117,7 @@ export function VezneBanknoteCountPage() {
                     </Label>
                     <Input
                       type="number"
+                      inputMode="decimal"
                       step="any"
                       className={`${inputClass} font-mono`}
                       value={expected}
@@ -141,6 +142,7 @@ export function VezneBanknoteCountPage() {
                         <Input
                           className={`mt-1 ${inputClass} font-mono`}
                           type="number"
+                          inputMode="numeric"
                           min="0"
                           value={d.count}
                           onChange={(e) =>

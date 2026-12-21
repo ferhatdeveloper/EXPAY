@@ -1,0 +1,574 @@
+.mobile-web {
+  --m-bg: #f8fafc;
+  --m-bg-deep: #f1f5f9;
+  --m-card: #ffffff;
+  --m-line: #e2e8f0;
+  --m-gold: #d97706;
+  --m-up: #059669;
+  --m-down: #dc2626;
+  --m-text: #0f172a;
+  --m-muted: #64748b;
+  background: var(--m-bg) !important;
+  color: var(--m-text);
+  font-family: Inter, Cairo, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark .mobile-web {
+  --m-bg: #0b1120;
+  --m-bg-deep: #070b14;
+  --m-card: #131c2e;
+  --m-line: #1e293b;
+  --m-gold: #f5b041;
+  --m-up: #10b981;
+  --m-down: #ef4444;
+  --m-text: #f1f5f9;
+  --m-muted: #94a3b8;
+  --background: 222 47% 8%;
+  --foreground: 210 40% 96%;
+  --card: 216 38% 13%;
+  --card-foreground: 210 40% 96%;
+  --primary: 38 90% 61%;
+  --primary-foreground: 222 47% 8%;
+  --secondary: 217 33% 14%;
+  --secondary-foreground: 210 40% 96%;
+  --muted: 217 33% 14%;
+  --muted-foreground: 215 20% 65%;
+  --accent: 217 33% 14%;
+  --accent-foreground: 210 40% 96%;
+  --border: 217 33% 17%;
+  --input: 217 33% 17%;
+  --ring: 38 90% 61%;
+}
+
+html[dir='rtl'] .mobile-web {
+  font-family: Cairo, Inter, system-ui, sans-serif;
+}
+
+.mobile-web .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-web [data-sonner-toaster] {
+  top: calc(5.75rem + env(safe-area-inset-top)) !important;
+}
+
+.mobile-web .app-content {
+  background: var(--m-bg) !important;
+  padding: 0.5rem 0.625rem calc(5.25rem + env(safe-area-inset-bottom)) !important;
+  color: var(--m-text);
+  overflow-x: hidden;
+  max-width: 100%;
+  scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+}
+
+.mobile-ticker {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  touch-action: pan-x;
+}
+
+.mobile-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.mobile-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes mobile-ticker {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.mobile-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: mobile-ticker 28s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-ticker {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-ticker-track {
+    animation: none;
+  }
+}
+
+html[dir='rtl'] .mobile-ticker-track {
+  animation-direction: reverse;
+}
+
+@keyframes mobile-flash-up {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  40% {
+    background-color: rgba(16, 185, 129, 0.22);
+  }
+}
+
+@keyframes mobile-flash-down {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  40% {
+    background-color: rgba(239, 68, 68, 0.22);
+  }
+}
+
+.mobile-tick-up {
+  animation: mobile-flash-up 0.75s ease;
+}
+
+.mobile-tick-down {
+  animation: mobile-flash-down 0.75s ease;
+}
+
+.mobile-input,
+.mobile-select {
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid var(--m-line);
+  background: var(--m-card);
+  color: var(--m-text);
+  outline: none;
+}
+
+.mobile-input:focus,
+.mobile-select:focus {
+  border-color: var(--m-gold);
+}
+
+.mobile-bottom-nav {
+  max-width: 100%;
+}
+
+.mobile-web .app-content form,
+.mobile-web .app-content .space-y-4,
+.mobile-web .app-content .space-y-5 {
+  scroll-margin-bottom: 5rem;
+}
+
+.mobile-web .app-content > * {
+  scroll-margin-bottom: 5rem;
+}
+
+.mobile-web .app-content input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+.mobile-web .app-content select {
+  min-height: 40px;
+  max-width: 100%;
+  font-size: 16px;
+}
+
+.mobile-web .app-content .h-12:not(.w-12),
+.mobile-web header .h-12,
+.login-page .h-12,
+.mobile-web .app-content .h-14,
+.mobile-web .app-content .h-16 {
+  height: 2.5rem !important;
+  min-height: 2.5rem !important;
+}
+
+.mobile-web .app-content .h-11:not(.w-11),
+.mobile-web header .h-11:not(.w-11),
+.login-page .h-11 {
+  height: 2.5rem !important;
+  min-height: 2.5rem !important;
+}
+
+.mobile-web .app-content .min-h-11,
+.mobile-web .app-content .min-h-12,
+.mobile-web .mobile-bottom-nav .min-h-12,
+.login-page .min-h-12 {
+  min-height: 2.5rem !important;
+}
+
+.mobile-web aside .min-h-11 {
+  min-height: 2.5rem !important;
+}
+
+.mobile-web .app-content .h-11.w-11,
+.mobile-web header .h-11.w-11 {
+  height: 2.5rem !important;
+  width: 2.5rem !important;
+}
+
+.mobile-web .app-content .p-4 {
+  padding: 0.7rem !important;
+}
+
+.mobile-web .app-content .p-6 {
+  padding: 0.75rem !important;
+}
+
+.mobile-web .app-content .-mx-3,
+.mobile-web .app-content .-my-3 {
+  margin: 0 !important;
+}
+
+.mobile-web .app-content .gap-4,
+.mobile-web .app-content .gap-6 {
+  gap: 0.5rem !important;
+}
+
+.mobile-web .app-content .space-y-4 > :not([hidden]) ~ :not([hidden]),
+.mobile-web .app-content .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.625rem !important;
+}
+
+.mobile-web .app-content .text-2xl,
+.mobile-web .app-content .text-3xl {
+  font-size: 1.125rem !important;
+  line-height: 1.4 !important;
+}
+
+.mobile-web .app-content .text-xl {
+  font-size: 1.05rem !important;
+  line-height: 1.35 !important;
+}
+
+.mobile-web .app-content .rounded-2xl {
+  border-radius: 0.75rem;
+}
+
+.mobile-web .app-content textarea {
+  min-height: 72px !important;
+}
+
+.mobile-web .app-content .flex > input:not([type='checkbox']):not([type='radio']):not([type='hidden']) {
+  width: auto !important;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mobile-web .app-content form .flex:has(> input):has(> button),
+.mobile-web .app-content form .flex:has(> select):has(> button) {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.mobile-web .app-content form .flex:has(> input):has(> button) > button,
+.mobile-web .app-content form .flex:has(> select):has(> button) > button {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.mobile-web .app-content button[type='submit'],
+.mobile-web .app-content .mobile-cta {
+  min-height: 40px;
+}
+
+.mobile-web .app-content table input,
+.mobile-web .app-content table select {
+  min-height: 36px !important;
+}
+
+.mobile-web .app-content select {
+  text-overflow: ellipsis;
+}
+
+.mobile-web .app-content .overflow-x-auto,
+.mobile-web .app-content .overflow-auto {
+  max-width: 100%;
+}
+
+.mobile-web .app-content img,
+.mobile-web .app-content svg,
+.mobile-web .app-content canvas {
+  max-width: 100%;
+}
+
+html.dark .mobile-web .app-content .bg-white:not(.text-black),
+html.dark .mobile-web .app-content .bg-card,
+html.dark .mobile-web aside .bg-white {
+  background-color: var(--m-card) !important;
+}
+
+html.dark .mobile-web .app-content .bg-white.text-black {
+  background-color: #fff !important;
+  color: #000 !important;
+}
+
+html.dark .mobile-web .app-content .bg-gray-50,
+html.dark .mobile-web .app-content .bg-slate-50,
+html.dark .mobile-web .app-content .bg-gray-100,
+html.dark .mobile-web .app-content .dark\:bg-slate-950,
+html.dark .mobile-web .app-content .dark\:bg-slate-900 {
+  background-color: var(--m-bg) !important;
+}
+
+html.dark .mobile-web .app-content .bg-gray-50.border,
+html.dark .mobile-web .app-content input.bg-gray-50,
+html.dark .mobile-web .app-content select.bg-gray-50,
+html.dark .mobile-web .app-content textarea.bg-gray-50,
+html.dark .mobile-web .app-content .dark\:bg-slate-800,
+html.dark .mobile-web .app-content .dark\:bg-slate-800\/40 {
+  background-color: var(--m-bg) !important;
+}
+
+html.dark .mobile-web .app-content .border-gray-200,
+html.dark .mobile-web .app-content .border-gray-100,
+html.dark .mobile-web .app-content .border,
+html.dark .mobile-web .app-content .dark\:border-slate-800,
+html.dark .mobile-web .app-content .dark\:border-slate-700 {
+  border-color: var(--m-line) !important;
+}
+
+html.dark .mobile-web .app-content .text-gray-900,
+html.dark .mobile-web .app-content .text-gray-800,
+html.dark .mobile-web .app-content .text-gray-700,
+html.dark .mobile-web .app-content .dark\:text-slate-50,
+html.dark .mobile-web .app-content .dark\:text-slate-100 {
+  color: var(--m-text) !important;
+}
+
+html.dark .mobile-web .app-content .text-gray-600,
+html.dark .mobile-web .app-content .text-gray-500,
+html.dark .mobile-web .app-content .text-gray-400,
+html.dark .mobile-web .app-content .dark\:text-slate-400,
+html.dark .mobile-web .app-content .dark\:text-slate-300 {
+  color: var(--m-muted) !important;
+}
+
+html.dark .mobile-web .app-content h1,
+html.dark .mobile-web .app-content h2,
+html.dark .mobile-web .app-content h3 {
+  color: #f8fafc;
+}
+
+html.dark .mobile-web .app-content input,
+html.dark .mobile-web .app-content select,
+html.dark .mobile-web .app-content textarea {
+  background-color: var(--m-bg) !important;
+  color: var(--m-text) !important;
+  border-color: var(--m-line) !important;
+  color-scheme: dark;
+}
+
+html.dark .mobile-web .app-content input::placeholder,
+html.dark .mobile-web .app-content textarea::placeholder {
+  color: var(--m-muted) !important;
+}
+
+html.dark .mobile-web .app-content span.relative > span[aria-hidden='true'] {
+  background-color: var(--m-bg) !important;
+  color: var(--m-text) !important;
+  border-color: var(--m-line) !important;
+}
+
+html.dark .mobile-web .app-content span.relative > input[type='date'],
+html.dark .mobile-web .app-content span.relative > input[type='datetime-local'],
+html.dark .mobile-web .app-content span.relative > input[type='time'],
+html.dark .mobile-web .app-content span.relative > input[type='month'] {
+  background-color: transparent !important;
+  color: transparent !important;
+  opacity: 0 !important;
+}
+
+html.dark .mobile-web .app-content .bg-blue-50,
+html.dark .mobile-web .app-content .bg-blue-100,
+html.dark .mobile-web .app-content .bg-sky-50,
+html.dark .mobile-web .app-content .bg-indigo-50 {
+  background-color: rgb(30 58 138 / 0.4) !important;
+}
+html.dark .mobile-web .app-content .bg-emerald-50,
+html.dark .mobile-web .app-content .bg-emerald-100,
+html.dark .mobile-web .app-content .bg-green-50,
+html.dark .mobile-web .app-content .bg-green-100 {
+  background-color: rgb(6 78 59 / 0.45) !important;
+}
+html.dark .mobile-web .app-content .bg-amber-50,
+html.dark .mobile-web .app-content .bg-amber-100,
+html.dark .mobile-web .app-content .bg-orange-50,
+html.dark .mobile-web .app-content .bg-yellow-50 {
+  background-color: rgb(120 53 15 / 0.45) !important;
+}
+html.dark .mobile-web .app-content .bg-red-50,
+html.dark .mobile-web .app-content .bg-red-100,
+html.dark .mobile-web .app-content .bg-rose-50,
+html.dark .mobile-web .app-content .bg-rose-100 {
+  background-color: rgb(127 29 29 / 0.45) !important;
+}
+html.dark .mobile-web .app-content .bg-purple-50,
+html.dark .mobile-web .app-content .bg-purple-100 {
+  background-color: rgb(88 28 135 / 0.45) !important;
+}
+html.dark .mobile-web .app-content .bg-gray-200,
+html.dark .mobile-web .app-content .bg-slate-200 {
+  background-color: var(--m-line) !important;
+}
+
+html.dark .mobile-web .app-content .bg-blue-600,
+html.dark .mobile-web .app-content .bg-primary {
+  background-color: var(--m-gold) !important;
+  color: #0b1120 !important;
+}
+
+.mobile-web .app-content span.relative > input[type='date'],
+.mobile-web .app-content span.relative > input[type='datetime-local'],
+.mobile-web .app-content span.relative > input[type='time'],
+.mobile-web .app-content span.relative > input[type='month'] {
+  min-height: 40px;
+}
+
+html.dark .mobile-web .app-content .text-blue-600,
+html.dark .mobile-web .app-content .text-blue-700 {
+  color: var(--m-gold) !important;
+}
+
+.mobile-web .app-content .shadow-sm,
+.mobile-web .app-content .shadow-premium {
+  box-shadow: none !important;
+}
+
+html.dark .mobile-web .app-content table {
+  color: #e2e8f0;
+}
+
+html.dark .mobile-web .app-content thead,
+html.dark .mobile-web .app-content .bg-gray-50 thead {
+  background: var(--m-bg);
+}
+
+.mobile-web aside {
+  z-index: 50 !important;
+  background: var(--m-card) !important;
+  border-color: var(--m-line) !important;
+  color: var(--m-text);
+}
+
+html.dark .mobile-web aside {
+  background: var(--m-bg) !important;
+}
+
+html.dark .mobile-web aside .text-gray-900,
+html.dark .mobile-web aside .text-gray-700,
+html.dark .mobile-web aside .text-gray-600,
+html.dark .mobile-web aside .text-gray-500,
+html.dark .mobile-web aside .dark\:text-slate-50,
+html.dark .mobile-web aside .dark\:text-slate-300,
+html.dark .mobile-web aside .dark\:text-slate-400 {
+  color: #e2e8f0 !important;
+}
+
+html.dark .mobile-web aside .border-gray-200,
+html.dark .mobile-web aside .dark\:border-slate-800 {
+  border-color: var(--m-line) !important;
+}
+
+html.dark .mobile-web aside .hover\:bg-gray-100:hover,
+html.dark .mobile-web aside .dark\:hover\:bg-slate-800:hover {
+  background: var(--m-card) !important;
+}
+
+html.dark .mobile-web aside .bg-blue-50,
+html.dark .mobile-web aside .dark\:bg-blue-950\/40 {
+  background: rgba(245, 176, 65, 0.12) !important;
+  color: #f5b041 !important;
+}
+
+html:not(.dark) .markets-board {
+  color: #0f172a;
+}
+html:not(.dark) .markets-board .text-white,
+html:not(.dark) .markets-board .text-slate-100 {
+  color: #0f172a !important;
+}
+html:not(.dark) .markets-board .text-slate-300,
+html:not(.dark) .markets-board .text-slate-400,
+html:not(.dark) .markets-board .text-slate-500,
+html:not(.dark) .markets-board .text-slate-600 {
+  color: #64748b !important;
+}
+html:not(.dark) .markets-board .bg-\[\#131C2E\],
+html:not(.dark) .markets-board .bg-\[\#0B1120\] {
+  background-color: #ffffff !important;
+}
+html:not(.dark) .markets-board .border-\[\#1E293B\],
+html:not(.dark) .markets-board .divide-\[\#1E293B\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e2e8f0 !important;
+}
+html:not(.dark) .markets-board .hover\:bg-\[\#19243A\]:hover {
+  background-color: #f8fafc !important;
+}
+html:not(.dark) .markets-board .text-\[\#F5B041\] {
+  color: #d97706 !important;
+}
+
+@media (max-width: 1023px) {
+  .login-page aside.order-2 {
+    display: none;
+  }
+
+  .mobile-web .app-content {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+
+  .mobile-web .app-content table.mobile-cards {
+    display: block;
+    width: 100%;
+  }
+
+  .mobile-web .app-content table.mobile-cards thead {
+    display: none;
+  }
+
+  .mobile-web .app-content table.mobile-cards tbody {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .mobile-web .app-content table.mobile-cards tbody tr {
+    display: grid;
+    gap: 0.2rem;
+    border: 1px solid var(--m-line);
+    background: var(--m-card);
+    border-radius: 0.75rem;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .mobile-web .app-content table.mobile-cards tbody td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border: 0 !important;
+    padding: 0.2rem 0 !important;
+    text-align: end;
+  }
+
+  .mobile-web .app-content table.mobile-cards tbody td::before {
+    content: attr(data-label);
+    color: var(--m-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    flex-shrink: 0;
+    text-align: start;
+  }
+
+  .mobile-web .app-content table.mobile-cards tbody td[colspan] {
+    display: block;
+    text-align: center;
+  }
+
+  .mobile-web .app-content table.mobile-cards tbody td[colspan]::before {
+    content: none;
+  }
+}

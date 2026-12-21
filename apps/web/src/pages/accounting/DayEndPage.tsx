@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -75,6 +75,9 @@ interface TillSummary {
   openingTry: number;
   closingTry: number;
   diff: number;
+  systemAmount?: number;
+  countedAmount?: number | null;
+  currencyCode?: string;
 }
 
 export function DayEndPage() {
@@ -85,6 +88,7 @@ export function DayEndPage() {
   const today = new Date().toISOString().slice(0, 10);
 
   const [filterBranch, setFilterBranch] = useState<string>(branchId ?? 'all');
+  const [counts, setCounts] = useState<Record<string, string>>({});
 
   const { register, handleSubmit, watch } = useForm<{ businessDate: string }>({
     defaultValues: { businessDate: today },
@@ -107,16 +111,41 @@ export function DayEndPage() {
         .get('/accounting/day-end/tills', {
           params: { branchId, date: watch('businessDate') },
         })
-        .then((r) => r.data),
+        .then((r) => (Array.isArray(r.data) ? r.data : []) as TillSummary[]),
   });
 
+  useEffect(() => {
+    const next: Record<string, string> = {};
+    for (const row of tillData as TillSummary[]) {
+      next[row.id] =
+        row.countedAmount !== undefined && row.countedAmount !== null
+          ? String(row.countedAmount)
+          : String(Math.max(0, Number(row.systemAmount ?? row.closingTry ?? 0)));
+    }
+    setCounts(next);
+  }, [tillData]);
+
   const close = useMutation({
-    mutationFn: (data: { businessDate: string }) =>
-      api.post('/accounting/day-end', { branchId, ...data }).then((r) => r.data),
+    mutationFn: (data: { businessDate: string }) => {
+      const tills = tillData as TillSummary[];
+      const payload = tills.map((row) => ({
+        cashDrawerId: row.id,
+        currencyCode: row.currencyCode,
+        countedAmount: Number(String(counts[row.id] ?? '').replace(',', '.')),
+      }));
+      if (!payload.length || payload.some((row) => Number.isNaN(row.countedAmount))) {
+        throw new Error(t('muhasebe.countRequired'));
+      }
+      return api.post('/accounting/day-end', { branchId, counts: payload, ...data }).then((r) => r.data);
+    },
     onSuccess: () => {
       toast.success(t('muhasebe.dayEndClosed'));
       queryClient.invalidateQueries({ queryKey: ['day-end', branchId] });
+      queryClient.invalidateQueries({ queryKey: ['day-end-tills', branchId] });
+      queryClient.invalidateQueries({ queryKey: ['vezne-monitor', branchId] });
     },
+    onError: (e: { response?: { data?: { message?: string } }; message?: string }) =>
+      toast.error(e?.response?.data?.message ?? e.message ?? t('common.error')),
   });
 
   const stats = useMemo(() => {
@@ -327,7 +356,7 @@ export function DayEndPage() {
       />
 
       {/* STAT CARDS */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-4 lg:gap-4">
         <StatCard title={t('muhasebe.todayTx')} value={stats.tx.toLocaleString(currentNumberLocale())} icon={<Activity className="h-5 w-5" />} tone="blue" />
         <StatCard title={t('muhasebe.grossProfit')} value={formatCurrency(stats.profit, CurrencyCode.IQD)} icon={<TrendingUp className="h-5 w-5" />} tone="green" />
         <StatCard title={t('transfer.fee')} value={formatCurrency(stats.commission, CurrencyCode.IQD)} icon={<CircleDollarSign className="h-5 w-5" />} tone="purple" />
@@ -391,7 +420,39 @@ export function DayEndPage() {
                 icon={Calculator}
               />
             ) : (
-              <DataTable columns={tillColumns} data={tillData as TillSummary[]} rowKey={(row) => row.id} />
+              <>
+                <DataTable columns={tillColumns} data={tillData as TillSummary[]} rowKey={(row) => row.id} />
+                <div className="space-y-3 border-t border-gray-200 p-4 dark:border-slate-800">
+                  <p className="text-xs text-gray-500 dark:text-slate-400">{t('muhasebe.countHint')}</p>
+                  {(tillData as TillSummary[]).map((row) => (
+                    <div key={row.id} className="grid grid-cols-1 gap-2 md:grid-cols-4 md:items-end">
+                      <div>
+                        <Label className="text-xs text-gray-600 dark:text-slate-400">{row.tillCode}</Label>
+                        <p className="font-mono text-sm text-gray-700 dark:text-slate-300">
+                          {t('muhasebe.systemAmount')}: {formatCurrency(row.systemAmount ?? 0, (row.currencyCode as CurrencyCode) || CurrencyCode.IQD)}
+                        </p>
+                      </div>
+                      <div className="md:col-span-2">
+                        <Label className="text-xs text-gray-600 dark:text-slate-400">{t('muhasebe.countedAmount')}</Label>
+                        <Input
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          value={counts[row.id] ?? ''}
+                          onChange={(e) => setCounts((prev) => ({ ...prev, [row.id]: e.target.value }))}
+                        />
+                      </div>
+                      <p className="font-mono text-sm">
+                        {t('vezne.difference')}:{' '}
+                        {formatCurrency(
+                          Number(String(counts[row.id] ?? '0').replace(',', '.')) - Number(row.systemAmount ?? 0),
+                          (row.currencyCode as CurrencyCode) || CurrencyCode.IQD,
+                        )}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </CardContent>
         </Card>

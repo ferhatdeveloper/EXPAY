@@ -265,7 +265,7 @@ export function CashMovementsPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-4 lg:gap-4">
         <StatCard
           title={t('kasa.totalIn')}
           value={summaryCurrency ? formatCashAmount(summary.totalIn, summaryCurrency) : t('kasa.pickCurrencyForTotal')}
@@ -313,7 +313,22 @@ export function CashMovementsPage() {
           </CardHeader>
           <CardContent className="p-4">
             <form
-              onSubmit={handleSubmit((data) => create.mutate(data))}
+              onSubmit={handleSubmit((data) => {
+                if (formDirection === 'OUT' && selectedAccount) {
+                  const digits = CURRENCY_META[selectedAccount.currencyCode as CurrencyCode]?.decimalDigits ?? 2;
+                  const factor = 10 ** digits;
+                  const amount = Math.round(Number(data.amount) * factor) / factor;
+                  if (amount - selectedBalance > 1 / factor / 2) {
+                    toast.error(t('kasa.insufficientBalance', {
+                      needed: amount,
+                      available: selectedBalance,
+                      currency: selectedAccount.currencyCode,
+                    }));
+                    return;
+                  }
+                }
+                create.mutate(data);
+              })}
               className="grid grid-cols-1 gap-3 md:grid-cols-3"
             >
               <div className="space-y-1">
@@ -347,6 +362,7 @@ export function CashMovementsPage() {
                 <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.amountRequired')}</Label>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   step={selectedAccount?.currencyCode === 'IQD' ? '1' : '0.01'}
                   {...register('amount', { valueAsNumber: true, required: true, min: 0 })}
                   className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
@@ -384,7 +400,7 @@ export function CashMovementsPage() {
 
       <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm">
         <CardContent className="p-4">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-6">
             <div className="space-y-1">
               <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.branch')}</Label>
               <select

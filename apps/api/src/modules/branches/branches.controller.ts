@@ -3,9 +3,10 @@ import { Request } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionGuard } from '../../common/guards/permission.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { ensureAuditReason } from '../../common/guards/audit-context.middleware';
-import { CreateBranchSchema } from '@doviz/shared';
+import { AuthUser, CreateBranchSchema } from '@doviz/shared';
 import { BranchesService } from './branches.service';
 
 @Controller('branches')
@@ -14,9 +15,8 @@ export class BranchesController {
   constructor(private readonly branches: BranchesService) {}
 
   @Get()
-  @RequirePermission('admin.branches')
-  list() {
-    return this.branches.list();
+  list(@CurrentUser() user: AuthUser) {
+    return this.branches.listForUser(user);
   }
 
   @Get(':id')

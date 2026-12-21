@@ -12,6 +12,8 @@
     "searchPlaceholder": "Lêgerîn...",
     "filter": "Parzûnkirin",
     "filters": "Parzûn",
+    "columnFilters": "Parzûnên stûnan",
+    "clearFilters": "Parzûnan paqij bike",
     "export": "Derxistin",
     "exportExcel": "Daxistina Excel",
     "exportCsv": "Daxistina CSV",
@@ -70,6 +72,9 @@
     "login": "Têketin",
     "logout": "Derketin",
     "language": "Ziman",
+    "localeAndCurrency": "Ziman û pere",
+    "localeCurrencyDesc": "Zimanê sepanê û pereyê xwerû hilbijêre.",
+    "defaultCurrency": "Pereya xwerû",
     "theme": "Tema",
     "light": "Ronahî",
     "dark": "Tarî",
@@ -142,6 +147,7 @@
     "type": "Cure",
     "noRecords": "Tomar tune",
     "recordCount": "{{count}} tomar",
+    "columns": "Stûn",
     "unit": "Yekîne",
     "piece": "Lib",
     "note": "Not",
@@ -234,6 +240,7 @@
     "invalidCredentials": "Navê bikarhêner an şîfre şaş e",
     "loginTitle": "Têkeve hesabê xwe",
     "loginSubtitle": "Ji bo gihiştina hesabê xwe têkeve",
+    "viewMarkets": "Bazarê bibîne",
     "signup": "Qeydsazî",
     "verifyEmail": "Verastkirina e-nameyê",
     "resetPassword": "Şîfre nû bike",
@@ -303,7 +310,25 @@
     "copyUrl": "URL kopî bike",
     "tvUrlCopied": "✓ URLya TV hate kopîkirin",
     "tvNoAuth": "Nasname ne hewce ye — dikare rasterast ji TV were vekirin",
-    "activeBranch": "Şaxa çalak"
+    "activeBranch": "Şaxa çalak",
+    "selectCountry": "Welat hilbijêre",
+    "chooseCountryFirst": "Pêşî welat hilbijêre, paşê şaxê.",
+    "backToCountries": "Vegere welatan",
+    "branchCount": "{{count}} şax",
+    "arbitrage": "Arbîtraj",
+    "gold": "Tezgaha zêr",
+    "incoming": "Hawala hatî",
+    "fifoProfit": "Qezenca FIFO",
+    "exchangeXml": "E-fatura / XML",
+    "watchlist": "Kontrola cezayan",
+    "markets": "Bazar",
+    "goldStock": "Stoka zêr",
+    "goldMenu": "Zêrker",
+    "goldPurchase": "Fatura kirînê",
+    "goldDebts": "Deynên firoşyarên mezin",
+    "goldWorkshop": "Tamîr / atölye",
+    "goldCount": "Jimartina vitrînê",
+    "goldReports": "Rapora zêrker"
   },
   "status": {
     "draft": "Reşnivîs",
@@ -488,7 +513,18 @@
     "pullRate": "Rêjeyê bikişîne",
     "ratePulled": "Rêjeya {{currency}} hat kişandin: {{rate}}",
     "ratePullEmpty": "Ji bo {{currency}} rêje tune",
-    "ratePullFailed": "Rêje nehat kişandin"
+    "ratePullFailed": "Rêje nehat kişandin",
+    "openDrawer": "Çekmeceyê veke",
+    "closeDrawer": "Çekmeceyê bigire",
+    "drawerOpened": "Çekmece hate vekirin",
+    "drawerClosedToast": "Çekmece hate girtin",
+    "drawerClosedBlocked": "Çekmeceya hilbijartî girtî ye. Berî fişê wê veke.",
+    "drawerBalance": "Balansa çekmeceyê",
+    "receiptTabs": "Beşên fîşê",
+    "receiptTabOperation": "Karûbar",
+    "receiptTabCustomer": "Mişterî",
+    "receiptTabFee": "Mesref",
+    "receiptTabPreview": "Pêşdîtin"
   },
   "rate": {
     "title": "Karûbarên rêjeyê",
@@ -850,6 +886,7 @@
     "cashOutTitle": "Pere ji kasayê derxe",
     "cashInHint": "Pereya ku dikeve kasayê ne qezenc e. Têketina IQD 100 Kasa deyn, 500 Sermaye alacak dinivîse.",
     "cashOutHint": "Pereya derketî ji mayiyê kêm dibe. Ger mayî têrê neke, kiryar nayê kirin.",
+    "insufficientBalance": "Di kasê de pere têrê nake. Pêwîst {{needed}} {{currency}}, heyî {{available}} {{currency}}. Mayî nikare neyînî bibe.",
     "cashInPlaceholder": "Mînak: teqviyeya destpêka rojê",
     "cashOutPlaceholder": "Mînak: razandina bankê",
     "cashInSaved": "Têketina pereyê hat tomarkirin",
@@ -878,7 +915,8 @@
     "movementNotFound": "Livîn nehat dîtin",
     "movementNotFoundDesc": "Parzûnan biguherîne an livîneke nû zêde bike",
     "movementSaved": "Livîna pere hat tomarkirin",
-    "correctUseEndpoint": "Ji bo sererastkirinê {{endpoint}} bi kar bîne"
+    "correctUseEndpoint": "Ji bo sererastkirinê {{endpoint}} bi kar bîne",
+    "drawerClosed": "Çekmece girtî be tevgera kasa nayê kirin"
   },
   "cari": {
     "title": "Karûbarên mîştêran",
@@ -1086,7 +1124,11 @@
     "exitDone": "Derketin qediya",
     "exitFailed": "Derketin bi ser neket",
     "metalParen": "{{type}} (Metal)",
-    "metalLabel": "Metal"
+    "metalLabel": "Metal",
+    "partyType": "Cureyê cari",
+    "partyCustomer": "Xerîdar",
+    "partyWholesaler": "Firoşyarê mezin",
+    "quoteBased": "Li gorî {{currency}}"
   },
   "muhasebe": {
     "title": "Muhasebe",
@@ -1176,7 +1218,12 @@
     "avg7Days": "Navînîya 7 rojan",
     "dayEndHistory": "Dîroka dawîya rojê",
     "noDayEnd": "Tomara dawîya rojê tune",
-    "noDayEndDesc": "Hîn karekî dawîya rojê nehat kirin"
+    "noDayEndDesc": "Hîn karekî dawîya rojê nehat kirin",
+    "countRequired": "Berî girtina rojê jimartina hemû veznayan pêwîst e",
+    "countedAmount": "Tutara jimartî",
+    "systemAmount": "Balansa pergalê",
+    "countHint": "Berî girtina rojê her vezneyê bijmire. Cûdahî tê tomarkirin û piştî girtinê fiş nayê birîn.",
+    "dayLocked": "Dawîya rojê hate girtin. Fişên nû nayên birîn."
   },
   "admin": {
     "title": "Birêvebirî",
@@ -1429,7 +1476,28 @@
       "CHF": "Frangê Swîsrê",
       "JPY": "Yenê Japonî",
       "RUB": "Rûbleya Rûsî",
-      "CNY": "Yuanê Çînî"
+      "CNY": "Yuanê Çînî",
+      "AUD": "Dolara Awistralyayê",
+      "CAD": "Dolara Kanadayê",
+      "BHD": "Dînarê Bahreynê",
+      "OMR": "Riyalê Umanê",
+      "QAR": "Riyalê Qeterê",
+      "JOD": "Dînarê Urdunê",
+      "LBP": "Lîreya Lubnanê",
+      "SYP": "Lîreya Sûriyeyê",
+      "EGP": "Lîreya Misrê",
+      "INR": "Rûpiya Hindistanê",
+      "PKR": "Rûpiya Pakistanê",
+      "SEK": "Krona Swêdê",
+      "NOK": "Krona Norwecê",
+      "DKK": "Krona Danîmarkayê",
+      "PLN": "Zlotiya Polonyayê",
+      "AZN": "Manatê Azerbaycanê",
+      "GEL": "Lariyê Gurcistanê",
+      "BAM": "Marka Bosnayê",
+      "XAU": "Ons zêr",
+      "XAG": "Ons zîv",
+      "TRY": "Lîreya Tirkî"
     }
   },
   "display": {
@@ -1445,7 +1513,13 @@
     "exchangeRateDisplay": "Şopa rêjeya pereyê",
     "defaultOfficeName": "HATWAN EXCHANGE For Money Exchange and Transfer",
     "currencyPair": "Cotê pereyê",
-    "phone": "Telefon"
+    "phone": "Telefon",
+    "nowServing": "Niha tê gazîkirin",
+    "pleaseProceed": "Ji kerema xwe biçin gişeyê",
+    "announceCall": "Xerîdarê {{code}}, ji kerema xwe biçin gişeya {{counter}}",
+    "rateUp": "Bilind bû",
+    "rateDown": "Daketi",
+    "rateFlat": "Neguherti"
   },
   "queue": {
     "take": "Rêzê bigire",
@@ -1680,7 +1754,7 @@
         },
         "s1": {
           "b0": "Ji şerîta fîltreya jorîn navbera dîrokê hilbijêrin an jî bişkoja \"Îro\" bikirtînin.",
-          "b1": "Bi \"Hemû / 🇹🇷 Tirkiye / 🇮🇶 Iraq\" herêmê fîltre bikin.",
+          "b1": "Di hilbijêrê şaxê yê jorîn de pêşî welat, paşê şaxê hilbijêrin.",
           "b2": "Li kartên KPI bikirtînin da ku biçin rapora hûrgulî ya têkildar.",
           "b3": "Şaxan ji navnîşên \"Performansa Herî Baş\" û \"Performansa Nizm\" bidin ber hev."
         },
@@ -2189,8 +2263,220 @@
           "b1": "Mîqdara derketinê nikare neyînî be, nikare ji balansa emanetê mezintir be (pergal kontrol dike).",
           "b2": "Hemû derketin di têketina çavdêriyê de tên nivîsandin."
         }
+      },
+      "markets": {
+        "s0": {
+          "body": "Ji bo şopandina bihayên zindî yên dövîz, zêr û parîteyê, hesabkirina mîqdaran û danîna alarma bihayê tê bikaranîn."
+        },
+        "s1": {
+          "b0": "Di hilbijartina Bazar de bihayên kirîn/firotin û guherînê bişopînin.",
+          "b1": "Di hilbijartina Veguhêr de mîqdar, alî û milk hilbijêrin da ku hevwate were hesabkirin.",
+          "b2": "Milkekê vekin û bihayek armanc binivîsin da ku alarm were zêdekirin."
+        }
+      },
+      "arbitrage": {
+        "s0": {
+          "body": "Ji bo ji xerîdar dövîzekê girtin û dövîzeke din dayîn tê bikaranîn. Berdêla IQD bi fîşa vezneyê tê tomar kirin."
+        },
+        "s1": {
+          "b0": "Dövîza hatiye girtin û hatiye dayîn hilbijêrin; heman cins nayê hilbijartin.",
+          "b1": "Mîqdara hatiye girtin binivîsin; mîqdara hember û berdêla IQD otomatîk tê hesabkirin.",
+          "b2": "Heke pêwîst be navê xerîdar û nasnameyê tarayin an binivîsin.",
+          "b3": "Arbitrajê tomar bikin; di lîsteya dawî de xuya dibe."
+        }
+      },
+      "goldCounter": {
+        "s0": {
+          "body": "Tezgaha zêrker e: ji menuya aliyê destpêkê berhemê bigere û hilbijêre da bifiroşî, her wiha kirîn, hurde, eyar, destmiz û fire. Berhema nû û kirîna firoşyarê mezin bi fatura kirînê ye. Mîqdar bi pereyê şaxê (IQD an TRY) tê nîşandan."
+        },
+        "s1": {
+          "b0": "Ji menuya aliyê destpêkê firotinê dest pê bike an kirîn, firotin, hurde binivîse.",
+          "b1": "Gramê saf û mîqdara neqd (IQD an TRY) kontrol bike û tomar bike.",
+          "b2": "Ji bo berhema nû an kirîna firoşyarê mezin ji menuyê fatura kirînê veke."
+        }
+      },
+      "rateRawFree": {
+        "s0": {
+          "body": "Ji bo nivîsandin û nûvekirina kurên bazara serbest ên xam li gor şaxê tê bikaranîn. Ev kur çavkaniya bihayê vezneyê ne."
+        },
+        "s1": {
+          "b0": "Şax û pereyê hilbijêrin.",
+          "b1": "Kura xam a kirîn û firotinê binivîsin.",
+          "b2": "Tomar bikin; tablo tavilê nûve dibe."
+        }
+      },
+      "rateOld": {
+        "s0": {
+          "body": "Ji bo kontrolkirina kurên berê li gor dîrok û cureyê (xam, serbest, girtin) tê bikaranîn."
+        },
+        "s1": {
+          "b0": "Navbera dîrokê û cureya kurê hilbijêrin.",
+          "b1": "Di tabloyê de nirxên kirîn/firotinê yên berê bidin ber hev."
+        }
+      },
+      "rateClosing": {
+        "s0": {
+          "body": "Ji bo tomarkirina kurên girtina dawiya rojê û dîtina girtinên berê tê bikaranîn."
+        },
+        "s1": {
+          "b0": "Kurên girtinê li gor pereyê binivîsin an kontrol bikin.",
+          "b1": "Tomar bikin da ku raporên dawiya rojê kura girtinê bikar bînin."
+        }
+      },
+      "reportCommission": {
+        "s0": {
+          "body": "Dahata komîsyonê ya ji hewalename û danûstandinên din li gor dîrok û şaxê rêz dike."
+        },
+        "s1": {
+          "b0": "Navbera dîrokê û fîltera şaxê hilbijêrin.",
+          "b1": "Komîsyona giştî û hûrguliyên rêzan kontrol bikin; heke pêwîst be derxînin."
+        }
+      },
+      "fifoProfit": {
+        "s0": {
+          "body": "Firotin li hember lotên kirînê yên herî kevn têne hevberkirin. Mesref, qezenca pêkhatî û mîqdara mayî bi hev re xuya dibin."
+        },
+        "s1": {
+          "b0": "Fîltera dîrok û şaxê bicîh bikin.",
+          "b1": "Mesref û qezenca pêkhatî li gor lotê kontrol bikin."
+        }
+      },
+      "exchangeXml": {
+        "s0": {
+          "body": "Ji bo dakêşana belgeya dövîzê ya rojane ya buroyê wek XML tê bikaranîn. Şandina zindî nîn e."
+        },
+        "s1": {
+          "b0": "Dîrok û şaxê hilbijêrin.",
+          "b1": "Bi dakêşana XML pelê tomar bikin."
+        }
+      },
+      "emanetNew": {
+        "s0": {
+          "body": "Ji bo pere an madenê hêja yê ku xerîdar dihêle tomarê emaneta nû çêdike."
+        },
+        "s1": {
+          "b0": "Xerîdar hilbijêrin.",
+          "b1": "Cins, mîqdar/gram û ravekirinê binivîsin.",
+          "b2": "Piştî tomarkirinê dikeve lîsteya emanetê; bakiye tê nûvekirin."
+        }
+      },
+      "incomingRemittance": {
+        "s0": {
+          "body": "Ji bo qebûlkirina hewaleya hatiye bi rêya muhabîr, çêkirina koda radestkirinê û dayîna wergir tê bikaranîn."
+        },
+        "s1": {
+          "b0": "Heke pêwîst be tomara muhabîr zêde bikin.",
+          "b1": "Şander, wergir û mîqdarê binivîsin, tomar bikin û koda radestkirinê not bikin.",
+          "b2": "Dema wergir hat, bi kodê bidin an tomarê betal bikin."
+        }
+      },
+      "watchlist": {
+        "s0": {
+          "body": "Lîsteya şopandinê ya buroyê digire, navan kontrol dike û sînorê nasnameyê bi rê ve dibe. Lîsteyên derve nayên kopîkirin."
+        },
+        "s1": {
+          "b0": "Sînorê nasnameyê bi IQD tomar bikin.",
+          "b1": "Navekê kontrol bikin ka lihevhatin heye.",
+          "b2": "Heke pêwîst be kesekê têxin lîsteyê an tomarê pasîf bikin."
+        }
+      },
+      "goldStock": {
+        "s0": {
+          "body": "Kartên berhema zêrker, wêne û stoka firotinê dişopîne. Têketina firoşyarê mezin bi fatura kirînê ye; rastkirina stokê li vê rûpelê dimîne."
+        },
+        "s1": {
+          "b0": "Karta berhemê li vê rûpelê an ji menuya tezgahê bi fatura kirînê veke.",
+          "b1": "Ji bo kirîna firoşyarê mezin here fatura kirînê; stok bi faturayê zêde dibe.",
+          "b2": "Piştî cudahiya hejmartinê stokê bigihîne mîqdara hedef; firotin li tezgahê ye."
+        }
+      },
+      "goldPurchase": {
+        "s0": {
+          "body": "Fatura kirîna ji firoşyarê mezin e. Cari, rêz, mesref, IQD an TRY, mîqdara dayî û deynê vekirî li vir tên tomarkirin; stok zêde dibe."
+        },
+        "s1": {
+          "b0": "Karta cari ya firoşyarê mezin hilbijêre an yekî nû zêde bike.",
+          "b1": "Berhema heyî hilbijêre an karta berhema nû, hejmar/gram û mesrefê binivîse.",
+          "b2": "Mîqdara dayî binivîse; mayî wekî deyn li cariya firoşyarê mezin tê nivîsandin. Paşê jî dikare were dayîn."
+        }
+      },
+      "goldDebts": {
+        "s0": {
+          "body": "Balansa cari ya firoşyarê mezin, faturayên kirînê yên vekirî û deynê IQD/TRY nîşan dide."
+        },
+        "s1": {
+          "b0": "Bi navê firoşyarê mezin bigere.",
+          "b1": "Deynê fatura vekirî bibîne; dayînê ji lîsteya fatura kirînê bike."
+        }
+      },
+      "goldWorkshop": {
+        "s0": {
+          "body": "Open a repair or workshop job. Incoming grams, purity, craftsman, labor and due date are stored. Status moves received, in progress, ready, delivered."
+        },
+        "s1": {
+          "b0": "Choose repair or workshop.",
+          "b1": "Enter product name, grams and labor, then save.",
+          "b2": "Enter outgoing grams and advance the status; loss is calculated automatically."
+        }
+      },
+      "goldCount": {
+        "s0": {
+          "body": "An open count slip freezes showcase stock. Enter counted pieces or grams; posting sets stock to the counted target."
+        },
+        "s1": {
+          "b0": "Open a count slip. Only one slip can stay open.",
+          "b1": "Enter and save the counted amount on each line.",
+          "b2": "Post the count; differences become stock adjustments."
+        }
+      },
+      "goldReports": {
+        "s0": {
+          "body": "Summarizes showcase fine grams, counter buys and sells in the selected dates, open jobs and the last count difference."
+        },
+        "s1": {
+          "b0": "Select the date range.",
+          "b1": "Check fine stock and period amounts.",
+          "b2": "On each product row see barcode, millesimal fineness and fine grams."
+        }
       }
-    }
+    },
+    "markets.title": "Bazar",
+    "markets.summary": "Bihayên zindî yên dövîz, zêr û parîteyê bişopînin; veguhêr û alarmên bihayê bikar bînin.",
+    "arbitrage.title": "Arbitraj",
+    "arbitrage.summary": "Dövîzekê bistînin û dövîzeke din bidin. Berdêla IQD wek fîşa vezneyê tê tomar kirin.",
+    "goldCounter.title": "Tezgaha zêr",
+    "goldCounter.summary": "Li tezgaha zêrker kirîn, firotin û hurdeyê bike. Mîqdar dikare IQD an TRY be.",
+    "rateRawFree.title": "Kura serbest a xam",
+    "rateRawFree.summary": "Kurên bazara serbest ên xam li gor şaxê binivîsin û nûve bikin.",
+    "rateOld.title": "Kurên kevn",
+    "rateOld.summary": "Tomarên kurê yên berê li gor dîrok û cureyê kontrol bikin.",
+    "rateClosing.title": "Kura girtinê",
+    "rateClosing.summary": "Kurên girtina dawiya rojê tomar bikin û girtinên berê bibînin.",
+    "reportCommission.title": "Rapora dahata komîsyonê",
+    "reportCommission.summary": "Komîsyonên hewalename û danûstandinan li gor dîrok û şaxê bibînin.",
+    "fifoProfit.title": "Qezenca FIFO",
+    "fifoProfit.summary": "Firotin ji lotên kirînê yên herî kevn têne daketin da ku qezenca pêkhatî were hesabkirin.",
+    "exchangeXml.title": "Belgeya XML a dövîzê",
+    "exchangeXml.summary": "Belgeya dövîzê ya rojane ya buroyê wek XML dakêşin. Şandina zindî ya rêxistina bacê nîn e.",
+    "emanetNew.title": "Emaneta nû",
+    "emanetNew.summary": "Ji bo pere an madenê hêja yê xerîdar tomarê emanetê vekin.",
+    "incomingRemittance.title": "Hewaleya hatî",
+    "incomingRemittance.summary": "Hewaleya muhabîr qebûl bikin, koda radestkirinê çêkin û bidin wergir.",
+    "watchlist.title": "Kontrola lîsteya şopandinê",
+    "watchlist.summary": "Lîsteya şopandinê ya buroyê bi rê ve bibin, navan kontrol bikin û sînorê nasnameyê saz bikin.",
+    "goldStock.title": "Stoka zêr",
+    "goldStock.summary": "Karta berhema zêrker, wêne û stoka firotinê. Kirîna ji firoşyarê mezin bi fatura kirînê ye.",
+    "group.gold": "Zêr",
+    "goldPurchase.title": "Fatura kirînê",
+    "goldPurchase.summary": "Ji firoşyarê mezin berhem bistîne; berhema nû, stok û deynê vekirî li vir tên tomarkirin.",
+    "goldDebts.title": "Deynên firoşyarên mezin",
+    "goldDebts.summary": "Balansa cari ya firoşyarê mezin û faturayên kirînê yên vekirî bişopîne.",
+    "goldWorkshop.title": "Repair and workshop",
+    "goldWorkshop.summary": "Track customer repairs and workshop jobs with grams in and out.",
+    "goldCount.title": "Stock count",
+    "goldCount.summary": "Count showcase stock; posting applies stock adjustments.",
+    "goldReports.title": "Jeweler report",
+    "goldReports.summary": "See fine stock, period trades, open jobs and last count differences."
   },
   "transfer": {
     "title": "Şandina Pereyan",
@@ -2322,5 +2608,440 @@
     "settingsDesc": "EXPAY Exchange li ser ekrana sereke ya vê amûrê zêde bike. Piştî sazkirinê wek sepanekê vedibe.",
     "installed": "Li ser vê amûrê wek sepan vekirî ye",
     "installUnavailable": "Gerok hîn sazkirinê pêşkêş nekiriye. Ji menuya gerokê Zêde bike ser Ekrana Sereke bikar bîne."
+  },
+  "arbitrage": {
+    "title": "Arbîtraj",
+    "subtitle": "Guhertina dirav-bi-dirav. Aliyê IQD bi fişa vezneyê tê kirin.",
+    "form": "Arbîtraja nû",
+    "fromCurrency": "Dirava hatî",
+    "toCurrency": "Dirava dayî",
+    "fromAmount": "Mîqdara hatî",
+    "quote": "Mîqdara hember: {{toAmount}} {{toCurrency}} · Berdêla IQD {{iqd}}",
+    "customer": "Navê xerîdar",
+    "save": "Arbîtrajê tomar bike",
+    "saved": "Arbîtraj hat tomar kirin",
+    "recent": "Karên dawî"
+  },
+  "gold": {
+    "title": "Tezgaha zêr",
+    "subtitle": "Tezgaha zêrker: kirîn, firotin, hurde, ayar, karkerî û fire. Ji tomara emanetê cuda ye.",
+    "form": "Karê tezgahê",
+    "metal": "Maden",
+    "prepareTill": "Kaseya madenê ya bê mîqdar amade bike",
+    "tillReady": "Kaseya madenê amade ye. Ger çekmece girtî be ji ekrana vezneyê veke.",
+    "tillMissing": "Kaseya madenê hîn amade nîne.",
+    "retryTill": "Dîsa biceribîne",
+    "grams": "Gram",
+    "purity": "Mîlyem / ayar",
+    "rate": "Rêjeya gramê saf ({{currency}})",
+    "iqdAmount": "Mîqdara IQD",
+    "save": "Kar tomar bike",
+    "saved": "Karê tezgahê hat tomar kirin",
+    "recent": "Karên tezgahê yên dawî",
+    "ayar": "Ayar",
+    "ayar24": "24 ayar",
+    "ayar22": "22 ayar",
+    "ayar21": "21 ayar",
+    "ayar18": "18 ayar",
+    "ayar14": "14 ayar",
+    "ayar8": "8 ayar",
+    "silver999": "Zîv 999",
+    "silver925": "Zîv 925",
+    "goldItem": "Zêr",
+    "silverItem": "Zîv",
+    "fineGrams": "Gramê saf",
+    "unitPrice": "Bihayê yekîneyê",
+    "stock": "Stoka madenê",
+    "goldStock": "Stoka zêr",
+    "silverStock": "Stoka zîv",
+    "drawerStock": "Çekmece",
+    "iqdCash": "Kaseya IQD",
+    "print": "Fîşê çap bike",
+    "void": "Betal bike",
+    "voided": "Karê tezgahê hat betal kirin",
+    "customer": "Mişterî",
+    "openDrawersHint": "Ji bo kiryarê divê çekmeceyên {{currency}} û maden vekirî bin. Çekmeceya girtî, neqda kêm an stoka kêm tê redkirin.",
+    "buyGold": "Kirîna zêr",
+    "sellGold": "Firotina zêr",
+    "scrapBuy": "Kirîna hurdeyê",
+    "product": "Berhem",
+    "productGram": "Gram",
+    "productBracelet": "Bazîn",
+    "productQuarter": "Çarêk",
+    "productHalf": "Nîv",
+    "productFull": "Tam",
+    "productAta": "Ata / Cumhuriyet",
+    "productScrap": "Hurde",
+    "quantity": "Hejmar",
+    "standardWeight": "Giraniya standard",
+    "fireGrams": "Fire (g)",
+    "firePercent": "Fire %",
+    "labor": "Destmiz ({{currency}})",
+    "laborMode": "Aliyê karkeriyê",
+    "laborNone": "Karkerî tune",
+    "laborAdd": "Li mîqdarê zêde bike",
+    "laborDeduct": "Ji mîqdarê kêm bike",
+    "netGrams": "Grama net",
+    "metalAmount": "Mîqdara madenê",
+    "customerSearch": "Mişteriyê cari",
+    "customerSearchHint": "Nav binivîse an cariyê bigere",
+    "clearCustomer": "Hilbijartina cariyê rake",
+    "noRecent": "Hîn karê tezgahê tune",
+    "voidConfirm": "Ev karê tezgahê were betal kirin? Kase û stok bi tomara berevajî tê rast kirin.",
+    "catalog": "Menûya berheman",
+    "catalogHint": "Ji bo firotinê berhemê bigere û hilbijêre. Berhema nû di fatura kirînê de tê zêdekirin.",
+    "openCatalog": "Berhemê bigere û hilbijêre",
+    "catalogSearch": "Berhemê bigere",
+    "catalogSearchPlaceholder": "Nav, ayar an berhemê bigere",
+    "catalogNoMatch": "Ji vê lêgerînê re berhem tune",
+    "clearCatalog": "Hilbijartina katalogê rake",
+    "marketProduct": "Zêrê bazar / dövîzê",
+    "marketProductHint": "Zêrê gram, zînet an berhemên din ên bazarê hilbijêrin. Gramê bi destan binivîsin.",
+    "productName": "Navê berhemê",
+    "productImage": "Wêneyê berhemê",
+    "addProduct": "Berhemê tomar bike",
+    "productSaved": "Berhema vitrînê hat tomar kirin",
+    "imageRequired": "Wêneyê berhemê hilbijêre",
+    "noCatalog": "Hîn berhema firotinê tune",
+    "selectProduct": "Ji bo firotinê berhemê hilbijêre",
+    "stockIn": "Stokê têxe",
+    "stockInSave": "Têxe",
+    "stockInSaved": "Stoka berhemê hat nûkirin",
+    "selectedProduct": "Berhema hilbijartî",
+    "catalogStockShort": "Stoka berhema hilbijartî ji bo vê firotinê têrê nake.",
+    "openStockPage": "Biçe rûpela berhem û stokê",
+    "openCounterPage": "Biçe tezgaha zêr",
+    "stockTitle": "Stoka zêr",
+    "stockSubtitle": "Karta berhema zêrker, wêne û stoka firotinê. Kirîna ji firoşyarê mezin bi fatura kirînê ye.",
+    "addProductTitle": "Karta berhemê lê zêde bike",
+    "stockListTitle": "Berhemên tomarî",
+    "stockDrawerHint": "Ji bo têxistin an sererastkirina stokê çekmeceya madenê divê vekirî be.",
+    "stockAdjust": "Stokê sererast bike",
+    "stockAdjustSave": "Sererast bike",
+    "stockAdjustSaved": "Stoka berhemê hat sererastkirin",
+    "quoteCash": "Kaseya {{currency}}",
+    "quoteAmount": "Mîqdara {{currency}}",
+    "openPurchaseInvoice": "Fatura kirînê",
+    "openCariBalances": "Balansên cari",
+    "purchaseNav": "Kurterêyên fatura kirînê",
+    "stockNav": "Kurterêyên stokê",
+    "debtsNav": "Kurterêyên deynan",
+    "counterNav": "Kurterêyên tezgahê",
+    "jumpCounter": "Tezgah",
+    "jumpStock": "Stok",
+    "jumpCari": "Cari",
+    "jumpPurchase": "Kirîn",
+    "addProductFromMenu": "Berhema nû zêde bike",
+    "stockInViaInvoice": "Stokê bi fatura kirînê têxe",
+    "purchaseTitle": "Fatura kirînê",
+    "purchaseSubtitle": "Ji firoşyarê mezin berhem bistîne. Karta berhema nû, stok û deynê vekirî di vê faturayê de tên tomarkirin.",
+    "purchaseForm": "Agahiyên faturayê",
+    "wholesaler": "Firoşyarê mezin",
+    "wholesalerSelect": "Firoşyarê mezin hilbijêre",
+    "invoiceCurrency": "Pereyê faturayê",
+    "wholesalerNamePlaceholder": "Navê firoşyarê mezin ê nû",
+    "addWholesaler": "Firoşyarê mezin zêde bike",
+    "wholesalerBalance": "Balansa cari",
+    "invoiceLine": "Rêz",
+    "removeLine": "Rêzê jê bibe",
+    "existingProduct": "Berhema tomarkirî",
+    "newProductOnInvoice": "Berhema nû",
+    "unitCost": "Mesrefa yekîneyê",
+    "addInvoiceLine": "Rêza berhema tomarkirî",
+    "addNewProductLine": "Rêza berhema nû",
+    "paidAmount": "Mîqdara dayî",
+    "invoiceNote": "Not",
+    "invoiceTotal": "Tevahiya faturayê",
+    "unpaidAmount": "Deynê vekirî",
+    "savePurchase": "Faturayê tomar bike",
+    "recentPurchases": "Faturayên kirînê yên dawî",
+    "noPurchases": "Hîn fatura kirînê tune",
+    "payInvoice": "Dayîn",
+    "payInvoiceSave": "Bide",
+    "invoiceSettled": "Fatura hate girtin",
+    "wholesalerSaved": "Firoşyarê mezin hate tomarkirin",
+    "wholesalerRequired": "Firoşyarê mezin hilbijêre",
+    "purchaseSaved": "Fatura kirînê hate tomarkirin",
+    "purchasePaid": "Dayîna faturayê hate tomarkirin",
+    "debtsTitle": "Deynên firoşyarên mezin",
+    "debtsSubtitle": "Balansa cari ya firoşyarê mezin, faturayên kirînê yên vekirî û deynê IQD/TRY.",
+    "wholesalerSearch": "Bi navê firoşyarê mezin bigere",
+    "debtsList": "Cariyên firoşyarên mezin",
+    "noWholesalerDebt": "Firoşyarê mezin ê tomarkirî tune",
+    "quoteOutstanding": "Balansa {{currency}}",
+    "noOpenInvoice": "Fatura vekirî tune",
+    "barcode": "Barkod",
+    "modelCode": "Model",
+    "milyem": "Mîlyem",
+    "noBarcode": "Bê barkod",
+    "saveCard": "Kartê tomar bike",
+    "cardSaved": "Karta hilberê hate nûkirin",
+    "jewelerNav": "Kurterêyên zêrker",
+    "jumpWorkshop": "Tamîr",
+    "jumpCount": "Jimartin",
+    "jumpReports": "Rapor",
+    "openWorkshop": "Tamîr û atölye",
+    "openCount": "Jimartina vitrînê",
+    "openReports": "Rapora zêrker",
+    "workshopTitle": "Tamîr û atölye",
+    "workshopSubtitle": "Tamîra xerîdar û fermana atölyeyê, ji kirîn-firotina tezgahê cuda ye.",
+    "jobForm": "Fermana kar",
+    "jobRepair": "Tamîr",
+    "jobWorkshop": "Atölye",
+    "craftsman": "Hoste",
+    "gramsIn": "Gramê ketinê",
+    "gramsOut": "Gramê derketinê",
+    "dueDate": "Dîroka radestkirinê",
+    "note": "Not",
+    "saveJob": "Fermanê tomar bike",
+    "jobSaved": "Fermana kar hate tomarkirin",
+    "jobUpdated": "Fermana kar hate nûkirin",
+    "openJobs": "Karên vekirî",
+    "noJobs": "Fermana vekirî tune",
+    "jobStatus": {
+      "RECEIVED": "Hat wergirtin",
+      "IN_PROGRESS": "Di pêvajoyê de",
+      "READY": "Amade",
+      "DELIVERED": "Hate radestkirin",
+      "CANCELLED": "Betal"
+    },
+    "countTitle": "Jimartina vitrînê",
+    "countSubtitle": "Stoka pergalê cemidîne, jimartina fîzîkî binivîse, cudahiyan bişîne.",
+    "openCountSlip": "Fîşa jimartinê veke",
+    "postCount": "Jimartinê bigire",
+    "countOpened": "Fîşa jimartinê vebû",
+    "countPosted": "Jimartin hate girtin û stok nû bû",
+    "countOpen": "Vekirî",
+    "countPostedStatus": "Girtî",
+    "countLines": "Rêzên jimartinê",
+    "noCount": "Fîşa jimartinê tune",
+    "countDiffs": "{{count}} cudahî",
+    "systemStock": "Pergal",
+    "countedStock": "Hatiye jimartin",
+    "saveCountLine": "Rêzê tomar bike",
+    "reportsTitle": "Rapora zêrker",
+    "reportsSubtitle": "Stoka has, kirîn-firotina heyamê, karên vekirî û cudahiya jimartina dawî.",
+    "dateFrom": "Destpêk",
+    "dateTo": "Dawî",
+    "stockHas": "Stoka has",
+    "stockHasList": "Lîsteya has a hilberan",
+    "lastCount": "Jimartina dawî",
+    "countDiffLabel": "rêza cudahiyê"
+  },
+  "incoming": {
+    "title": "Hawala hatî",
+    "subtitle": "Balansa muhabirê ji tevgeran tê xwendin. Dayîn çekmeceya vekirî û pereyê têr dixwaze.",
+    "correspondent": "Muhabir",
+    "code": "Kod",
+    "name": "Nav",
+    "addCorrespondent": "Muhabirê zêde bike",
+    "correspondentSaved": "Muhabir hat tomar kirin",
+    "receive": "Qebûlkirina hawaleyê",
+    "amount": "Mîqdar",
+    "beneficiary": "Wer gir",
+    "sender": "Şander",
+    "save": "Hawale tomar bike",
+    "received": "Hawale hat wergirtin. Koda radestkirinê: {{code}}",
+    "list": "Hawale yên hatî",
+    "pickup": "Koda radestkirinê",
+    "payout": "Bide",
+    "paid": "Hawale hat dayîn",
+    "cancel": "Betal bike",
+    "cancelled": "Hawale hat betal kirin"
+  },
+  "watchlist": {
+    "title": "Kontrola cezayan",
+    "subtitle": "Lîsteya çavdêriyê ya herêmî. Lîsteyên derve nayên kopîkirin; buro tomarên xwe digire.",
+    "kycThreshold": "Sînorê nasnameyê",
+    "kycSettingsDesc": "Li jor vê mîqdara IQD cure û hejmara nasnameyê mecbûrî ye.",
+    "currentThreshold": "Sînorê niha",
+    "thresholdSaved": "Sînorê nasnameyê hat tomar kirin",
+    "kycRequired": "Sînorê nasnameyê derbas bû ({{amount}} IQD). Cure û hejmara nasnameyê mecbûrî ye.",
+    "screen": "Navê kontrol bike",
+    "runScreen": "Kontrol bike",
+    "blocked": "Di lîsteya çavdêriyê de ye",
+    "clear": "Lihevhatin tune",
+    "add": "Têxe lîsteyê",
+    "fullName": "Nav û paşnav",
+    "aliases": "Navên din",
+    "save": "Tomarê zêde bike",
+    "saved": "Tomara çavdêriyê hat zêdekirin",
+    "deactivate": "Pasîf bike",
+    "activate": "Çalak bike"
+  },
+  "fifo": {
+    "title": "Qezenca FIFO",
+    "subtitle": "Firotin ji lotên kirînê yên herî kevn tê kêmkirin da qezenca pêkhatî were hesabkirin.",
+    "costOfSold": "Mesrefa firotinê",
+    "realized": "Qezenca pêkhatî",
+    "remaining": "Mîqdara mayî"
+  },
+  "xml": {
+    "title": "E-fatura / XML",
+    "subtitle": "Belgeya rojane ya buroyê wek XML tê daxistin. Şandina zindî ya saziyê tune.",
+    "download": "XML daxîne"
+  },
+  "mobile": {
+    "openMobile": "Dîtina mobîl veke",
+    "live": "ZINDÎ",
+    "guest": "Mêvan",
+    "defaultOffice": "EXPAY Exchange",
+    "navMarkets": "Bazar",
+    "navConverter": "Veguherîner",
+    "navAlarms": "Alarm",
+    "navQueue": "Dorê bigire",
+    "navSummary": "Kurte",
+    "navVezne": "Kasa",
+    "navCount": "Hejmartin",
+    "navTransfer": "Transfer",
+    "catFx": "Dirav",
+    "catGold": "Zêr",
+    "catParity": "Cot",
+    "favorites": "Bijare",
+    "liveMarket": "Bazara zindî",
+    "searchAssets": "Bigere (USD, Gram...)",
+    "converterTitle": "Veguherînera dirav û zêr",
+    "equivalent": "Beramber",
+    "unitRate": "Nirxa yekîneyê",
+    "myAlarms": "Alarmên bihayê min",
+    "alarmHint": "Li ser her dirav an zêrê bitikîne û ji hûrguliyê alarmê zêde bike.",
+    "noAlarms": "Hîn alarm tune.",
+    "alarmAdded": "Alarma {{code}} hate zêdekirin: {{target}}",
+    "alarm": "Alarm",
+    "targetPrice": "Bihayê armanc...",
+    "queueWait": "Li benda bangê",
+    "waitingCount": "{{count}} kes li bendê ne",
+    "takeTicket": "Bilêta dorê ya nû bigire",
+    "dailyTurnover": "Ciroya rojane",
+    "spreadProfit": "Mesref / Spread",
+    "txCount": "Hejmara kiryaran",
+    "activeBranch": "Şaxên çalak",
+    "selectBranch": "Şaxê hilbijêre",
+    "newReceipt": "+ Fîşa kasayê ya nû",
+    "banknoteCount": "Hejmartina banknotan",
+    "fxIn": "Ketin",
+    "fxOut": "Derketin",
+    "shortcutRates": "Nirx",
+    "shortcutCash": "Kasa",
+    "shortcutReports": "Rapor",
+    "shortcutAccounting": "Muhasebe",
+    "recentTx": "Kiryaranên dawî",
+    "noRecentTx": "Hîn kiryar tune",
+    "ownAccounts": "Kurteya hesabê",
+    "showingOwnData": "Tenê şax, kasa û hesabên cari yên ku destûra we heye tên nîşandan.",
+    "roleAdmin": "Dîtina rêveber",
+    "roleBranch": "Dîtina şaxê",
+    "roleCari": "Dîtina hesabê cari",
+    "scopeThisBranch": "Şaxa hilbijartî",
+    "scopeAllBranches": "Hemû şax",
+    "tabCash": "Kasa",
+    "tabCari": "Cari",
+    "tabReceipts": "Fîş",
+    "accountStatus": "Rewşa hesabê",
+    "accountMovements": "Tevgerên hesabê",
+    "movementDetail": "Hûrguliya tevgerê",
+    "movementDetailHint": "Dîrok, hesab, mîqdar û ravekirin",
+    "openMovementDetail": "Hûrguliya tevgerê veke",
+    "chartCashTitle": "Balansa kasayê",
+    "chartCariTitle": "Balansa cari",
+    "chartCashIqd": "Balansa kasayê (beramberî IQD)",
+    "chartCariIqd": "Balansa cari (beramberî IQD)",
+    "chartReceiptsTitle": "Belavkirina kirîn / firotin",
+    "last7Days": "7 rojên dawî",
+    "last7DaysIqd": "7 rojên dawî (IQD)",
+    "noMovements": "Tevger tune",
+    "searchCari": "Cari bigere",
+    "selectCustomer": "Mişterî hilbijêre",
+    "allCustomers": "Hemû cari",
+    "customerBalance": "Balansa cari",
+    "customerCount": "Hejmara cari",
+    "cariHint": "Têketina mişterî tune. Hesabê cari yê vê şaxê hilbijêrin da tevgerên wî bibînin.",
+    "openDrawers": "Kaseya vekirî",
+    "closedDrawers": "Kaseya girtî",
+    "cashIn": "Têketin",
+    "cashOut": "Derketin",
+    "debit": "Deyn",
+    "credit": "Alacak",
+    "posted": "Tomarkirî",
+    "navMenu": "Pêşek",
+    "allOperations": "Hemû kiryar",
+    "scanId": "Nasnameyê bixwîne",
+    "scanIdHint": "Nasnameyê ber bi kamerayê ve bigire an ji galeriyê hilbijêre",
+    "scanCapture": "Wêne bigire",
+    "scanUse": "Bikar bîne",
+    "scanFailed": "Nasname nehat xwendin. Wêneyekî zelaltir bigire.",
+    "scanCameraDenied": "Destûra kamerayê nehat dayîn. Tu dikarî ji galeriyê wêne hilbijêrî.",
+    "scanProcessing": "Tê xwendin...",
+    "scanFromGallery": "Galerî",
+    "buyOp": "KIRÎN",
+    "sellOp": "FIROTIN",
+    "idOptional": "Nasname (vebijarkî)",
+    "idCard": "Nasname",
+    "passport": "Pasaport",
+    "driverLicense": "Ehliyet",
+    "idNumber": "Hejmara nasnameyê",
+    "cutReceipt": "Fîşê bibire û 80mm pêşdîtin",
+    "fullReceiptForm": "Forma fîşê ya tevahî veke",
+    "openDrawer": "Çekmeceyê veke",
+    "drawerOpened": "Çekmece hate vekirin",
+    "needBranch": "Şax nehatiye hilbijartin",
+    "denomCount": "Hejmartina kupuran",
+    "systemBalance": "Balansa pergalê",
+    "diff": "Cudahî",
+    "confirmCount": "Hejmartinê piştrast bike",
+    "countSaved": "Hejmartin hate tomarkirin",
+    "drawerMove": "Çekmece↔",
+    "mainCash": "Kasa sereke",
+    "remit": "Hewale",
+    "sourceDrawer": "Çekmeceya çavkanî",
+    "targetDrawer": "Çekmeceya armanc",
+    "targetAccount": "Hesabê kasa sereke",
+    "searchCustomer": "Şanderê bigere",
+    "sender": "Şander",
+    "newCustomer": "Navê mişteriyê nû",
+    "createCustomer": "Mişterî çêke",
+    "receiverName": "Navê wergir",
+    "receiverPhone": "Telefona wergir",
+    "needSender": "Şanderekî hilbijêre",
+    "startTransfer": "Transferê dest pê bike",
+    "transferStarted": "Daxwaza transferê hate çêkirin",
+    "fullTransferForm": "Forma hewaleyê ya tevahî veke",
+    "fullErp": "Panela rêveberiyê ya tevahî",
+    "category": "Kategorî",
+    "derivedRate": "Ji nirxa onseyê hatiye derxistin",
+    "low": "Nizm",
+    "high": "Bilind",
+    "changePct": "Cudahî %",
+    "goldOunce": "Ons zêr",
+    "silverOunce": "Ons zîv",
+    "gramGold": "Gram zêr (24K)",
+    "quarterGold": "Çaryek zêr",
+    "halfGold": "Nîv zêr",
+    "fullGold": "Zêrê tam",
+    "ataGold": "Ata",
+    "bracelet22": "Bazina 22 ayar",
+    "silverGram": "Zîv (Gram)",
+    "currencies": {
+      "AUD": "Dolara Awistralyayê",
+      "CAD": "Dolara Kanadayê",
+      "BHD": "Dînarê Bahreynê",
+      "OMR": "Riyalê Umanê",
+      "QAR": "Riyalê Qeterê",
+      "JOD": "Dînarê Urdunê",
+      "LBP": "Lîreya Lubnanê",
+      "SYP": "Lîreya Sûriyeyê",
+      "EGP": "Lîreya Misrê",
+      "INR": "Rûpiya Hindistanê",
+      "PKR": "Rûpiya Pakistanê",
+      "SEK": "Krona Swêdê",
+      "NOK": "Krona Norwecê",
+      "DKK": "Krona Danîmarkayê",
+      "PLN": "Zlotiya Polonyayê",
+      "AZN": "Manatê Azerbaycanê",
+      "GEL": "Lariyê Gurcistanê",
+      "BAM": "Marka Bosnayê",
+      "XAU": "Ons zêr",
+      "XAG": "Ons zîv"
+    }
   }
 }

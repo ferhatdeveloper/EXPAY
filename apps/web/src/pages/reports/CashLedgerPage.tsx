@@ -28,7 +28,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useBranchId } from '@/hooks/use-branch-id';
+import { useReportBranch } from '@/hooks/use-report-branch';
+import { ReportBranchSelect } from '@/components/shared/ReportBranchSelect';
 
 interface LedgerRow {
   id: string;
@@ -48,13 +49,14 @@ interface CashAccount {
 
 export function CashLedgerPage() {
   const { t } = useTranslation();
-  const branchId = useBranchId() ?? '';
+  const { branchId, setBranchId } = useReportBranch(false);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [cashAccountId, setCashAccountId] = useState('');
 
   const { data: accounts = [] } = useQuery({
     queryKey: ['cash-accounts', branchId],
+    enabled: Boolean(branchId),
     queryFn: () =>
       api
         .get('/cash/accounts', { params: { branchId } })
@@ -63,6 +65,7 @@ export function CashLedgerPage() {
 
   const { data: ledger = [], isLoading } = useQuery({
     queryKey: ['cash-ledger', branchId, startDate, endDate, cashAccountId],
+    enabled: Boolean(branchId),
     queryFn: () =>
       api
         .get('/reports/cash-ledger', {
@@ -129,6 +132,7 @@ export function CashLedgerPage() {
   return (
     <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
+        <ReportBranchSelect value={branchId} onChange={setBranchId} />
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -173,7 +177,7 @@ export function CashLedgerPage() {
         </div>
 
         {/* KPI CARDS */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-4">
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <CardContent className="p-4">
               <div className="mb-3 flex items-center justify-between">
@@ -242,7 +246,7 @@ export function CashLedgerPage() {
             <CardDescription>{t('reports.cashLedgerFilterHint')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
               <div className="space-y-2">
                 <Label>{t('kasa.cashAccount')}</Label>
                 <select

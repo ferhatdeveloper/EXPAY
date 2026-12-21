@@ -12,6 +12,8 @@
     "searchPlaceholder": "بحث...",
     "filter": "تصفية",
     "filters": "التصفية",
+    "columnFilters": "تصفية الأعمدة",
+    "clearFilters": "مسح عوامل التصفية",
     "export": "تصدير",
     "exportExcel": "تنزيل Excel",
     "exportCsv": "تنزيل CSV",
@@ -70,6 +72,9 @@
     "login": "تسجيل الدخول",
     "logout": "تسجيل الخروج",
     "language": "اللغة",
+    "localeAndCurrency": "اللغة والعملة",
+    "localeCurrencyDesc": "اختر لغة التطبيق والعملة الافتراضية.",
+    "defaultCurrency": "العملة الافتراضية",
     "theme": "المظهر",
     "light": "فاتح",
     "dark": "داكن",
@@ -142,6 +147,7 @@
     "type": "النوع",
     "noRecords": "لا توجد سجلات",
     "recordCount": "{{count}} سجل",
+    "columns": "الأعمدة",
     "unit": "الوحدة",
     "piece": "قطعة",
     "note": "ملاحظة",
@@ -234,6 +240,7 @@
     "invalidCredentials": "اسم المستخدم أو كلمة المرور غير صحيحة",
     "loginTitle": "تسجيل الدخول إلى حسابك",
     "loginSubtitle": "سجل الدخول للوصول إلى حسابك",
+    "viewMarkets": "عرض الأسواق",
     "signup": "إنشاء حساب",
     "verifyEmail": "تأكيد البريد",
     "resetPassword": "إعادة تعيين كلمة المرور",
@@ -303,7 +310,25 @@
     "copyUrl": "نسخ الرابط",
     "tvUrlCopied": "✓ تم نسخ رابط التلفاز",
     "tvNoAuth": "لا يلزم تسجيل الدخول — يمكن فتحها مباشرة من التلفاز",
-    "activeBranch": "الفرع النشط"
+    "activeBranch": "الفرع النشط",
+    "selectCountry": "اختر البلد",
+    "chooseCountryFirst": "اختر البلد أولاً ثم الفرع.",
+    "backToCountries": "العودة إلى البلدان",
+    "branchCount": "{{count}} فرع",
+    "arbitrage": "المراجحة",
+    "gold": "منضدة الذهب",
+    "incoming": "حوالة واردة",
+    "fifoProfit": "ربح الوارد أولاً",
+    "exchangeXml": "فاتورة إلكترونية / XML",
+    "watchlist": "فحص العقوبات",
+    "markets": "السوق",
+    "goldStock": "مخزون الذهب",
+    "goldMenu": "الصائغ",
+    "goldPurchase": "فاتورة الشراء",
+    "goldDebts": "ديون تجار الجملة",
+    "goldWorkshop": "إصلاح / ورشة",
+    "goldCount": "جرد الواجهة",
+    "goldReports": "تقارير الصائغ"
   },
   "status": {
     "draft": "مسودة",
@@ -488,7 +513,18 @@
     "pullRate": "اسحب السعر",
     "ratePulled": "تم سحب سعر {{currency}}: {{rate}}",
     "ratePullEmpty": "لا يوجد سعر لـ {{currency}}",
-    "ratePullFailed": "تعذر سحب السعر"
+    "ratePullFailed": "تعذر سحب السعر",
+    "openDrawer": "فتح الدرج",
+    "closeDrawer": "إغلاق الدرج",
+    "drawerOpened": "تم فتح الدرج",
+    "drawerClosedToast": "تم إغلاق الدرج",
+    "drawerClosedBlocked": "الدرج المحدد مغلق. افتحه قبل إصدار الإيصال.",
+    "drawerBalance": "رصيد الدرج",
+    "receiptTabs": "أقسام الإيصال",
+    "receiptTabOperation": "العملية",
+    "receiptTabCustomer": "العميل",
+    "receiptTabFee": "الرسوم",
+    "receiptTabPreview": "معاينة"
   },
   "rate": {
     "title": "عمليات الأسعار",
@@ -850,6 +886,7 @@
     "cashOutTitle": "إخراج نقد من الصندوق",
     "cashInHint": "النقد الموضوع في الصندوق ليس ربحًا. إدخال IQD يجعل 100 الصندوق مدينًا و500 رأس المال دائنًا.",
     "cashOutHint": "النقد الخارج ينقص رصيد الصندوق. تُرفض العملية إذا كان الرصيد غير كافٍ.",
+    "insufficientBalance": "لا يوجد نقد كافٍ. المطلوب {{needed}} {{currency}}، المتاح {{available}} {{currency}}. لا يمكن أن يصبح الرصيد سالباً.",
     "cashInPlaceholder": "مثال: تعزيز صندوق بداية اليوم",
     "cashOutPlaceholder": "مثال: إيداع في البنك",
     "cashInSaved": "تم حفظ إدخال النقد",
@@ -878,7 +915,8 @@
     "movementNotFound": "لم يتم العثور على حركة",
     "movementNotFoundDesc": "غيّر عوامل التصفية أو أضف حركة جديدة",
     "movementSaved": "تم حفظ حركة الصندوق",
-    "correctUseEndpoint": "استخدم نقطة النهاية {{endpoint}} للتصحيح"
+    "correctUseEndpoint": "استخدم نقطة النهاية {{endpoint}} للتصحيح",
+    "drawerClosed": "لا يمكن تنفيذ حركة صندوق والدرج مغلق"
   },
   "cari": {
     "title": "عمليات العميل",
@@ -1086,7 +1124,11 @@
     "exitDone": "اكتملت عملية الخروج",
     "exitFailed": "فشلت عملية الخروج",
     "metalParen": "{{type}} (معدن)",
-    "metalLabel": "المعدن"
+    "metalLabel": "المعدن",
+    "partyType": "نوع الحساب",
+    "partyCustomer": "عميل",
+    "partyWholesaler": "تاجر جملة",
+    "quoteBased": "على أساس {{currency}}"
   },
   "muhasebe": {
     "title": "المحاسبة",
@@ -1176,7 +1218,12 @@
     "avg7Days": "متوسط 7 أيام",
     "dayEndHistory": "سجل نهاية اليوم",
     "noDayEnd": "لا توجد سجلات لنهاية اليوم",
-    "noDayEndDesc": "لم يتم تنفيذ عملية نهاية اليوم بعد"
+    "noDayEndDesc": "لم يتم تنفيذ عملية نهاية اليوم بعد",
+    "countRequired": "يجب إدخال جرد كل الصناديق قبل إقفال اليوم",
+    "countedAmount": "المبلغ المعدود",
+    "systemAmount": "رصيد النظام",
+    "countHint": "اجرد كل الصناديق قبل إقفال اليوم. يُحفظ الفرق وتُقفل الإيصالات بعد الإقفال.",
+    "dayLocked": "تم إقفال نهاية اليوم. لا يمكن إصدار إيصالات جديدة."
   },
   "admin": {
     "title": "الإدارة",
@@ -1429,7 +1476,28 @@
       "CHF": "الفرنك السويسري",
       "JPY": "الين الياباني",
       "RUB": "الروبل الروسي",
-      "CNY": "اليوان الصيني"
+      "CNY": "اليوان الصيني",
+      "AUD": "دولار أسترالي",
+      "CAD": "دولار كندي",
+      "BHD": "دينار بحريني",
+      "OMR": "ريال عماني",
+      "QAR": "ريال قطري",
+      "JOD": "دينار أردني",
+      "LBP": "ليرة لبنانية",
+      "SYP": "ليرة سورية",
+      "EGP": "جنيه مصري",
+      "INR": "روبية هندية",
+      "PKR": "روبية باكستانية",
+      "SEK": "كرونة سويدية",
+      "NOK": "كرونة نرويجية",
+      "DKK": "كرونة دنماركية",
+      "PLN": "زلوتي بولندي",
+      "AZN": "مانات أذربيجاني",
+      "GEL": "لاري جورجي",
+      "BAM": "مارك بوسني",
+      "XAU": "أونصة ذهب",
+      "XAG": "أونصة فضة",
+      "TRY": "الليرة التركية"
     }
   },
   "display": {
@@ -1445,7 +1513,13 @@
     "exchangeRateDisplay": "شاشة عرض أسعار العملات",
     "defaultOfficeName": "HATWAN EXCHANGE For Money Exchange and Transfer",
     "currencyPair": "زوج العملات",
-    "phone": "الهاتف"
+    "phone": "الهاتف",
+    "nowServing": "يتم النداء الآن",
+    "pleaseProceed": "يرجى التوجه إلى الشباك",
+    "announceCall": "العميل رقم {{code}}، يرجى التوجه إلى {{counter}}",
+    "rateUp": "ارتفع",
+    "rateDown": "انخفض",
+    "rateFlat": "بدون تغيير"
   },
   "queue": {
     "take": "أخذ رقم",
@@ -1680,7 +1754,7 @@
         },
         "s1": {
           "b0": "اختر نطاق التاريخ من شريط التصفية أعلى الصفحة أو انقر زر \"اليوم\".",
-          "b1": "صفِّ حسب المنطقة عبر \"الكل / 🇹🇷 تركيا / 🇮🇶 العراق\".",
+          "b1": "في منتقي الفرع أعلى الصفحة اختر البلد أولاً ثم الفرع.",
           "b2": "انقر بطاقات مؤشرات الأداء للانتقال إلى تقرير التفاصيل المعني.",
           "b3": "قارن الفروع من قائمتي \"أفضل أداء\" و\"أداء منخفض\"."
         },
@@ -2189,8 +2263,220 @@
           "b1": "لا يمكن أن يكون مبلغ الخروج سالباً أو أكبر من رصيد الأمانة (يتحقق النظام).",
           "b2": "تُكتب جميع عمليات الخروج في سجل التدقيق."
         }
+      },
+      "markets": {
+        "s0": {
+          "body": "تُستخدم هذه الشاشة لمتابعة أسعار الصرف والذهب والتعادل مباشرة، وحساب المبالغ، وضبط تنبيهات الأسعار."
+        },
+        "s1": {
+          "b0": "في تبويب السوق راقب أسعار الشراء/البيع والتغيّر.",
+          "b1": "في تبويب المحوّل اختر المبلغ والاتجاه والأصل لحساب المقابل.",
+          "b2": "افتح أصلاً وأدخل سعراً مستهدفاً لإضافة تنبيه."
+        }
+      },
+      "arbitrage": {
+        "s0": {
+          "body": "تُستخدم لأخذ عملة من الزبون ودفع عملة أخرى. يُسجَّل المقابل بالدينار كإيصال صندوق."
+        },
+        "s1": {
+          "b0": "اختر العملة المستلمة والمدفوعة؛ لا يمكن أن تكونا متطابقتين.",
+          "b1": "أدخل المبلغ المستلم؛ يُحسب المقابل ومقابل الدينار تلقائياً.",
+          "b2": "عند الحاجة امسح أو اكتب اسم الزبون وبيانات الهوية.",
+          "b3": "احفظ صفقة المراجحة؛ تظهر في قائمة العمليات الأخيرة."
+        }
+      },
+      "goldCounter": {
+        "s0": {
+          "body": "منضدة الصائغ: ابحث عن منتج من قائمة جهة البداية وحدده للبيع، إضافة إلى الشراء والخردة والعيار والأجرة والفاقد. المنتج الجديد وشراء الجملة يتمان بفاتورة الشراء. يظهر المبلغ بعملة الفرع (IQD أو TRY)."
+        },
+        "s1": {
+          "b0": "ابدأ البيع من قائمة المنتجات في جهة البداية أو أدخل شراء أو بيعاً أو خردة.",
+          "b1": "تحقق من الغرام الصافي والمبلغ النقدي (IQD أو TRY) ثم احفظ.",
+          "b2": "افتح فاتورة الشراء من القائمة لمنتج جديد أو شراء جملة."
+        }
+      },
+      "rateRawFree": {
+        "s0": {
+          "body": "تُستخدم لإدخال وتحديث أسعار السوق الحر الخام حسب الفرع. هذه الأسعار مصدر تسعير الصندوق."
+        },
+        "s1": {
+          "b0": "اختر الفرع والعملة.",
+          "b1": "أدخل سعر الشراء والبيع الخام.",
+          "b2": "احفظ؛ يتحدث الجدول فوراً."
+        }
+      },
+      "rateOld": {
+        "s0": {
+          "body": "تُستخدم لمراجعة الأسعار السابقة حسب التاريخ والنوع (خام، حر، إغلاق)."
+        },
+        "s1": {
+          "b0": "اختر الفترة ونوع السعر.",
+          "b1": "قارن قيم الشراء/البيع السابقة في الجدول."
+        }
+      },
+      "rateClosing": {
+        "s0": {
+          "body": "تُستخدم لتسجيل أسعار إغلاق نهاية اليوم وعرض الإغلاقات السابقة."
+        },
+        "s1": {
+          "b0": "أدخل أو راجع أسعار الإغلاق حسب العملة.",
+          "b1": "احفظ حتى تستخدم تقارير نهاية اليوم سعر الإغلاق."
+        }
+      },
+      "reportCommission": {
+        "s0": {
+          "body": "يسرد دخل العمولة من الحوالات والعمليات الأخرى حسب التاريخ والفرع."
+        },
+        "s1": {
+          "b0": "اختر الفترة وفلتر الفرع.",
+          "b1": "راجع إجمالي العمولة وتفاصيل الصفوف؛ صدّر عند الحاجة."
+        }
+      },
+      "fifoProfit": {
+        "s0": {
+          "body": "تُطابق المبيعات مع أقدم دفعات الشراء لحساب الربح المحقق. تظهر التكلفة والربح المحقق والكمية المتبقية معاً."
+        },
+        "s1": {
+          "b0": "طبّق فلتر التاريخ والفرع.",
+          "b1": "راجع التكلفة والربح المحقق حسب الدفعة."
+        }
+      },
+      "exchangeXml": {
+        "s0": {
+          "body": "تُستخدم لتنزيل مستند صرف المكتب اليومي بصيغة XML. لا يوجد إرسال حي للفاتورة الإلكترونية."
+        },
+        "s1": {
+          "b0": "اختر التاريخ والفرع.",
+          "b1": "استخدم تنزيل XML لحفظ الملف."
+        }
+      },
+      "emanetNew": {
+        "s0": {
+          "body": "ينشئ سجل أمانة جديداً للنقد أو المعدن الثمين الذي يتركه الزبون."
+        },
+        "s1": {
+          "b0": "اختر الزبون.",
+          "b1": "أدخل العملة/المعدن والمبلغ أو الغرام والملاحظة.",
+          "b2": "بعد الحفظ يظهر في قائمة الأمانات وتتحدّث أرصدة الصندوق."
+        }
+      },
+      "incomingRemittance": {
+        "s0": {
+          "body": "تُستخدم لقبول حوالة واردة عبر المراسل، وإصدار رمز التسليم والدفع للمستفيد."
+        },
+        "s1": {
+          "b0": "أضف سجل مراسل عند الحاجة.",
+          "b1": "أدخل المرسل والمستفيد والمبلغ واحفظ؛ دوّن رمز التسليم.",
+          "b2": "عند حضور المستفيد ادفع برمز التسليم أو ألغِ السجل."
+        }
+      },
+      "watchlist": {
+        "s0": {
+          "body": "تحتفظ بقائمة مراقبة المكتب، تفحص الأسماء وتدير حد الهوية. لا تُنسخ القوائم الخارجية."
+        },
+        "s1": {
+          "b0": "احفظ حد الهوية بالدينار.",
+          "b1": "افحص اسماً لمعرفة إن كان مطابقاً.",
+          "b2": "أضف شخصاً إلى القائمة أو عطّل السجل عند الحاجة."
+        }
+      },
+      "goldStock": {
+        "s0": {
+          "body": "يتابع بطاقات منتجات الصائغ والصور والمخزون القابل للبيع. إدخال الجملة بفاتورة الشراء؛ تبقى تصحيحات المخزون في هذه الصفحة."
+        },
+        "s1": {
+          "b0": "أنشئ بطاقة منتج هنا أو من قائمة المنضدة عبر فاتورة الشراء.",
+          "b1": "اذهب إلى فاتورة الشراء لإدخال الجملة؛ يزيد المخزون مع الفاتورة.",
+          "b2": "صحّح المخزون إلى الكمية المعدودة بعد فرق الجرد؛ البيع يبقى على المنضدة."
+        }
+      },
+      "goldPurchase": {
+        "s0": {
+          "body": "فاتورة شراء من تاجر الجملة. يُسجل هنا تاجر الجملة والأسطر والتكلفة وIQD أو TRY والمبلغ المدفوع والدين المفتوح؛ ويزيد المخزون."
+        },
+        "s1": {
+          "b0": "اختر بطاقة تاجر الجملة أو أضف تاجراً جديداً.",
+          "b1": "اختر منتجاً موجوداً أو أدخل بطاقة منتج جديدة والكمية/الغرام والتكلفة.",
+          "b2": "أدخل المبلغ المدفوع؛ يُسجل الباقي ديناً على تاجر الجملة. يمكن الدفع لاحقاً."
+        }
+      },
+      "goldDebts": {
+        "s0": {
+          "body": "يعرض أرصدة تجار الجملة وفواتير الشراء المفتوحة ودين IQD/TRY."
+        },
+        "s1": {
+          "b0": "ابحث باسم تاجر الجملة.",
+          "b1": "راجع دين الفاتورة المفتوحة؛ ادفع من قائمة فواتير الشراء."
+        }
+      },
+      "goldWorkshop": {
+        "s0": {
+          "body": "Open a repair or workshop job. Incoming grams, purity, craftsman, labor and due date are stored. Status moves received, in progress, ready, delivered."
+        },
+        "s1": {
+          "b0": "Choose repair or workshop.",
+          "b1": "Enter product name, grams and labor, then save.",
+          "b2": "Enter outgoing grams and advance the status; loss is calculated automatically."
+        }
+      },
+      "goldCount": {
+        "s0": {
+          "body": "An open count slip freezes showcase stock. Enter counted pieces or grams; posting sets stock to the counted target."
+        },
+        "s1": {
+          "b0": "Open a count slip. Only one slip can stay open.",
+          "b1": "Enter and save the counted amount on each line.",
+          "b2": "Post the count; differences become stock adjustments."
+        }
+      },
+      "goldReports": {
+        "s0": {
+          "body": "Summarizes showcase fine grams, counter buys and sells in the selected dates, open jobs and the last count difference."
+        },
+        "s1": {
+          "b0": "Select the date range.",
+          "b1": "Check fine stock and period amounts.",
+          "b2": "On each product row see barcode, millesimal fineness and fine grams."
+        }
       }
-    }
+    },
+    "markets.title": "السوق",
+    "markets.summary": "تابع أسعار الصرف والذهب والتعادل مباشرة، واستخدم المحوّل وتنبيهات الأسعار.",
+    "arbitrage.title": "المراجحة",
+    "arbitrage.summary": "اشترِ عملة وادفع عملة أخرى. يُسجَّل المقابل بالدينار كإيصال صندوق.",
+    "goldCounter.title": "منضدة الذهب",
+    "goldCounter.summary": "اشترِ وبِع واستلم خردة الذهب على منضدة الصائغ. يمكن أن يكون المبلغ IQD أو TRY.",
+    "rateRawFree.title": "السعر الحر الخام",
+    "rateRawFree.summary": "أدخل وحدّث أسعار السوق الحر الخام حسب الفرع.",
+    "rateOld.title": "الأسعار السابقة",
+    "rateOld.summary": "راجع سجلات الأسعار السابقة حسب التاريخ والنوع.",
+    "rateClosing.title": "سعر الإغلاق",
+    "rateClosing.summary": "احفظ أسعار إغلاق نهاية اليوم وراجع الإغلاقات السابقة.",
+    "reportCommission.title": "تقرير دخل العمولة",
+    "reportCommission.summary": "اعرض عمولات الحوالات والعمليات حسب التاريخ والفرع.",
+    "fifoProfit.title": "ربح FIFO",
+    "fifoProfit.summary": "يُحسب الربح المحقق بمطابقة المبيعات مع أقدم دفعات الشراء.",
+    "exchangeXml.title": "مستند XML للصرافة",
+    "exchangeXml.summary": "نزّل مستند صرف المكتب اليومي بصيغة XML. لا يوجد إرسال حي للجهة الضريبية.",
+    "emanetNew.title": "أمانة جديدة",
+    "emanetNew.summary": "افتح سجل أمانة لنقد أو معدن ثمين يخص الزبون.",
+    "incomingRemittance.title": "حوالة واردة",
+    "incomingRemittance.summary": "اقبل حوالة المراسل، أصدر رمز التسليم وادفع للمستفيد.",
+    "watchlist.title": "فحص قائمة المراقبة",
+    "watchlist.summary": "أدِر قائمة مراقبة المكتب، افحص الأسماء واضبط حد الهوية.",
+    "goldStock.title": "مخزون الذهب",
+    "goldStock.summary": "بطاقات منتجات الصائغ والصور والمخزون القابل للبيع. إدخال الجملة يتم بفاتورة الشراء.",
+    "group.gold": "الذهب",
+    "goldPurchase.title": "فاتورة الشراء",
+    "goldPurchase.summary": "اشترِ منتجات من تاجر الجملة؛ المنتج الجديد والمخزون والدين المفتوح تُسجل هنا.",
+    "goldDebts.title": "ديون تجار الجملة",
+    "goldDebts.summary": "تابع أرصدة تجار الجملة وفواتير الشراء المفتوحة.",
+    "goldWorkshop.title": "Repair and workshop",
+    "goldWorkshop.summary": "Track customer repairs and workshop jobs with grams in and out.",
+    "goldCount.title": "Stock count",
+    "goldCount.summary": "Count showcase stock; posting applies stock adjustments.",
+    "goldReports.title": "Jeweler report",
+    "goldReports.summary": "See fine stock, period trades, open jobs and last count differences."
   },
   "transfer": {
     "title": "تحويل الأموال",
@@ -2322,5 +2608,440 @@
     "settingsDesc": "أضف EXPAY Exchange إلى الشاشة الرئيسية لهذا الجهاز. بعد التثبيت يُفتح كتطبيق.",
     "installed": "يعمل كتطبيق على هذا الجهاز",
     "installUnavailable": "لم يعرض المتصفح التثبيت بعد. استخدم إضافة إلى الشاشة الرئيسية من قائمة المتصفح."
+  },
+  "arbitrage": {
+    "title": "المراجحة",
+    "subtitle": "صرف عملة مقابل عملة. طرف الدينار يتم عبر إيصال الصندوق.",
+    "form": "مراجحة جديدة",
+    "fromCurrency": "العملة المستلمة",
+    "toCurrency": "العملة المدفوعة",
+    "fromAmount": "المبلغ المستلم",
+    "quote": "المبلغ المقابل: {{toAmount}} {{toCurrency}} · المعادل بالدينار {{iqd}}",
+    "customer": "اسم العميل",
+    "save": "حفظ المراجحة",
+    "saved": "تم حفظ المراجحة",
+    "recent": "آخر العمليات"
+  },
+  "gold": {
+    "title": "منضدة الذهب",
+    "subtitle": "منضدة الصائغ: شراء وبيع وخردة وعيار وأجور وكسر. منفصل عن سجل الأمانات.",
+    "form": "عملية المنضدة",
+    "metal": "المعدن",
+    "prepareTill": "تجهيز صندوق المعدن برصيد صفر",
+    "tillReady": "صندوق المعدن جاهز. افتح الدرج من شاشة الصندوق إن كان مغلقاً.",
+    "tillMissing": "صندوق المعدن غير جاهز بعد.",
+    "retryTill": "أعد المحاولة",
+    "grams": "غرام",
+    "purity": "العيار / النقاء",
+    "rate": "سعر الغرام الصافي ({{currency}})",
+    "iqdAmount": "مبلغ الدينار",
+    "save": "حفظ العملية",
+    "saved": "تم حفظ عملية المنضدة",
+    "recent": "آخر عمليات المنضدة",
+    "ayar": "العيار",
+    "ayar24": "عيار 24",
+    "ayar22": "عيار 22",
+    "ayar21": "عيار 21",
+    "ayar18": "عيار 18",
+    "ayar14": "عيار 14",
+    "ayar8": "عيار 8",
+    "silver999": "فضة 999",
+    "silver925": "فضة 925",
+    "goldItem": "ذهب",
+    "silverItem": "فضة",
+    "fineGrams": "غرام صافٍ",
+    "unitPrice": "سعر الوحدة",
+    "stock": "مخزون المعدن",
+    "goldStock": "مخزون الذهب",
+    "silverStock": "مخزون الفضة",
+    "drawerStock": "الدرج",
+    "iqdCash": "نقد الدينار",
+    "print": "طباعة الإيصال",
+    "void": "إلغاء",
+    "voided": "أُلغيت عملية المنضدة",
+    "customer": "العميل",
+    "openDrawersHint": "يجب أن تكون أدراج {{currency}} والمعدن مفتوحة. يُرفض الدرج المغلق أو النقد أو المخزون غير الكافي.",
+    "buyGold": "شراء ذهب",
+    "sellGold": "بيع ذهب",
+    "scrapBuy": "شراء خردة",
+    "product": "المنتج",
+    "productGram": "غرام",
+    "productBracelet": "سوار",
+    "productQuarter": "ربع",
+    "productHalf": "نصف",
+    "productFull": "تام",
+    "productAta": "آتا / الجمهورية",
+    "productScrap": "خردة",
+    "quantity": "العدد",
+    "standardWeight": "الوزن القياسي",
+    "fireGrams": "الكسر (غ)",
+    "firePercent": "الكسر %",
+    "labor": "أجرة الصنعة ({{currency}})",
+    "laborMode": "اتجاه الأجور",
+    "laborNone": "بدون أجور",
+    "laborAdd": "إضافة إلى المبلغ",
+    "laborDeduct": "خصم من المبلغ",
+    "netGrams": "الغرام الصافي بعد الكسر",
+    "metalAmount": "مبلغ المعدن",
+    "customerSearch": "عميل الحساب",
+    "customerSearchHint": "اكتب الاسم أو ابحث عن عميل الحساب",
+    "clearCustomer": "إلغاء اختيار العميل",
+    "noRecent": "لا توجد عمليات منضدة بعد",
+    "voidConfirm": "هل تُلغى عملية المنضدة؟ يُعكس الصندوق والمخزون.",
+    "catalog": "قائمة المنتجات",
+    "catalogHint": "ابحث عن منتج وحدده للبيع. يُضاف المنتج الجديد في فاتورة الشراء.",
+    "openCatalog": "ابحث عن منتج واختره",
+    "catalogSearch": "بحث المنتجات",
+    "catalogSearchPlaceholder": "ابحث بالاسم أو العيار أو المنتج",
+    "catalogNoMatch": "لا توجد منتجات مطابقة لهذا البحث",
+    "clearCatalog": "إلغاء اختيار القائمة",
+    "marketProduct": "ذهب السوق / الصرف",
+    "marketProductHint": "اختر ذهب الغرام أو العملات أو منتجات السوق الأخرى. يمكنك إدخال الغرام يدوياً.",
+    "productName": "اسم المنتج",
+    "productImage": "صورة المنتج",
+    "addProduct": "حفظ المنتج",
+    "productSaved": "تم حفظ منتج الواجهة",
+    "imageRequired": "اختر صورة للمنتج",
+    "noCatalog": "لا توجد منتجات قابلة للبيع بعد",
+    "selectProduct": "اختر منتجاً للبيع",
+    "stockIn": "إدخال مخزون",
+    "stockInSave": "إضافة",
+    "stockInSaved": "تم تحديث مخزون المنتج",
+    "selectedProduct": "المنتج المحدد",
+    "catalogStockShort": "مخزون المنتج المحدد غير كافٍ لهذا البيع.",
+    "openStockPage": "الانتقال إلى صفحة المنتجات والمخزون",
+    "openCounterPage": "الانتقال إلى منضدة الذهب",
+    "stockTitle": "مخزون الذهب",
+    "stockSubtitle": "بطاقات منتجات الصائغ والصور والمخزون القابل للبيع. إدخال الجملة يتم بفاتورة الشراء.",
+    "addProductTitle": "إضافة بطاقة منتج",
+    "stockListTitle": "المنتجات المسجلة",
+    "stockDrawerHint": "يجب أن يكون درج المعدن مفتوحاً لإدخال المخزون أو تصحيحه.",
+    "stockAdjust": "تصحيح المخزون",
+    "stockAdjustSave": "تصحيح",
+    "stockAdjustSaved": "تم تصحيح مخزون المنتج",
+    "quoteCash": "نقد {{currency}}",
+    "quoteAmount": "مبلغ {{currency}}",
+    "openPurchaseInvoice": "فاتورة الشراء",
+    "openCariBalances": "أرصدة الحسابات",
+    "purchaseNav": "اختصارات فاتورة الشراء",
+    "stockNav": "اختصارات المخزون",
+    "debtsNav": "اختصارات الديون",
+    "counterNav": "اختصارات المنضدة",
+    "jumpCounter": "المنضدة",
+    "jumpStock": "المخزون",
+    "jumpCari": "الحساب",
+    "jumpPurchase": "شراء",
+    "addProductFromMenu": "إضافة منتج جديد",
+    "stockInViaInvoice": "إدخال المخزون بفاتورة الشراء",
+    "purchaseTitle": "فاتورة الشراء",
+    "purchaseSubtitle": "اشترِ منتجات من تاجر الجملة. بطاقة المنتج الجديد والمخزون والدين المفتوح تُسجل في هذه الفاتورة.",
+    "purchaseForm": "بيانات الفاتورة",
+    "wholesaler": "تاجر الجملة",
+    "wholesalerSelect": "اختر تاجر الجملة",
+    "invoiceCurrency": "عملة الفاتورة",
+    "wholesalerNamePlaceholder": "اسم تاجر جملة جديد",
+    "addWholesaler": "إضافة تاجر جملة",
+    "wholesalerBalance": "رصيد الحساب",
+    "invoiceLine": "سطر",
+    "removeLine": "حذف السطر",
+    "existingProduct": "منتج محفوظ",
+    "newProductOnInvoice": "منتج جديد",
+    "unitCost": "تكلفة الوحدة",
+    "addInvoiceLine": "سطر منتج محفوظ",
+    "addNewProductLine": "سطر منتج جديد",
+    "paidAmount": "المبلغ المدفوع",
+    "invoiceNote": "ملاحظة",
+    "invoiceTotal": "إجمالي الفاتورة",
+    "unpaidAmount": "الدين المفتوح",
+    "savePurchase": "حفظ الفاتورة",
+    "recentPurchases": "فواتير الشراء الأخيرة",
+    "noPurchases": "لا توجد فواتير شراء بعد",
+    "payInvoice": "الدفع",
+    "payInvoiceSave": "ادفع",
+    "invoiceSettled": "أُغلقت الفاتورة",
+    "wholesalerSaved": "تم حفظ تاجر الجملة",
+    "wholesalerRequired": "اختر تاجر الجملة",
+    "purchaseSaved": "تم حفظ فاتورة الشراء",
+    "purchasePaid": "تم حفظ دفعة الفاتورة",
+    "debtsTitle": "ديون تجار الجملة",
+    "debtsSubtitle": "أرصدة تجار الجملة وفواتير الشراء المفتوحة ودين IQD/TRY.",
+    "wholesalerSearch": "ابحث باسم تاجر الجملة",
+    "debtsList": "حسابات تجار الجملة",
+    "noWholesalerDebt": "لا يوجد تاجر جملة مسجل",
+    "quoteOutstanding": "رصيد {{currency}}",
+    "noOpenInvoice": "لا توجد فاتورة مفتوحة",
+    "barcode": "الباركود",
+    "modelCode": "الموديل",
+    "milyem": "المليم",
+    "noBarcode": "بدون باركود",
+    "saveCard": "حفظ البطاقة",
+    "cardSaved": "تم تحديث بطاقة المنتج",
+    "jewelerNav": "اختصارات الصائغ",
+    "jumpWorkshop": "إصلاح",
+    "jumpCount": "جرد",
+    "jumpReports": "تقرير",
+    "openWorkshop": "الإصلاح والورشة",
+    "openCount": "جرد الواجهة",
+    "openReports": "تقرير الصائغ",
+    "workshopTitle": "الإصلاح والورشة",
+    "workshopSubtitle": "إصلاح العميل وأوامر الورشة، منفصلة عن بيع وشراء المنضدة.",
+    "jobForm": "أمر العمل",
+    "jobRepair": "إصلاح",
+    "jobWorkshop": "ورشة",
+    "craftsman": "الصانع",
+    "gramsIn": "غرام الدخول",
+    "gramsOut": "غرام الخروج",
+    "dueDate": "تاريخ التسليم",
+    "note": "ملاحظة",
+    "saveJob": "حفظ أمر العمل",
+    "jobSaved": "تم حفظ أمر العمل",
+    "jobUpdated": "تم تحديث أمر العمل",
+    "openJobs": "أعمال مفتوحة",
+    "noJobs": "لا توجد أوامر مفتوحة",
+    "jobStatus": {
+      "RECEIVED": "مستلم",
+      "IN_PROGRESS": "قيد العمل",
+      "READY": "جاهز",
+      "DELIVERED": "مسلّم",
+      "CANCELLED": "ملغى"
+    },
+    "countTitle": "جرد الواجهة",
+    "countSubtitle": "جمّد مخزون النظام وأدخل الجرد الفعلي ثم رحّل الفروقات.",
+    "openCountSlip": "فتح قسيمة الجرد",
+    "postCount": "ترحيل الجرد",
+    "countOpened": "تم فتح قسيمة الجرد",
+    "countPosted": "تم ترحيل الجرد وتحديث المخزون",
+    "countOpen": "مفتوح",
+    "countPostedStatus": "مرحّل",
+    "countLines": "بنود الجرد",
+    "noCount": "لا توجد قسيمة جرد",
+    "countDiffs": "{{count}} فروقات",
+    "systemStock": "النظام",
+    "countedStock": "المجرود",
+    "saveCountLine": "حفظ البند",
+    "reportsTitle": "تقرير الصائغ",
+    "reportsSubtitle": "مخزون الصافي ومشتريات ومبيعات الفترة والأعمال المفتوحة وآخر فروقات الجرد.",
+    "dateFrom": "من",
+    "dateTo": "إلى",
+    "stockHas": "مخزون الصافي",
+    "stockHasList": "قائمة صافي المنتجات",
+    "lastCount": "آخر جرد",
+    "countDiffLabel": "بنود فرق"
+  },
+  "incoming": {
+    "title": "حوالة واردة",
+    "subtitle": "رصيد المراسل يُقرأ من الحركات. الصرف يتطلب درجاً مفتوحاً ونقداً كافياً.",
+    "correspondent": "المراسل",
+    "code": "الرمز",
+    "name": "الاسم",
+    "addCorrespondent": "إضافة مراسل",
+    "correspondentSaved": "تم حفظ المراسل",
+    "receive": "استلام الحوالة",
+    "amount": "المبلغ",
+    "beneficiary": "المستفيد",
+    "sender": "المرسل",
+    "save": "حفظ الحوالة",
+    "received": "تم استلام الحوالة. رمز التسليم: {{code}}",
+    "list": "الحوالات الواردة",
+    "pickup": "رمز التسليم",
+    "payout": "صرف",
+    "paid": "تم صرف الحوالة",
+    "cancel": "إلغاء",
+    "cancelled": "تم إلغاء الحوالة"
+  },
+  "watchlist": {
+    "title": "فحص العقوبات",
+    "subtitle": "قائمة مراقبة محلية. لا تُنسخ القوائم الخارجية؛ المكتب يحتفظ بسجلاته.",
+    "kycThreshold": "حد الهوية",
+    "kycSettingsDesc": "فوق هذا المبلغ بالدينار يلزم نوع الهوية ورقمها.",
+    "currentThreshold": "الحد الحالي",
+    "thresholdSaved": "تم حفظ حد الهوية",
+    "kycRequired": "تم تجاوز حد الهوية ({{amount}} دينار). نوع الهوية ورقمها إلزاميان.",
+    "screen": "فحص اسم",
+    "runScreen": "فحص",
+    "blocked": "مدرج في قائمة المراقبة",
+    "clear": "لا يوجد تطابق",
+    "add": "إضافة إلى القائمة",
+    "fullName": "الاسم الكامل",
+    "aliases": "أسماء أخرى",
+    "save": "إضافة السجل",
+    "saved": "تمت إضافة سجل المراقبة",
+    "deactivate": "إيقاف",
+    "activate": "تفعيل"
+  },
+  "fifo": {
+    "title": "ربح الوارد أولاً",
+    "subtitle": "تُستهلك أقدم دفعات الشراء أولاً لحساب الربح المحقق.",
+    "costOfSold": "تكلفة المباع",
+    "realized": "الربح المحقق",
+    "remaining": "الكمية المتبقية"
+  },
+  "xml": {
+    "title": "فاتورة إلكترونية / XML",
+    "subtitle": "يُنزَّل مستند صرف المكتب اليومي بصيغة XML. لا يوجد إرسال مباشر للجهة الضريبية.",
+    "download": "تنزيل XML"
+  },
+  "mobile": {
+    "openMobile": "افتح العرض المحمول",
+    "live": "مباشر",
+    "guest": "زائر",
+    "defaultOffice": "EXPAY Exchange",
+    "navMarkets": "السوق",
+    "navConverter": "محول",
+    "navAlarms": "تنبيهات",
+    "navQueue": "خذ دوراً",
+    "navSummary": "ملخص",
+    "navVezne": "الصندوق",
+    "navCount": "العد",
+    "navTransfer": "تحويل",
+    "catFx": "عملات",
+    "catGold": "ذهب",
+    "catParity": "أزواج",
+    "favorites": "المفضلة",
+    "liveMarket": "السوق المباشر",
+    "searchAssets": "بحث (USD، غرام...)",
+    "converterTitle": "محول العملات والذهب",
+    "equivalent": "المقابل",
+    "unitRate": "سعر الوحدة",
+    "myAlarms": "تنبيهات الأسعار",
+    "alarmHint": "المس أي أصل وأضف تنبيهاً من شاشة التفاصيل.",
+    "noAlarms": "لا توجد تنبيهات بعد.",
+    "alarmAdded": "تمت إضافة تنبيه {{code}}: {{target}}",
+    "alarm": "تنبيه",
+    "targetPrice": "السعر المستهدف...",
+    "queueWait": "بانتظار النداء",
+    "waitingCount": "{{count}} في الانتظار",
+    "takeTicket": "خذ تذكرة دور جديدة",
+    "dailyTurnover": "حجم اليوم",
+    "spreadProfit": "الرسوم / الهامش",
+    "txCount": "عدد العمليات",
+    "activeBranch": "الفروع النشطة",
+    "selectBranch": "اختر الفرع",
+    "newReceipt": "+ إيصال صندوق جديد",
+    "banknoteCount": "عد الأوراق",
+    "fxIn": "دخول عملة",
+    "fxOut": "خروج عملة",
+    "shortcutRates": "الأسعار",
+    "shortcutCash": "الصندوق",
+    "shortcutReports": "التقارير",
+    "shortcutAccounting": "المحاسبة",
+    "recentTx": "آخر العمليات",
+    "noRecentTx": "لا توجد عمليات بعد",
+    "ownAccounts": "ملخص الحساب",
+    "showingOwnData": "تظهر فقط الفروع والصناديق وحسابات العملاء المسموح لك برؤيتها.",
+    "roleAdmin": "عرض المدير",
+    "roleBranch": "عرض الفرع",
+    "roleCari": "عرض حساب العميل",
+    "scopeThisBranch": "الفرع المحدد",
+    "scopeAllBranches": "كل الفروع",
+    "tabCash": "الصندوق",
+    "tabCari": "العملاء",
+    "tabReceipts": "الإيصالات",
+    "accountStatus": "حالة الحساب",
+    "accountMovements": "حركات الحساب",
+    "movementDetail": "تفاصيل الحركة",
+    "movementDetailHint": "التاريخ والحساب والمبلغ والوصف",
+    "openMovementDetail": "فتح تفاصيل الحركة",
+    "chartCashTitle": "أرصدة الصندوق",
+    "chartCariTitle": "أرصدة العملاء",
+    "chartCashIqd": "أرصدة الصندوق (بما يعادل الدينار)",
+    "chartCariIqd": "أرصدة العملاء (بما يعادل الدينار)",
+    "chartReceiptsTitle": "توزيع الشراء / البيع",
+    "last7Days": "آخر 7 أيام",
+    "last7DaysIqd": "آخر 7 أيام (دينار)",
+    "noMovements": "لا توجد حركات",
+    "searchCari": "بحث عن عميل",
+    "selectCustomer": "اختر العميل",
+    "allCustomers": "كل العملاء",
+    "customerBalance": "رصيد العميل",
+    "customerCount": "عدد العملاء",
+    "cariHint": "لا يوجد دخول للعميل. اختر حساب عميل في هذا الفرع لعرض حركاته.",
+    "openDrawers": "صناديق مفتوحة",
+    "closedDrawers": "صناديق مغلقة",
+    "cashIn": "وارد",
+    "cashOut": "صادر",
+    "debit": "مدين",
+    "credit": "دائن",
+    "posted": "مرحّل",
+    "navMenu": "القائمة",
+    "allOperations": "كل العمليات",
+    "scanId": "مسح الهوية",
+    "scanIdHint": "وجّه الهوية إلى الكاميرا أو اختر من المعرض",
+    "scanCapture": "التقاط",
+    "scanUse": "استخدام",
+    "scanFailed": "تعذر قراءة الهوية. التقط صورة أوضح.",
+    "scanCameraDenied": "لم يُمنح إذن الكاميرا. يمكن اختيار صورة من المعرض.",
+    "scanProcessing": "جارٍ القراءة...",
+    "scanFromGallery": "المعرض",
+    "buyOp": "شراء",
+    "sellOp": "بيع",
+    "idOptional": "الهوية (اختياري)",
+    "idCard": "بطاقة هوية",
+    "passport": "جواز سفر",
+    "driverLicense": "رخصة قيادة",
+    "idNumber": "رقم الهوية",
+    "cutReceipt": "إصدار الإيصال ومعاينة 80مم",
+    "fullReceiptForm": "فتح نموذج الإيصال الكامل",
+    "openDrawer": "افتح الدرج",
+    "drawerOpened": "تم فتح الدرج",
+    "needBranch": "لم يتم اختيار فرع",
+    "denomCount": "عد الفئات",
+    "systemBalance": "رصيد النظام",
+    "diff": "الفرق",
+    "confirmCount": "تأكيد العد",
+    "countSaved": "تم حفظ العد",
+    "drawerMove": "درج↔",
+    "mainCash": "الخزينة",
+    "remit": "حوالة",
+    "sourceDrawer": "الدرج المصدر",
+    "targetDrawer": "الدرج الهدف",
+    "targetAccount": "حساب الخزينة",
+    "searchCustomer": "ابحث عن المرسل",
+    "sender": "المرسل",
+    "newCustomer": "اسم عميل جديد",
+    "createCustomer": "إنشاء عميل",
+    "receiverName": "اسم المستلم",
+    "receiverPhone": "هاتف المستلم",
+    "needSender": "اختر مرسلاً",
+    "startTransfer": "ابدأ التحويل",
+    "transferStarted": "تم إنشاء التحويل",
+    "fullTransferForm": "فتح نموذج الحوالة الكامل",
+    "fullErp": "لوحة الإدارة الكاملة",
+    "category": "الفئة",
+    "derivedRate": "مشتق من سعر الأونصة",
+    "low": "الأدنى",
+    "high": "الأعلى",
+    "changePct": "التغير %",
+    "goldOunce": "أونصة ذهب",
+    "silverOunce": "أونصة فضة",
+    "gramGold": "غرام ذهب عيار 24",
+    "quarterGold": "ربع ذهب",
+    "halfGold": "نصف ذهب",
+    "fullGold": "ذهب كامل",
+    "ataGold": "ذهب آتا",
+    "bracelet22": "سوار عيار 22",
+    "silverGram": "فضة (غرام)",
+    "currencies": {
+      "AUD": "دولار أسترالي",
+      "CAD": "دولار كندي",
+      "BHD": "دينار بحريني",
+      "OMR": "ريال عماني",
+      "QAR": "ريال قطري",
+      "JOD": "دينار أردني",
+      "LBP": "ليرة لبنانية",
+      "SYP": "ليرة سورية",
+      "EGP": "جنيه مصري",
+      "INR": "روبية هندية",
+      "PKR": "روبية باكستانية",
+      "SEK": "كرونة سويدية",
+      "NOK": "كرونة نرويجية",
+      "DKK": "كرونة دنماركية",
+      "PLN": "زلوتي بولندي",
+      "AZN": "مانات أذربيجاني",
+      "GEL": "لاري جورجي",
+      "BAM": "مارك بوسني",
+      "XAU": "أونصة ذهب",
+      "XAG": "أونصة فضة"
+    }
   }
 }

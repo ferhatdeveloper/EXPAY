@@ -87,8 +87,18 @@ function asDate(value: Date | string | null | undefined): Date | null {
   return d;
 }
 
+export function isPreciousMetalCode(code: string | null | undefined): boolean {
+  return code === 'XAU' || code === 'XAG';
+}
+
 export function formatCurrency(value: number, currency: CurrencyCode, locale?: Locale | string): string {
   const meta = CURRENCY_META[currency];
+  if (!meta) {
+    const code = String(currency);
+    const digits = isPreciousMetalCode(code) ? 4 : 2;
+    const suffix = isPreciousMetalCode(code) ? `${code} g` : code;
+    return `${formatFixed(value, digits, locale)} ${suffix}`;
+  }
   try {
     return new Intl.NumberFormat(currentNumberLocale(locale), {
       style: 'decimal',
@@ -124,6 +134,14 @@ export function formatIqd(value: number, locale?: Locale | string): string {
   return formatFixed(Math.round(value), 0, locale);
 }
 
+/** Şube nakit tutarı: IQD tam, TRY iki kuruş. */
+export function formatCash(value: number, currency: string, locale?: Locale | string): string {
+  const code = String(currency || 'IQD').toUpperCase();
+  if (code === 'TRY') return `${formatFixed(value, 2, locale)} TRY`;
+  if (code === 'IQD') return `${formatIqd(value, locale)} IQD`;
+  return `${formatFixed(value, 2, locale)} ${code}`;
+}
+
 /** Kur basamağı: 100 ve üzeri 2, 1–100 arası 4, daha küçük kurlar 6 hane. */
 export function rateFractionDigits(value: number): number {
   const abs = Math.abs(value);
@@ -141,6 +159,34 @@ export function roundRate(value: number): number {
 export function formatRate(value: number, locale?: Locale | string): string {
   if (!Number.isFinite(value) || value === 0) return formatFixed(0, 2, locale);
   return formatFixed(value, rateFractionDigits(value), locale);
+}
+
+/** Tarih/saat input görünümü: boşsa boş, doluysa gerçek tarih. Maske yok. */
+export function formatTemporalInput(type: string, raw: string, locale?: Locale | string): string {
+  const value = String(raw ?? '').trim();
+  if (!value) return '';
+  if (type === 'time') {
+    const match = /^(\d{2}):(\d{2})/.exec(value);
+    return match ? `${match[1]}:${match[2]}` : '';
+  }
+  if (type === 'datetime-local') {
+    const [datePart, timePart] = value.split('T');
+    return [formatTemporalInput('date', datePart ?? '', locale), formatTemporalInput('time', timePart ?? '', locale)]
+      .filter(Boolean)
+      .join(' ');
+  }
+  const match = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(value);
+  if (!match) return '';
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3] || '1'));
+  if (Number.isNaN(date.getTime())) return '';
+  if (type === 'month') {
+    try {
+      return new Intl.DateTimeFormat(currentIntlLocale(locale), { month: '2-digit', year: 'numeric' }).format(date);
+    } catch {
+      return `${pad(date.getMonth() + 1)}.${date.getFullYear()}`;
+    }
+  }
+  return formatDate(date, locale);
 }
 
 export function formatDate(value: Date | string | null | undefined, locale?: Locale | string): string {

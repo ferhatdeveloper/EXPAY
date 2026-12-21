@@ -67,6 +67,7 @@ const CURRENCIES: Array<{
 }> = [
   // Pivot (IQD) — ana para birimi
   { code: 'IQD', name: 'Iraqi Dinar',         symbol: 'IQD',  decimalDigits: 0, buySpread: 0.0075, sellSpread: 0.0100, usdRate: 1 / USD_IQD_PIVOT },
+  { code: 'TRY', name: 'Turkish Lira',        symbol: 'TL',   decimalDigits: 2, buySpread: 0.0050, sellSpread: 0.0075, usdRate: 34.5 },
 
   // Majör dövizler
   { code: 'USD', name: 'US Dollar',           symbol: '$',    decimalDigits: 2, buySpread: 0.0050, sellSpread: 0.0075, usdRate: 1 },
@@ -356,7 +357,7 @@ async function main(): Promise<void> {
       active: true,
     })),
   });
-  console.log(`✓ ${CURRENCIES.length} currencies seeded (TRY pivot'tan kaldırıldı)`);
+  console.log(`✓ ${CURRENCIES.length} currencies seeded (IQD pivot, TRY tanımlı)`);
 
   // --- 3) BRANCHES (7 IQ şube) -----------------------------
   const branchMap = new Map<string, string>();

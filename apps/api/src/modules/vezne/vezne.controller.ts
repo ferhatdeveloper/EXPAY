@@ -168,6 +168,18 @@ export class VezneController {
     return this.service.listDrawers(branchId);
   }
 
+  @Post('cash-drawers/:id/open')
+  @RequirePermission('vezne.view')
+  openDrawer(@Param('id') id: string, @Query('branchId') branchId: string, @Body('branchId') bodyBranchId?: string) {
+    return this.service.openDrawer(id, bodyBranchId || branchId);
+  }
+
+  @Post('cash-drawers/:id/close')
+  @RequirePermission('vezne.view')
+  closeDrawer(@Param('id') id: string, @Query('branchId') branchId: string, @Body('branchId') bodyBranchId?: string) {
+    return this.service.closeDrawer(id, bodyBranchId || branchId);
+  }
+
   @Get('balances')
   @RequirePermission('vezne.balanceReport')
   balances(

@@ -155,12 +155,12 @@ export function DocsPage() {
 
       <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
         {/* Sol sidebar — kategori filtresi */}
-        <aside className="space-y-1 lg:sticky lg:top-4 lg:self-start">
+        <aside className="mobile-no-scrollbar flex gap-1 overflow-x-auto pb-1 lg:sticky lg:top-4 lg:block lg:space-y-1 lg:self-start lg:overflow-visible lg:pb-0">
           <button
             type="button"
             onClick={() => setActiveGroup('all')}
             className={cn(
-              'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors',
+              'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors lg:w-full',
               activeGroup === 'all'
                 ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
                 : 'text-gray-700 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800',
@@ -179,7 +179,7 @@ export function DocsPage() {
                 type="button"
                 onClick={() => setActiveGroup(g.id)}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors',
+                  'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors lg:w-full',
                   activeGroup === g.id
                     ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
                     : 'text-gray-700 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800',

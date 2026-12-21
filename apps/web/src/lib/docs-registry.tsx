@@ -11,6 +11,7 @@ import {
   ArrowLeftRight,
   Activity,
   Coins,
+  Package,
   Calculator,
   TrendingUp,
   Pencil,
@@ -36,6 +37,14 @@ import {
   CircleDollarSign,
   Eye,
   SendHorizontal,
+  Inbox,
+  ShieldAlert,
+  FileCode,
+  History,
+  Landmark,
+  Zap,
+  Scale,
+  Wrench,
 } from 'lucide-react';
 
 export type DocExample = {
@@ -107,6 +116,7 @@ export type DocGroup = {
 export const DOC_GROUPS: DocGroup[] = [
   { id: 'genel', titleKey: 'docs.group.general', icon: BookOpen },
   { id: 'vezne', titleKey: 'docs.group.vezne', icon: Banknote },
+  { id: 'altin', titleKey: 'docs.group.gold', icon: Coins },
   { id: 'rate', titleKey: 'docs.group.rate', icon: TrendingUp },
   { id: 'transfer', titleKey: 'docs.group.transfer', icon: SendHorizontal },
   { id: 'raporlar', titleKey: 'docs.group.reports', icon: BarChart3 },
@@ -151,7 +161,7 @@ export const DOC_ENTRIES: DocEntry[] = [
         ],
         bullets: [
           'Üstteki filtre çubuğundan tarih aralığı seçin veya "Bugün" butonuna tıklayın.',
-          '"Tümü / 🇹🇷 Türkiye / 🇮🇶 Irak" ile bölge filtreleyin.',
+          'Üst menüdeki şube seçicide önce ülkeyi, ardından şubeyi seçin.',
           'KPI kartlarına tıklayarak ilgili detay raporuna geçebilirsiniz.',
           '"En İyi Performans" ve "Düşük Performans" listelerinden şubeleri karşılaştırın.',
         ],
@@ -278,7 +288,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   // ─── VEZNE ────────────────────────────────────────────────────────────────
   {
     id: 'receipt-create',
-    path: '/vezne/receipt/new',
+    path: '/vezne/receipts/create',
     group: 'vezne',
     icon: Receipt,
     titleKey: 'docs.receiptCreate.title',
@@ -385,7 +395,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   },
   {
     id: 'transfer-create',
-    path: '/vezne/transfer/new',
+    path: '/vezne/transfer',
     group: 'vezne',
     icon: ArrowRightLeft,
     titleKey: 'docs.transferCreate.title',
@@ -460,7 +470,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   },
   {
     id: 'banknote-count',
-    path: '/vezne/cash-count',
+    path: '/vezne/banknote',
     group: 'vezne',
     icon: Coins,
     titleKey: 'docs.banknoteCount.title',
@@ -728,7 +738,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   // ─── RAPORLAR ─────────────────────────────────────────────────────────────
   {
     id: 'report-receipts',
-    path: '/reports/receipts',
+    path: '/reports/receipt-list',
     group: 'raporlar',
     icon: ClipboardList,
     titleKey: 'docs.reportReceipts.title',
@@ -759,7 +769,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   },
   {
     id: 'report-daily',
-    path: '/reports/daily',
+    path: '/reports/daily-detail',
     group: 'raporlar',
     icon: FileText,
     titleKey: 'docs.reportDaily.title',
@@ -787,7 +797,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   },
   {
     id: 'report-profit',
-    path: '/reports/profit',
+    path: '/reports/profitability',
     group: 'raporlar',
     icon: BarChart3,
     titleKey: 'docs.reportProfit.title',
@@ -818,7 +828,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   },
   {
     id: 'report-employee',
-    path: '/reports/employee',
+    path: '/reports/personnel',
     group: 'raporlar',
     icon: Users,
     titleKey: 'docs.reportEmployee.title',
@@ -835,7 +845,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   },
   {
     id: 'report-cashbook',
-    path: '/reports/cashbook',
+    path: '/reports/cash-ledger',
     group: 'raporlar',
     icon: BookOpen,
     titleKey: 'docs.reportCashbook.title',
@@ -957,7 +967,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   // ─── CARİ (MÜŞTERİ) ──────────────────────────────────────────────────────
   {
     id: 'customer-list',
-    path: '/cari',
+    path: '/cari/customers',
     group: 'cari',
     icon: Users,
     titleKey: 'docs.customerList.title',
@@ -1066,7 +1076,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   // ─── MUHASEBE ─────────────────────────────────────────────────────────────
   {
     id: 'account-plan',
-    path: '/accounting/chart',
+    path: '/accounting/accounts',
     group: 'muhasebe',
     icon: List,
     titleKey: 'docs.accountPlan.title',
@@ -1150,7 +1160,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   // ─── SIRA / MÜŞTERİ EKRANI ────────────────────────────────────────────────
   {
     id: 'queue-take',
-    path: '/queue/take',
+    path: '/queue',
     group: 'sira',
     icon: BellRing,
     titleKey: 'docs.queueTake.title',
@@ -1256,7 +1266,7 @@ export const DOC_ENTRIES: DocEntry[] = [
   // ─── TEKNİK ───────────────────────────────────────────────────────────────
   {
     id: 'technical',
-    path: '/technical',
+    path: '/teknik',
     group: 'teknik',
     icon: ServerCog,
     titleKey: 'docs.technical.title',
@@ -1707,18 +1717,518 @@ export const DOC_ENTRIES: DocEntry[] = [
       },
     ],
   },
+  {
+    id: 'markets',
+    path: '/markets',
+    group: 'genel',
+    icon: TrendingUp,
+    titleKey: 'docs.markets.title',
+    summaryKey: 'docs.markets.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.markets.s0.body',
+        body: 'Canlı döviz, altın ve parite fiyatlarını izlemek, çevirici ile tutar hesaplamak ve fiyat alarmı kurmak için kullanılır.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.markets.s1.b0', 'docs.help.markets.s1.b1', 'docs.help.markets.s1.b2'],
+        bullets: [
+          'Piyasa sekmesinde alış/satış fiyatlarını ve değişimi izleyin.',
+          'Çevirici sekmesinde tutar, yön ve varlık seçerek karşılığı hesaplayın.',
+          'Bir varlığa dokunup hedef fiyat girerek alarm ekleyin.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'arbitrage',
+    path: '/vezne/arbitrage',
+    group: 'vezne',
+    icon: ArrowLeftRight,
+    titleKey: 'docs.arbitrage.title',
+    summaryKey: 'docs.arbitrage.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.arbitrage.s0.body',
+        body: 'Müşteriden bir dövizi alıp başka bir döviz vermek için kullanılır. IQD karşılığı vezne fişi ile kayda geçer.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: [
+          'docs.help.arbitrage.s1.b0',
+          'docs.help.arbitrage.s1.b1',
+          'docs.help.arbitrage.s1.b2',
+          'docs.help.arbitrage.s1.b3',
+        ],
+        bullets: [
+          'Alınan ve verilen dövizi seçin; aynı cins seçilemez.',
+          'Alınan tutarı girin; karşı tutar ve IQD karşılığı otomatik hesaplanır.',
+          'Gerekirse müşteri adı ile kimlik tarayın veya kimlik bilgisi yazın.',
+          'Arbitrajı kaydedin; işlem son işlemler listesinde görünür.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gold-counter',
+    path: '/vezne/gold',
+    group: 'altin',
+    icon: Coins,
+    titleKey: 'docs.goldCounter.title',
+    summaryKey: 'docs.goldCounter.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.goldCounter.s0.body',
+        body: 'Kuyumcu tezgâhıdır: soldan açılan ürün menüsünden arayıp seçerek satış, ayrıca alış, hurda, ayar, işçilik ve fire. Yeni ürün ve toptancı alışı alış faturasından yürür. Tutar şube para biriminde (IQD veya TRY) gösterilir.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.goldCounter.s1.b0', 'docs.help.goldCounter.s1.b1', 'docs.help.goldCounter.s1.b2'],
+        bullets: [
+          'Soldan açılan menüde ürün arayıp seçerek satışı başlatın veya alış, satış, hurda girin.',
+          'Has gram ve nakit tutarı (IQD veya TRY) kontrol edip işlemi kaydedin.',
+          'Yeni ürün veya toptancı alışı için menüden alış faturası açın.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gold-stock',
+    path: '/vezne/gold-stock',
+    group: 'altin',
+    icon: Package,
+    titleKey: 'docs.goldStock.title',
+    summaryKey: 'docs.goldStock.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.goldStock.s0.body',
+        body: 'Kuyumcu ürün kartlarını, görselleri ve satılabilir stoğu izler. Toptancıdan mal girişi alış faturası iledir; bu sayfada stok düzeltmesi kalır.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: [
+          'docs.help.goldStock.s1.b0',
+          'docs.help.goldStock.s1.b1',
+          'docs.help.goldStock.s1.b2',
+        ],
+        bullets: [
+          'Ürün kartını bu sayfada veya tezgâh menüsünden alış faturasında açın.',
+          'Toptancı alışı için alış faturasına gidin; stok fatura ile artar.',
+          'Sayım farkında stoğu hedef miktara düzeltin; satış tezgâhtan yapılır.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gold-purchase',
+    path: '/vezne/gold-purchase',
+    group: 'altin',
+    icon: Receipt,
+    titleKey: 'docs.goldPurchase.title',
+    summaryKey: 'docs.goldPurchase.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.goldPurchase.s0.body',
+        body: 'Toptancıdan ürün alış faturasıdır. Cari toptancı, ürün satırları, maliyet, IQD veya TRY, ödenen ve açık borç burada işlenir; stok artar.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.goldPurchase.s1.b0', 'docs.help.goldPurchase.s1.b1', 'docs.help.goldPurchase.s1.b2'],
+        bullets: [
+          'Toptancı cari kartını seçin veya yeni toptancı ekleyin.',
+          'Mevcut ürünü seçin veya yeni ürün kartı, adet/gram ve maliyeti girin.',
+          'Ödenen tutarı yazın; kalan borç toptancı carisine işlenir. Sonra ödeme yapılabilir.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gold-debts',
+    path: '/vezne/gold-debts',
+    group: 'altin',
+    icon: Scale,
+    titleKey: 'docs.goldDebts.title',
+    summaryKey: 'docs.goldDebts.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.goldDebts.s0.body',
+        body: 'Toptancı cari bakiyesini, açık alış faturalarını ve IQD/TRY borcunu gösterir.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.goldDebts.s1.b0', 'docs.help.goldDebts.s1.b1'],
+        bullets: [
+          'Toptancı adına göre arayın.',
+          'Açık fatura borcunu görün; ödemeyi alış faturası listesinden yapın.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gold-workshop',
+    path: '/vezne/gold-workshop',
+    group: 'altin',
+    icon: Wrench,
+    titleKey: 'docs.goldWorkshop.title',
+    summaryKey: 'docs.goldWorkshop.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.goldWorkshop.s0.body',
+        body: 'Tamir veya atölye iş emri açılır. Giriş gramı, ayar, usta, işçilik ve teslim tarihi tutulur. Durum alındı, işlemde, hazır, teslim olarak ilerler.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.goldWorkshop.s1.b0', 'docs.help.goldWorkshop.s1.b1', 'docs.help.goldWorkshop.s1.b2'],
+        bullets: [
+          'İş türünü tamir veya atölye seçin.',
+          'Ürün adı, gram ve işçiliği girip kaydedin.',
+          'Çıkış gramını yazıp durumu ilerletin; fire otomatik hesaplanır.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gold-count',
+    path: '/vezne/gold-count',
+    group: 'altin',
+    icon: ClipboardList,
+    titleKey: 'docs.goldCount.title',
+    summaryKey: 'docs.goldCount.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.goldCount.s0.body',
+        body: 'Açık sayım fişi vitrin stoğunu dondurur. Sayılan adet veya gram girilir; kapanışta stok hedefe çekilir.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.goldCount.s1.b0', 'docs.help.goldCount.s1.b1', 'docs.help.goldCount.s1.b2'],
+        bullets: [
+          'Sayım fişi açın. Aynı anda tek açık fiş olur.',
+          'Her satıra sayılan miktarı yazıp kaydedin.',
+          'Sayımı kapatın; farklar stok düzeltmesi olarak işlenir.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gold-reports',
+    path: '/vezne/gold-reports',
+    group: 'altin',
+    icon: BarChart3,
+    titleKey: 'docs.goldReports.title',
+    summaryKey: 'docs.goldReports.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.goldReports.s0.body',
+        body: 'Şube vitrininin has gramını, seçilen tarihteki tezgâh alış-satışını, açık işleri ve son sayım farkını özetler.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.goldReports.s1.b0', 'docs.help.goldReports.s1.b1', 'docs.help.goldReports.s1.b2'],
+        bullets: [
+          'Tarih aralığını seçin.',
+          'Has stok ve dönem tutarlarını kontrol edin.',
+          'Ürün satırında barkod, milyem ve has gramı görün.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rate-raw-free',
+    path: '/rate/raw-free',
+    group: 'rate',
+    icon: Zap,
+    titleKey: 'docs.rateRawFree.title',
+    summaryKey: 'docs.rateRawFree.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.rateRawFree.s0.body',
+        body: 'Ham serbest piyasa kurlarını şube bazında girip güncellemek için kullanılır. Bu kurlar vezne fiyatlamasının kaynağıdır.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.rateRawFree.s1.b0', 'docs.help.rateRawFree.s1.b1', 'docs.help.rateRawFree.s1.b2'],
+        bullets: [
+          'Şube ve para birimini seçin.',
+          'Alış ve satış ham kurunu girin.',
+          'Kaydedin; güncel tablo anında yenilenir.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rate-old',
+    path: '/rate/old',
+    group: 'rate',
+    icon: History,
+    titleKey: 'docs.rateOld.title',
+    summaryKey: 'docs.rateOld.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.rateOld.s0.body',
+        body: 'Geçmiş kur kayıtlarını tarih ve tür (ham, serbest, kapanış) bazında incelemek için kullanılır.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.rateOld.s1.b0', 'docs.help.rateOld.s1.b1'],
+        bullets: [
+          'Tarih aralığı ve kur türünü seçin.',
+          'Tablodan eski alış/satış değerlerini karşılaştırın.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rate-closing',
+    path: '/rate/closing',
+    group: 'rate',
+    icon: BookOpen,
+    titleKey: 'docs.rateClosing.title',
+    summaryKey: 'docs.rateClosing.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.rateClosing.s0.body',
+        body: 'Gün sonu kapanış kurlarını kaydetmek ve önceki kapanışları görmek için kullanılır.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.rateClosing.s1.b0', 'docs.help.rateClosing.s1.b1'],
+        bullets: [
+          'Kapanış kurlarını para birimi bazında girin veya mevcut değerleri kontrol edin.',
+          'Kaydederek gün sonu raporlarının kapanış kurunu kullanmasını sağlayın.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'report-commission',
+    path: '/reports/commission-income',
+    group: 'raporlar',
+    icon: CircleDollarSign,
+    titleKey: 'docs.reportCommission.title',
+    summaryKey: 'docs.reportCommission.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.reportCommission.s0.body',
+        body: 'Havale ve diğer işlemlerden doğan komisyon gelirlerini tarih ve şube bazında listeler.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.reportCommission.s1.b0', 'docs.help.reportCommission.s1.b1'],
+        bullets: [
+          'Tarih aralığı ve şube filtresini seçin.',
+          'Toplam komisyonu ve satır detayını inceleyin; gerekirse dışa aktarın.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'fifo-profit',
+    path: '/reports/fifo-profit',
+    group: 'raporlar',
+    icon: TrendingUp,
+    titleKey: 'docs.fifoProfit.title',
+    summaryKey: 'docs.fifoProfit.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.fifoProfit.s0.body',
+        body: 'Satışları en eski alış lotlarından düşerek gerçekleşen kârı hesaplar. Maliyet, gerçekleşen kâr ve kalan miktar birlikte görünür.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.fifoProfit.s1.b0', 'docs.help.fifoProfit.s1.b1'],
+        bullets: [
+          'Tarih ve şube filtresini uygulayın.',
+          'Lot bazında maliyet ve gerçekleşen kâr satırlarını kontrol edin.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'exchange-xml',
+    path: '/reports/exchange-xml',
+    group: 'raporlar',
+    icon: FileCode,
+    titleKey: 'docs.exchangeXml.title',
+    summaryKey: 'docs.exchangeXml.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.exchangeXml.s0.body',
+        body: 'Günlük büro döviz belgesini XML olarak indirmek için kullanılır. Canlı GİB gönderimi yoktur.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.exchangeXml.s1.b0', 'docs.help.exchangeXml.s1.b1'],
+        bullets: [
+          'Tarih ve şubeyi seçin.',
+          'XML indir ile dosyayı kaydedin.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'emanet-new',
+    path: '/cari/emanet/new',
+    group: 'cari',
+    icon: Landmark,
+    titleKey: 'docs.emanetNew.title',
+    summaryKey: 'docs.emanetNew.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.emanetNew.s0.body',
+        body: 'Müşterinin nakit veya kıymetli madenini emanete almak için yeni kayıt oluşturur.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.emanetNew.s1.b0', 'docs.help.emanetNew.s1.b1', 'docs.help.emanetNew.s1.b2'],
+        bullets: [
+          'Müşteriyi seçin.',
+          'Cins, tutar/gram ve açıklama girin.',
+          'Kaydedince emanet listesine düşer; kasa bakiyesi buna göre güncellenir.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'incoming-remittance',
+    path: '/transfer/incoming',
+    group: 'transfer',
+    icon: Inbox,
+    titleKey: 'docs.incomingRemittance.title',
+    summaryKey: 'docs.incomingRemittance.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.incomingRemittance.s0.body',
+        body: 'Muhabir üzerinden gelen havaleyi kabul etmek, teslim kodu üretmek ve lehtara ödemek için kullanılır.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: [
+          'docs.help.incomingRemittance.s1.b0',
+          'docs.help.incomingRemittance.s1.b1',
+          'docs.help.incomingRemittance.s1.b2',
+        ],
+        bullets: [
+          'Gerekirse muhabir kaydı ekleyin.',
+          'Gönderen, lehtar ve tutarı girip havaleyi kaydedin; teslim kodunu not alın.',
+          'Lehtar gelince teslim kodu ile ödemeyi yapın veya kaydı iptal edin.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'watchlist',
+    path: '/admin/watchlist',
+    group: 'yonetim',
+    icon: ShieldAlert,
+    titleKey: 'docs.watchlist.title',
+    summaryKey: 'docs.watchlist.summary',
+    sections: [
+      {
+        title: 'Amaç',
+        titleKey: 'docs.section.amac',
+        bodyKey: 'docs.help.watchlist.s0.body',
+        body: 'Büronun kendi izleme listesini tutar, isim taraması yapar ve kimlik eşiğini yönetir. Dış liste kopyalanmaz.',
+      },
+      {
+        title: 'Adımlar',
+        titleKey: 'docs.section.admlar',
+        bulletKeys: ['docs.help.watchlist.s1.b0', 'docs.help.watchlist.s1.b1', 'docs.help.watchlist.s1.b2'],
+        bullets: [
+          'Kimlik eşiğini IQD olarak kaydedin.',
+          'İsim tarayarak eşleşme olup olmadığını görün.',
+          'Gerekirse kişiyi listeye ekleyin veya kaydı pasife alın.',
+        ],
+      },
+    ],
+  },
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // YARDIMCI FONKSİYONLAR
 // ─────────────────────────────────────────────────────────────────────────────
 
+function normalizeDocPath(path: string): string {
+  if (!path) return '/';
+  const trimmed = path.split('?')[0]?.split('#')[0] ?? path;
+  if (trimmed.length > 1 && trimmed.endsWith('/')) return trimmed.slice(0, -1);
+  return trimmed || '/';
+}
+
+function paramPathToRegExp(pattern: string): RegExp {
+  const escaped = pattern
+    .split('/')
+    .map((seg) => (seg.startsWith(':') ? '[^/]+' : seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+    .join('/');
+  return new RegExp(`^${escaped}$`);
+}
+
 export function findDocByPath(path: string): DocEntry | undefined {
-  // Birebir eşleşme
-  const exact = DOC_ENTRIES.find((d) => d.path === path);
+  const normalized = normalizeDocPath(path);
+
+  const exact = DOC_ENTRIES.find((d) => d.path === normalized);
   if (exact) return exact;
-  // Prefix eşleşmesi (örn: /cari/emanet/new → /cari/emanet)
-  return DOC_ENTRIES.find((d) => path.startsWith(d.path + '/')) ?? DOC_ENTRIES.find((d) => d.path === '/');
+
+  const parameterized = DOC_ENTRIES.find((d) => d.path.includes(':') && paramPathToRegExp(d.path).test(normalized));
+  if (parameterized) return parameterized;
+
+  // En uzun prefix (örn: /cari/emanet/xyz → /cari/emanet/:id zaten parametre ile yakalanır)
+  const prefixMatches = DOC_ENTRIES.filter(
+    (d) => d.path !== '/' && !d.path.includes(':') && normalized.startsWith(d.path + '/'),
+  ).sort((a, b) => b.path.length - a.path.length);
+
+  return prefixMatches[0];
 }
 
 export function findDocById(id: string): DocEntry | undefined {

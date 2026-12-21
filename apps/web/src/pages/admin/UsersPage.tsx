@@ -299,13 +299,13 @@ export function UsersPage() {
                       placeholder={t('admin.searchUser')}
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      className="h-9 w-56 bg-gray-50 pl-9"
+                      className="h-9 w-56 bg-gray-50 pl-9 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                   <select
                     value={branchFilter}
                     onChange={(e) => setBranchFilter(e.target.value)}
-                    className="h-9 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm hover:bg-white"
+                    className="h-9 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                   >
                     <option value="ALL">{t('admin.allBranchesFilter')}</option>
                     {(branches as Branch[]).map((b) => (
@@ -317,7 +317,7 @@ export function UsersPage() {
                   <select
                     value={roleFilter}
                     onChange={(e) => setRoleFilter(e.target.value)}
-                    className="h-9 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm hover:bg-white"
+                    className="h-9 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                   >
                     <option value="ALL">{t('admin.allRoles')}</option>
                     {(roles as Role[]).map((r) => (
@@ -329,7 +329,7 @@ export function UsersPage() {
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="h-9 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm hover:bg-white"
+                    className="h-9 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                   >
                     <option value="ALL">{t('admin.allStatuses')}</option>
                     <option value="ACTIVE">{t('common.active')}</option>
@@ -360,13 +360,13 @@ export function UsersPage() {
                       : [];
                     create.mutate({ ...data, branchIds });
                   })}
-                  className="grid grid-cols-1 gap-3 md:grid-cols-2"
+                  className="grid grid-cols-2 gap-2 md:grid-cols-2"
                 >
                   <div className="space-y-1.5">
                     <Label>{t('admin.username')}</Label>
                     <Input
                       placeholder={t('admin.usernamePlaceholder', { defaultValue: 'kullanici.adi' })}
-                      className="bg-white"
+                      className="bg-white dark:bg-slate-800 dark:text-slate-100"
                       {...register('username', { required: true })}
                     />
                   </div>
@@ -374,7 +374,7 @@ export function UsersPage() {
                     <Label>{t('admin.fullName')}</Label>
                     <Input
                       placeholder={t('admin.fullName')}
-                      className="bg-white"
+                      className="bg-white dark:bg-slate-800 dark:text-slate-100"
                       {...register('fullName', { required: true })}
                     />
                   </div>
@@ -383,7 +383,7 @@ export function UsersPage() {
                     <Input
                       type="email"
                       placeholder={t('admin.emailPlaceholder', { defaultValue: 'ornek@firma.com' })}
-                      className="bg-white"
+                      className="bg-white dark:bg-slate-800 dark:text-slate-100"
                       {...register('email')}
                     />
                   </div>
@@ -391,7 +391,7 @@ export function UsersPage() {
                     <Label>{t('admin.password')}</Label>
                     <Input
                       type="password"
-                      className="bg-white"
+                      className="bg-white dark:bg-slate-800 dark:text-slate-100"
                       {...register('password', { required: true })}
                     />
                   </div>
@@ -399,7 +399,7 @@ export function UsersPage() {
                     <Label>{t('admin.role')}</Label>
                     <select
                       {...register('roleId', { required: true })}
-                      className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm"
+                      className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     >
                       <option value="">{t('admin.selectRole')}</option>
                       {(roles as Role[]).map((r) => (
@@ -413,7 +413,7 @@ export function UsersPage() {
                     <Label>{t('admin.branchesLabel')}</Label>
                     <select
                       {...register('branchIds')}
-                      className="h-20 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm"
+                      className="h-20 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                       multiple
                     >
                       {(branches as Branch[]).map((b) => (

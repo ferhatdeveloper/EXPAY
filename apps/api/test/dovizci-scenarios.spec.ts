@@ -106,9 +106,14 @@ const mockPrisma: any = {
   cashDrawer: {
     findFirst: vi.fn(),
     findUnique: vi.fn(),
+    findMany: vi.fn(),
+    update: vi.fn(async ({ data }: any) => data),
+  },
+  dayEnd: {
+    findFirst: vi.fn(async () => null),
   },
   cashAccount: {
-    findFirst: vi.fn(async () => null),
+    findFirst: vi.fn(async () => ({ id: 'acc-1', branchId: 'b1', currencyCode: 'IQD' })),
     count: vi.fn(async () => 0),
     create: vi.fn(async ({ data }: any) => ({ id: 'cash-acc-' + Date.now(), ...data })),
   },
@@ -133,11 +138,16 @@ const mockPrisma: any = {
   },
   vezneTransfer: {
     create: vi.fn(async ({ data }: any) => ({ id: 't1', ...data })),
+    findMany: vi.fn(async () => []),
   },
   cashTransaction: {
     create: vi.fn(async ({ data }: any) => ({ id: 'ctx', ...data })),
     createMany: vi.fn(async ({ data }: any) => data),
-    aggregate: vi.fn(async () => ({ _sum: { debit: 0, credit: 0 } })),
+    findMany: vi.fn(async () => [
+      { cashDrawerId: 'drawer-iqd', currencyCode: 'IQD', debit: 1_000_000, credit: 0, refType: null, refId: null },
+      { cashDrawerId: 'drawer-1', currencyCode: 'USD', debit: 10_000, credit: 0, refType: null, refId: null },
+    ]),
+    aggregate: vi.fn(async () => ({ _sum: { debit: 1_000_000, credit: 0 } })),
   },
   vezneBanknoteCount: {
     create: vi.fn(async ({ data }: any) => ({ id: 'bc', ...data })),
@@ -209,6 +219,7 @@ mockPrisma.$use = vi.fn();
 vi.mock('../src/prisma/prisma.service', () => ({
   PrismaService: class {
     cashDrawer = mockPrisma.cashDrawer;
+    dayEnd = mockPrisma.dayEnd;
     cashAccount = mockPrisma.cashAccount;
     vezneReceipt = mockPrisma.vezneReceipt;
     vezneReceiptSequence = mockPrisma.vezneReceiptSequence;
@@ -256,8 +267,15 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
     mockPrisma.cashDrawer.findFirst.mockResolvedValue({
       id: 'drawer-1',
       branchId: 'b1',
-      code: 'V01',
+      code: 'D-USD',
+      name: 'USD Vezne',
+      status: 'OPEN',
     });
+    mockPrisma.cashDrawer.findMany.mockResolvedValue([
+      { id: 'drawer-1', branchId: 'b1', code: 'D-USD', name: 'USD Vezne', status: 'OPEN' },
+      { id: 'drawer-iqd', branchId: 'b1', code: 'D-IQD', name: 'IQD Vezne', status: 'OPEN' },
+    ]);
+    mockPrisma.dayEnd.findFirst.mockResolvedValue(null);
     mockPrisma.vezneReceiptSequence.upsert.mockImplementation(
       async () => ({ lastNumber: 1 }),
     );
@@ -286,7 +304,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
       },
       baseUser(),
@@ -297,7 +315,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 50,
-        rate: 32,
+        rate: 1310,
         tryAmount: 1600,
       },
       baseUser(),
@@ -331,7 +349,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
           currencyCode: 'USD' as never,
           receiptType: ReceiptType.BUY,
           foreignAmount: 100,
-          rate: 32,
+          rate: 1310,
           tryAmount: 3200,
         },
         baseUser(),
@@ -350,7 +368,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
         customerId: 'cust-1',
       },
@@ -377,7 +395,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
       receiptType: ReceiptType.BUY,
       currencyCode: 'USD',
       foreignAmount: 100,
-      rate: 32,
+      rate: 1310,
       tryAmount: 3200,
       status: 'POSTED',
       customerId: 'cust-1',
@@ -412,7 +430,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
       {
         receiptId: 'orig-1',
         foreignAmount: 200,
-        rate: 32,
+        rate: 1310,
         tryAmount: 6400,
         reason: 'düzeltme sebebi açıkça belirtildi',
       },
@@ -499,7 +517,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
       receiptType: ReceiptType.BUY,
       currencyCode: 'USD',
       foreignAmount: 100,
-      rate: 32,
+      rate: 1310,
       tryAmount: 3200,
       status: 'POSTED',
       customerId: 'cust-1',
@@ -546,7 +564,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
       },
       baseUser(),
@@ -574,7 +592,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
         taxCountry: 'TR',
       },
@@ -608,7 +626,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
         taxCountry: 'IQ',
       },
@@ -629,7 +647,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 10,
-        rate: 32,
+        rate: 1310,
         tryAmount: 320,
       },
       baseUser(),
@@ -652,7 +670,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 10,
-        rate: 32,
+        rate: 1310,
         tryAmount: 320,
       },
       baseUser(),
@@ -663,7 +681,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 10,
-        rate: 32,
+        rate: 1310,
         tryAmount: 320,
       },
       baseUser(),
@@ -783,7 +801,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 10,
-        rate: 32,
+        rate: 1310,
         tryAmount: 320,
       },
       baseUser(),
@@ -810,7 +828,7 @@ describe('Dövizci senaryoları — R-01..R-15 integration', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 10,
-        rate: 32,
+        rate: 1310,
         tryAmount: 320,
       },
       baseUser(),

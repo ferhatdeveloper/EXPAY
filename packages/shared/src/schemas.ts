@@ -29,6 +29,8 @@ export const CreateBranchSchema = z.object({
   address: z.string().optional(),
   phone: z.string().optional(),
   active: z.boolean().default(true),
+  country: z.enum(['TR', 'IQ']).optional(),
+  timezone: z.string().max(64).optional(),
 });
 
 export const CreateCurrencySchema = z.object({
@@ -182,6 +184,7 @@ export const CreateCustomerSchema = z.object({
   address: z.string().max(255).optional(),
   idType: z.enum(['ID_CARD', 'PASSPORT', 'DRIVER_LICENSE', 'OTHER']).optional(),
   idNumber: z.string().max(40).optional(),
+  partyType: z.enum(['CUSTOMER', 'WHOLESALER']).default('CUSTOMER'),
   active: z.boolean().default(true),
 });
 

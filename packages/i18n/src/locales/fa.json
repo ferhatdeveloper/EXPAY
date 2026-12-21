@@ -12,6 +12,8 @@
     "searchPlaceholder": "جستجو...",
     "filter": "فیلتر",
     "filters": "فیلترها",
+    "columnFilters": "فیلتر ستون‌ها",
+    "clearFilters": "پاک کردن فیلترها",
     "export": "خروجی",
     "exportExcel": "دانلود Excel",
     "exportCsv": "دانلود CSV",
@@ -70,6 +72,9 @@
     "login": "ورود",
     "logout": "خروج",
     "language": "زبان",
+    "localeAndCurrency": "زبان و ارز",
+    "localeCurrencyDesc": "زبان برنامه و ارز پیش‌فرض را انتخاب کنید.",
+    "defaultCurrency": "ارز پیش‌فرض",
     "theme": "تم",
     "light": "روشن",
     "dark": "تیره",
@@ -142,6 +147,7 @@
     "type": "نوع",
     "noRecords": "رکوردی نیست",
     "recordCount": "{{count}} رکورد",
+    "columns": "ستون‌ها",
     "unit": "واحد",
     "piece": "عدد",
     "note": "یادداشت",
@@ -234,6 +240,7 @@
     "invalidCredentials": "نام کاربری یا رمز عبور اشتباه است",
     "loginTitle": "به حساب خود وارد شوید",
     "loginSubtitle": "برای دسترسی به حساب خود وارد شوید",
+    "viewMarkets": "مشاهده بازارها",
     "signup": "ثبت نام",
     "verifyEmail": "تأیید ایمیل",
     "resetPassword": "بازنشانی رمز عبور",
@@ -303,7 +310,25 @@
     "copyUrl": "کپی نشانی",
     "tvUrlCopied": "✓ نشانی تلویزیون کپی شد",
     "tvNoAuth": "نیازی به ورود نیست — می‌توان مستقیم از تلویزیون باز کرد",
-    "activeBranch": "شعبه فعال"
+    "activeBranch": "شعبه فعال",
+    "selectCountry": "انتخاب کشور",
+    "chooseCountryFirst": "ابتدا کشور را انتخاب کنید، سپس شعبه را.",
+    "backToCountries": "بازگشت به کشورها",
+    "branchCount": "{{count}} شعبه",
+    "arbitrage": "آربیتراژ",
+    "gold": "پیشخوان طلا",
+    "incoming": "حواله ورودی",
+    "fifoProfit": "سود FIFO",
+    "exchangeXml": "فاکتور الکترونیکی / XML",
+    "watchlist": "غربال تحریم",
+    "markets": "بازار",
+    "goldStock": "موجودی طلا",
+    "goldMenu": "جواهرساز",
+    "goldPurchase": "فاکتور خرید",
+    "goldDebts": "بدهی عمده‌فروش",
+    "goldWorkshop": "تعمیر / کارگاه",
+    "goldCount": "شمارش ویترین",
+    "goldReports": "گزارش جواهرساز"
   },
   "status": {
     "draft": "پیش‌نویس",
@@ -488,7 +513,18 @@
     "pullRate": "نرخ را بگیر",
     "ratePulled": "نرخ {{currency}} گرفته شد: {{rate}}",
     "ratePullEmpty": "برای {{currency}} نرخی نیست",
-    "ratePullFailed": "نرخ گرفته نشد"
+    "ratePullFailed": "نرخ گرفته نشد",
+    "openDrawer": "باز کردن کشو",
+    "closeDrawer": "بستن کشو",
+    "drawerOpened": "کشو باز شد",
+    "drawerClosedToast": "کشو بسته شد",
+    "drawerClosedBlocked": "کشو انتخاب‌شده بسته است. پیش از صدور رسید آن را باز کنید.",
+    "drawerBalance": "موجودی کشو",
+    "receiptTabs": "بخش‌های رسید",
+    "receiptTabOperation": "معامله",
+    "receiptTabCustomer": "مشتری",
+    "receiptTabFee": "هزینه",
+    "receiptTabPreview": "پیش‌نمایش"
   },
   "rate": {
     "title": "عملیات نرخ",
@@ -850,6 +886,7 @@
     "cashOutTitle": "خروج وجه از صندوق",
     "cashInHint": "وجه گذاشته‌شده در صندوق سود نیست. ورود IQD حساب ۱۰۰ صندوق را بدهکار و ۵۰۰ سرمایه را بستانکار می‌کند.",
     "cashOutHint": "وجه خارج‌شده از موجودی کم می‌شود. اگر موجودی کافی نباشد عملیات انجام نمی‌شود.",
+    "insufficientBalance": "موجودی صندوق کافی نیست. لازم {{needed}} {{currency}}، موجود {{available}} {{currency}}. مانده نمی‌تواند منفی شود.",
     "cashInPlaceholder": "مثلاً تأمین صندوق ابتدای روز",
     "cashOutPlaceholder": "مثلاً واریز به بانک",
     "cashInSaved": "ورود وجه ذخیره شد",
@@ -878,7 +915,8 @@
     "movementNotFound": "حرکتی یافت نشد",
     "movementNotFoundDesc": "فیلترها را تغییر دهید یا حرکت جدید اضافه کنید",
     "movementSaved": "حرکت صندوق ذخیره شد",
-    "correctUseEndpoint": "برای اصلاح از نقطه پایانی {{endpoint}} استفاده کنید"
+    "correctUseEndpoint": "برای اصلاح از نقطه پایانی {{endpoint}} استفاده کنید",
+    "drawerClosed": "با کشو بسته نمی‌توان عملیات صندوق انجام داد"
   },
   "cari": {
     "title": "عملیات مشتری",
@@ -1086,7 +1124,11 @@
     "exitDone": "خروج انجام شد",
     "exitFailed": "خروج ناموفق بود",
     "metalParen": "{{type}} (فلز)",
-    "metalLabel": "فلز"
+    "metalLabel": "فلز",
+    "partyType": "نوع حساب",
+    "partyCustomer": "مشتری",
+    "partyWholesaler": "عمده‌فروش",
+    "quoteBased": "بر اساس {{currency}}"
   },
   "muhasebe": {
     "title": "حسابداری",
@@ -1176,7 +1218,12 @@
     "avg7Days": "میانگین ۷ روزه",
     "dayEndHistory": "تاریخچه پایان روز",
     "noDayEnd": "سابقه‌ای از پایان روز نیست",
-    "noDayEndDesc": "هنوز عملیات پایان روز انجام نشده است"
+    "noDayEndDesc": "هنوز عملیات پایان روز انجام نشده است",
+    "countRequired": "پیش از بستن روز باید شمارش همه صندوق‌ها وارد شود",
+    "countedAmount": "مبلغ شمارش‌شده",
+    "systemAmount": "مانده سیستم",
+    "countHint": "پیش از بستن روز هر صندوق را بشمارید. اختلاف ثبت می‌شود و پس از بستن رسید صادر نمی‌شود.",
+    "dayLocked": "پایان روز بسته شد. رسید جدید صادر نمی‌شود."
   },
   "admin": {
     "title": "مدیریت",
@@ -1429,7 +1476,28 @@
       "CHF": "فرانک سوئیس",
       "JPY": "ین ژاپن",
       "RUB": "روبل روسیه",
-      "CNY": "یوان چین"
+      "CNY": "یوان چین",
+      "AUD": "دلار استرالیا",
+      "CAD": "دلار کانادا",
+      "BHD": "دینار بحرین",
+      "OMR": "ریال عمان",
+      "QAR": "ریال قطر",
+      "JOD": "دینار اردن",
+      "LBP": "لیر لبنان",
+      "SYP": "لیر سوریه",
+      "EGP": "پوند مصر",
+      "INR": "روپیه هند",
+      "PKR": "روپیه پاکستان",
+      "SEK": "کرون سوئد",
+      "NOK": "کرون نروژ",
+      "DKK": "کرون دانمارک",
+      "PLN": "زلوتی لهستان",
+      "AZN": "منات آذربایجان",
+      "GEL": "لاری گرجستان",
+      "BAM": "مارک بوسنی",
+      "XAU": "اونس طلا",
+      "XAG": "اونس نقره",
+      "TRY": "لیر ترکیه"
     }
   },
   "display": {
@@ -1445,7 +1513,13 @@
     "exchangeRateDisplay": "نمایشگر نرخ ارز",
     "defaultOfficeName": "HATWAN EXCHANGE For Money Exchange and Transfer",
     "currencyPair": "جفت ارز",
-    "phone": "تلفن"
+    "phone": "تلفن",
+    "nowServing": "در حال فراخوانی",
+    "pleaseProceed": "لطفاً به باجه مراجعه کنید",
+    "announceCall": "مشتری شماره {{code}}، لطفاً به {{counter}} مراجعه کنید",
+    "rateUp": "افزایش",
+    "rateDown": "کاهش",
+    "rateFlat": "بدون تغییر"
   },
   "queue": {
     "take": "گرفتن نوبت",
@@ -1680,7 +1754,7 @@
         },
         "s1": {
           "b0": "از نوار فیلتر بالا بازه تاریخ را انتخاب کنید یا دکمه «امروز» را بزنید.",
-          "b1": "با «همه / 🇹🇷 ترکیه / 🇮🇶 عراق» منطقه را فیلتر کنید.",
+          "b1": "در انتخابگر شعبه بالای صفحه ابتدا کشور و سپس شعبه را برگزینید.",
           "b2": "با کلیک روی کارت‌های KPI به گزارش جزئیات مربوط بروید.",
           "b3": "شعب را از فهرست‌های «بهترین عملکرد» و «عملکرد پایین» مقایسه کنید."
         },
@@ -2189,8 +2263,220 @@
           "b1": "مبلغ خروج نمی‌تواند منفی یا بزرگ‌تر از مانده امانت باشد (سیستم کنترل می‌کند).",
           "b2": "همه خروج‌ها در گزارش ممیزی نوشته می‌شود."
         }
+      },
+      "markets": {
+        "s0": {
+          "body": "این صفحه برای پیگیری نرخ زنده ارز، طلا و برابری، محاسبه مبلغ و تنظیم هشدار قیمت است."
+        },
+        "s1": {
+          "b0": "در زبانه بازار نرخ خرید/فروش و تغییر را دنبال کنید.",
+          "b1": "در زبانه مبدل مبلغ، جهت و دارایی را انتخاب کنید تا معادل محاسبه شود.",
+          "b2": "یک دارایی را باز کنید و قیمت هدف وارد کنید تا هشدار افزوده شود."
+        }
+      },
+      "arbitrage": {
+        "s0": {
+          "body": "برای گرفتن یک ارز از مشتری و پرداخت ارز دیگر استفاده می‌شود. معادل دینار به‌صورت رسید صندوق ثبت می‌شود."
+        },
+        "s1": {
+          "b0": "ارز دریافتی و پرداختی را انتخاب کنید؛ نباید یکسان باشند.",
+          "b1": "مبلغ دریافتی را وارد کنید؛ مبلغ مقابل و معادل دینار خودکار محاسبه می‌شود.",
+          "b2": "در صورت نیاز نام مشتری و هویت را اسکن یا وارد کنید.",
+          "b3": "آربیتراژ را ذخیره کنید؛ در فهرست معاملات اخیر دیده می‌شود."
+        }
+      },
+      "goldCounter": {
+        "s0": {
+          "body": "پیشخوان زرگر است: از منوی سمت شروع کالا را جستجو و برای فروش انتخاب کنید، به‌علاوه خرید، قراضه، عیار، اجرت و افت. کالای جدید و خرید عمده با فاکتور خرید است. مبلغ با ارز شعبه (IQD یا TRY) نمایش داده می‌شود."
+        },
+        "s1": {
+          "b0": "فروش را از منوی کالای سمت شروع آغاز کنید یا خرید، فروش، قراضه وارد کنید.",
+          "b1": "گرم خالص و مبلغ نقد (IQD یا TRY) را بررسی و ثبت کنید.",
+          "b2": "برای کالای جدید یا خرید عمده از منو فاکتور خرید را باز کنید."
+        }
+      },
+      "rateRawFree": {
+        "s0": {
+          "body": "برای وارد کردن و به‌روزرسانی نرخ خام بازار آزاد بر اساس شعبه. این نرخ‌ها منبع قیمت‌گذاری صندوق هستند."
+        },
+        "s1": {
+          "b0": "شعبه و ارز را انتخاب کنید.",
+          "b1": "نرخ خام خرید و فروش را وارد کنید.",
+          "b2": "ذخیره کنید؛ جدول فوراً تازه می‌شود."
+        }
+      },
+      "rateOld": {
+        "s0": {
+          "body": "برای بررسی نرخ‌های گذشته بر اساس تاریخ و نوع (خام، آزاد، پایانی)."
+        },
+        "s1": {
+          "b0": "بازه تاریخ و نوع نرخ را انتخاب کنید.",
+          "b1": "مقادیر خرید/فروش قبلی را در جدول مقایسه کنید."
+        }
+      },
+      "rateClosing": {
+        "s0": {
+          "body": "برای ثبت نرخ پایانی پایان روز و مشاهده پایانی‌های قبلی."
+        },
+        "s1": {
+          "b0": "نرخ پایانی را بر اساس ارز وارد یا بررسی کنید.",
+          "b1": "ذخیره کنید تا گزارش‌های پایان روز از نرخ پایانی استفاده کنند."
+        }
+      },
+      "reportCommission": {
+        "s0": {
+          "body": "درآمد کارمزد حواله‌ها و سایر معاملات را بر اساس تاریخ و شعبه فهرست می‌کند."
+        },
+        "s1": {
+          "b0": "بازه تاریخ و فیلتر شعبه را انتخاب کنید.",
+          "b1": "جمع کارمزد و جزئیات ردیف را بررسی کنید؛ در صورت نیاز خروجی بگیرید."
+        }
+      },
+      "fifoProfit": {
+        "s0": {
+          "body": "فروش با قدیمی‌ترین لات‌های خرید تطبیق داده می‌شود تا سود تحقق‌یافته محاسبه شود. بها، سود تحقق‌یافته و مقدار باقی‌مانده با هم دیده می‌شوند."
+        },
+        "s1": {
+          "b0": "فیلتر تاریخ و شعبه را اعمال کنید.",
+          "b1": "بها و سود تحقق‌یافته را بر اساس لات بررسی کنید."
+        }
+      },
+      "exchangeXml": {
+        "s0": {
+          "body": "برای دانلود سند روزانه ارز دفتر به‌صورت XML. ارسال زنده صورتحساب الکترونیکی وجود ندارد."
+        },
+        "s1": {
+          "b0": "تاریخ و شعبه را انتخاب کنید.",
+          "b1": "با دانلود XML فایل را ذخیره کنید."
+        }
+      },
+      "emanetNew": {
+        "s0": {
+          "body": "برای نقد یا فلز گرانبهایی که مشتری می‌سپارد پرونده امانت جدید می‌سازد."
+        },
+        "s1": {
+          "b0": "مشتری را انتخاب کنید.",
+          "b1": "نوع، مبلغ/گرم و توضیح را وارد کنید.",
+          "b2": "پس از ذخیره در فهرست امانت می‌آید و مانده صندوق به‌روز می‌شود."
+        }
+      },
+      "incomingRemittance": {
+        "s0": {
+          "body": "برای پذیرش حواله ورودی از کارگزار، صدور کد تحویل و پرداخت به ذی‌نفع."
+        },
+        "s1": {
+          "b0": "در صورت نیاز کارگزار اضافه کنید.",
+          "b1": "فرستنده، ذی‌نفع و مبلغ را وارد و ذخیره کنید؛ کد تحویل را یادداشت کنید.",
+          "b2": "با آمدن ذی‌نفع با کد پرداخت کنید یا رکورد را لغو کنید."
+        }
+      },
+      "watchlist": {
+        "s0": {
+          "body": "فهرست مراقبت خود دفتر را نگه می‌دارد، نام‌ها را غربال و آستانه هویت را مدیریت می‌کند. فهرست خارجی کپی نمی‌شود."
+        },
+        "s1": {
+          "b0": "آستانه هویت را به دینار ذخیره کنید.",
+          "b1": "نامی را غربال کنید تا ببینید تطبیق دارد یا نه.",
+          "b2": "در صورت نیاز فرد را به فهرست اضافه یا رکورد را غیرفعال کنید."
+        }
+      },
+      "goldStock": {
+        "s0": {
+          "body": "کارت‌های کالای زرگر، تصاویر و موجودی قابل فروش را پیگیری می‌کند. ورود عمده با فاکتور خرید است؛ اصلاح موجودی در این صفحه می‌ماند."
+        },
+        "s1": {
+          "b0": "کارت کالا را اینجا یا از منوی پیشخوان از طریق فاکتور خرید باز کنید.",
+          "b1": "برای خرید عمده به فاکتور خرید بروید؛ موجودی با فاکتور افزایش می‌یابد.",
+          "b2": "پس از اختلاف شمارش موجودی را به مقدار هدف اصلاح کنید؛ فروش در پیشخوان است."
+        }
+      },
+      "goldPurchase": {
+        "s0": {
+          "body": "فاکتور خرید از عمده‌فروش است. حساب عمده‌فروش، ردیف‌ها، بها، IQD یا TRY، مبلغ پرداختی و بدهی باز اینجا ثبت می‌شود؛ موجودی افزایش می‌یابد."
+        },
+        "s1": {
+          "b0": "کارت حساب عمده‌فروش را انتخاب کنید یا عمده‌فروش جدید بیفزایید.",
+          "b1": "کالای موجود را انتخاب کنید یا کارت کالای جدید، تعداد/گرم و بها را وارد کنید.",
+          "b2": "مبلغ پرداختی را بنویسید؛ مانده به‌صورت بدهی در حساب عمده‌فروش ثبت می‌شود. بعداً هم می‌توان پرداخت کرد."
+        }
+      },
+      "goldDebts": {
+        "s0": {
+          "body": "مانده حساب عمده‌فروش، فاکتورهای خرید باز و بدهی IQD/TRY را نشان می‌دهد."
+        },
+        "s1": {
+          "b0": "با نام عمده‌فروش جستجو کنید.",
+          "b1": "بدهی فاکتور باز را ببینید؛ پرداخت را از فهرست فاکتور خرید انجام دهید."
+        }
+      },
+      "goldWorkshop": {
+        "s0": {
+          "body": "Open a repair or workshop job. Incoming grams, purity, craftsman, labor and due date are stored. Status moves received, in progress, ready, delivered."
+        },
+        "s1": {
+          "b0": "Choose repair or workshop.",
+          "b1": "Enter product name, grams and labor, then save.",
+          "b2": "Enter outgoing grams and advance the status; loss is calculated automatically."
+        }
+      },
+      "goldCount": {
+        "s0": {
+          "body": "An open count slip freezes showcase stock. Enter counted pieces or grams; posting sets stock to the counted target."
+        },
+        "s1": {
+          "b0": "Open a count slip. Only one slip can stay open.",
+          "b1": "Enter and save the counted amount on each line.",
+          "b2": "Post the count; differences become stock adjustments."
+        }
+      },
+      "goldReports": {
+        "s0": {
+          "body": "Summarizes showcase fine grams, counter buys and sells in the selected dates, open jobs and the last count difference."
+        },
+        "s1": {
+          "b0": "Select the date range.",
+          "b1": "Check fine stock and period amounts.",
+          "b2": "On each product row see barcode, millesimal fineness and fine grams."
+        }
       }
-    }
+    },
+    "markets.title": "بازار",
+    "markets.summary": "نرخ زنده ارز، طلا و برابری را ببینید؛ مبدل و هشدار قیمت را به‌کار ببرید.",
+    "arbitrage.title": "آربیتراژ",
+    "arbitrage.summary": "یک ارز بگیرید و ارز دیگری بپردازید. معادل دینار به‌صورت رسید صندوق ثبت می‌شود.",
+    "goldCounter.title": "پیشخوان طلا",
+    "goldCounter.summary": "در پیشخوان زرگر خرید، فروش و خرید قراضه انجام دهید. مبلغ می‌تواند IQD یا TRY باشد.",
+    "rateRawFree.title": "نرخ آزاد خام",
+    "rateRawFree.summary": "نرخ خام بازار آزاد را بر اساس شعبه وارد و به‌روز کنید.",
+    "rateOld.title": "نرخ‌های قبلی",
+    "rateOld.summary": "سوابق نرخ را بر اساس تاریخ و نوع بررسی کنید.",
+    "rateClosing.title": "نرخ پایانی",
+    "rateClosing.summary": "نرخ پایانی پایان روز را ذخیره کنید و پایانی‌های قبلی را ببینید.",
+    "reportCommission.title": "گزارش درآمد کارمزد",
+    "reportCommission.summary": "کارمزد حواله و معاملات را بر اساس تاریخ و شعبه ببینید.",
+    "fifoProfit.title": "سود FIFO",
+    "fifoProfit.summary": "سود تحقق‌یافته با تطبیق فروش با قدیمی‌ترین لات‌های خرید محاسبه می‌شود.",
+    "exchangeXml.title": "سند XML صرافی",
+    "exchangeXml.summary": "سند روزانه ارز دفتر را به‌صورت XML دانلود کنید. ارسال زنده به سازمان مالیاتی وجود ندارد.",
+    "emanetNew.title": "امانت جدید",
+    "emanetNew.summary": "برای نقد یا فلز گرانبهای مشتری پرونده امانت باز کنید.",
+    "incomingRemittance.title": "حواله ورودی",
+    "incomingRemittance.summary": "حواله کارگزار را بپذیرید، کد تحویل بسازید و به ذی‌نفع بپردازید.",
+    "watchlist.title": "غربال فهرست مراقبت",
+    "watchlist.summary": "فهرست مراقبت دفتر را مدیریت کنید، نام‌ها را غربال و آستانه هویت را تنظیم کنید.",
+    "goldStock.title": "موجودی طلا",
+    "goldStock.summary": "کارت کالای زرگر، تصویر و موجودی قابل فروش. خرید از عمده‌فروش با فاکتور خرید است.",
+    "group.gold": "طلا",
+    "goldPurchase.title": "فاکتور خرید",
+    "goldPurchase.summary": "از عمده‌فروش کالا بخرید؛ کالای جدید، موجودی و بدهی باز اینجا ثبت می‌شود.",
+    "goldDebts.title": "بدهی عمده‌فروش",
+    "goldDebts.summary": "مانده حساب عمده‌فروش و فاکتورهای خرید باز را پیگیری کنید.",
+    "goldWorkshop.title": "Repair and workshop",
+    "goldWorkshop.summary": "Track customer repairs and workshop jobs with grams in and out.",
+    "goldCount.title": "Stock count",
+    "goldCount.summary": "Count showcase stock; posting applies stock adjustments.",
+    "goldReports.title": "Jeweler report",
+    "goldReports.summary": "See fine stock, period trades, open jobs and last count differences."
   },
   "transfer": {
     "title": "انتقال وجه",
@@ -2322,5 +2608,440 @@
     "settingsDesc": "EXPAY Exchange را به صفحه اصلی این دستگاه اضافه کنید. پس از نصب مانند یک برنامه باز می‌شود.",
     "installed": "روی این دستگاه به‌صورت برنامه باز است",
     "installUnavailable": "مرورگر هنوز نصب را پیشنهاد نداده است. از منوی مرورگر افزودن به صفحه اصلی را استفاده کنید."
+  },
+  "arbitrage": {
+    "title": "آربیتراژ",
+    "subtitle": "تبدیل ارز به ارز. سمت دینار با رسید صندوق انجام می‌شود.",
+    "form": "آربیتراژ جدید",
+    "fromCurrency": "ارز دریافتی",
+    "toCurrency": "ارز پرداختی",
+    "fromAmount": "مبلغ دریافتی",
+    "quote": "مبلغ مقابل: {{toAmount}} {{toCurrency}} · معادل دینار {{iqd}}",
+    "customer": "نام مشتری",
+    "save": "ذخیره آربیتراژ",
+    "saved": "آربیتراژ ذخیره شد",
+    "recent": "معاملات اخیر"
+  },
+  "gold": {
+    "title": "پیشخوان طلا",
+    "subtitle": "پیشخوان زرگری: خرید، فروش، ضایعات، عیار، اجرت و افت. جدا از پرونده امانت است.",
+    "form": "معامله پیشخوان",
+    "metal": "فلز",
+    "prepareTill": "آماده‌سازی صندوق فلز با مانده صفر",
+    "tillReady": "صندوق فلز آماده است. اگر کشو بسته است از صفحه صندوق آن را باز کنید.",
+    "tillMissing": "صندوق فلز هنوز آماده نیست.",
+    "retryTill": "دوباره تلاش کنید",
+    "grams": "گرم",
+    "purity": "عیار / خلوص",
+    "rate": "نرخ گرم خالص ({{currency}})",
+    "iqdAmount": "مبلغ دینار",
+    "save": "ذخیره معامله",
+    "saved": "معامله پیشخوان ذخیره شد",
+    "recent": "معاملات اخیر پیشخوان",
+    "ayar": "عیار",
+    "ayar24": "عیار ۲۴",
+    "ayar22": "عیار ۲۲",
+    "ayar21": "عیار ۲۱",
+    "ayar18": "عیار ۱۸",
+    "ayar14": "عیار ۱۴",
+    "ayar8": "عیار ۸",
+    "silver999": "نقره ۹۹۹",
+    "silver925": "نقره ۹۲۵",
+    "goldItem": "طلا",
+    "silverItem": "نقره",
+    "fineGrams": "گرم خالص",
+    "unitPrice": "قیمت واحد",
+    "stock": "موجودی فلز",
+    "goldStock": "موجودی طلا",
+    "silverStock": "موجودی نقره",
+    "drawerStock": "کشو",
+    "iqdCash": "صندوق دینار",
+    "print": "چاپ رسید",
+    "void": "ابطال",
+    "voided": "معامله پیشخوان باطل شد",
+    "customer": "مشتری",
+    "openDrawersHint": "برای معامله باید کشوهای {{currency}} و فلز باز باشند. کشوی بسته، نقد یا موجودی ناکافی رد می‌شود.",
+    "buyGold": "خرید طلا",
+    "sellGold": "فروش طلا",
+    "scrapBuy": "خرید ضایعات",
+    "product": "کالا",
+    "productGram": "گرم",
+    "productBracelet": "النگو",
+    "productQuarter": "ربع",
+    "productHalf": "نیم",
+    "productFull": "تمام",
+    "productAta": "آتا / جمهوری",
+    "productScrap": "ضایعات",
+    "quantity": "تعداد",
+    "standardWeight": "وزن استاندارد",
+    "fireGrams": "افت (گرم)",
+    "firePercent": "افت ٪",
+    "labor": "اجرت ({{currency}})",
+    "laborMode": "جهت اجرت",
+    "laborNone": "بدون اجرت",
+    "laborAdd": "افزودن به مبلغ",
+    "laborDeduct": "کسر از مبلغ",
+    "netGrams": "گرم خالص پس از افت",
+    "metalAmount": "مبلغ فلز",
+    "customerSearch": "مشتری حساب",
+    "customerSearchHint": "نام را بنویسید یا مشتری حساب را جستجو کنید",
+    "clearCustomer": "حذف انتخاب حساب",
+    "noRecent": "هنوز معامله پیشخوان نیست",
+    "voidConfirm": "این معامله پیشخوان باطل شود؟ صندوق و موجودی با سند معکوس اصلاح می‌شود.",
+    "catalog": "منوی کالا",
+    "catalogHint": "برای فروش کالا را جستجو و انتخاب کنید. کالای جدید در فاکتور خرید اضافه می‌شود.",
+    "openCatalog": "کالا را جستجو و انتخاب کنید",
+    "catalogSearch": "جستجوی کالا",
+    "catalogSearchPlaceholder": "نام، عیار یا کالا را جستجو کنید",
+    "catalogNoMatch": "کالایی مطابق این جستجو نیست",
+    "clearCatalog": "حذف انتخاب کاتالوگ",
+    "marketProduct": "طلای بازار / ارز",
+    "marketProductHint": "طلای گرم، سکه یا سایر کالاهای بازار را انتخاب کنید. می‌توانید گرم را دستی وارد کنید.",
+    "productName": "نام کالا",
+    "productImage": "تصویر کالا",
+    "addProduct": "ذخیره کالا",
+    "productSaved": "کالای ویترین ذخیره شد",
+    "imageRequired": "تصویر کالا را انتخاب کنید",
+    "noCatalog": "هنوز کالای قابل فروش نیست",
+    "selectProduct": "برای فروش کالا انتخاب کنید",
+    "stockIn": "ورود موجودی",
+    "stockInSave": "ثبت",
+    "stockInSaved": "موجودی کالا به‌روز شد",
+    "selectedProduct": "کالای انتخاب‌شده",
+    "catalogStockShort": "موجودی کالای انتخاب‌شده برای این فروش کافی نیست.",
+    "openStockPage": "رفتن به صفحه کالا و موجودی",
+    "openCounterPage": "رفتن به پیشخوان طلا",
+    "stockTitle": "موجودی طلا",
+    "stockSubtitle": "کارت کالای زرگر، تصویر و موجودی قابل فروش. خرید از عمده‌فروش با فاکتور خرید است.",
+    "addProductTitle": "افزودن کارت کالا",
+    "stockListTitle": "کالاهای ثبت‌شده",
+    "stockDrawerHint": "برای ورود یا اصلاح موجودی کشوی فلز باید باز باشد.",
+    "stockAdjust": "اصلاح موجودی",
+    "stockAdjustSave": "اصلاح",
+    "stockAdjustSaved": "موجودی کالا اصلاح شد",
+    "quoteCash": "صندوق {{currency}}",
+    "quoteAmount": "مبلغ {{currency}}",
+    "openPurchaseInvoice": "فاکتور خرید",
+    "openCariBalances": "مانده حساب‌ها",
+    "purchaseNav": "میانبرهای فاکتور خرید",
+    "stockNav": "میانبرهای موجودی",
+    "debtsNav": "میانبرهای بدهی",
+    "counterNav": "میانبرهای پیشخوان",
+    "jumpCounter": "پیشخوان",
+    "jumpStock": "موجودی",
+    "jumpCari": "حساب",
+    "jumpPurchase": "خرید",
+    "addProductFromMenu": "افزودن کالای جدید",
+    "stockInViaInvoice": "ورود موجودی با فاکتور خرید",
+    "purchaseTitle": "فاکتور خرید",
+    "purchaseSubtitle": "از عمده‌فروش کالا بخرید. کارت کالای جدید، موجودی و بدهی باز در این فاکتور ثبت می‌شود.",
+    "purchaseForm": "اطلاعات فاکتور",
+    "wholesaler": "عمده‌فروش",
+    "wholesalerSelect": "عمده‌فروش را انتخاب کنید",
+    "invoiceCurrency": "ارز فاکتور",
+    "wholesalerNamePlaceholder": "نام عمده‌فروش جدید",
+    "addWholesaler": "افزودن عمده‌فروش",
+    "wholesalerBalance": "مانده حساب",
+    "invoiceLine": "ردیف",
+    "removeLine": "حذف ردیف",
+    "existingProduct": "کالای ثبت‌شده",
+    "newProductOnInvoice": "کالای جدید",
+    "unitCost": "بهای واحد",
+    "addInvoiceLine": "ردیف کالای ثبت‌شده",
+    "addNewProductLine": "ردیف کالای جدید",
+    "paidAmount": "مبلغ پرداخت‌شده",
+    "invoiceNote": "یادداشت",
+    "invoiceTotal": "جمع فاکتور",
+    "unpaidAmount": "بدهی باز",
+    "savePurchase": "ثبت فاکتور",
+    "recentPurchases": "فاکتورهای خرید اخیر",
+    "noPurchases": "هنوز فاکتور خریدی نیست",
+    "payInvoice": "پرداخت",
+    "payInvoiceSave": "بپرداز",
+    "invoiceSettled": "فاکتور تسویه شد",
+    "wholesalerSaved": "عمده‌فروش ثبت شد",
+    "wholesalerRequired": "عمده‌فروش را انتخاب کنید",
+    "purchaseSaved": "فاکتور خرید ثبت شد",
+    "purchasePaid": "پرداخت فاکتور ثبت شد",
+    "debtsTitle": "بدهی عمده‌فروش",
+    "debtsSubtitle": "مانده حساب عمده‌فروش، فاکتورهای خرید باز و بدهی IQD/TRY.",
+    "wholesalerSearch": "جستجو با نام عمده‌فروش",
+    "debtsList": "حساب‌های عمده‌فروش",
+    "noWholesalerDebt": "عمده‌فروش ثبت‌شده‌ای نیست",
+    "quoteOutstanding": "مانده {{currency}}",
+    "noOpenInvoice": "فاکتور بازی نیست",
+    "barcode": "بارکد",
+    "modelCode": "مدل",
+    "milyem": "ملی‌یم",
+    "noBarcode": "بدون بارکد",
+    "saveCard": "ذخیره کارت",
+    "cardSaved": "کارت محصول به‌روز شد",
+    "jewelerNav": "میانبرهای جواهرساز",
+    "jumpWorkshop": "تعمیر",
+    "jumpCount": "شمارش",
+    "jumpReports": "گزارش",
+    "openWorkshop": "تعمیر و کارگاه",
+    "openCount": "شمارش ویترین",
+    "openReports": "گزارش جواهرساز",
+    "workshopTitle": "تعمیر و کارگاه",
+    "workshopSubtitle": "تعمیر مشتری و سفارش کارگاه، جدا از خرید و فروش پیشخوان.",
+    "jobForm": "سفارش کار",
+    "jobRepair": "تعمیر",
+    "jobWorkshop": "کارگاه",
+    "craftsman": "استادکار",
+    "gramsIn": "گرم ورود",
+    "gramsOut": "گرم خروج",
+    "dueDate": "تاریخ تحویل",
+    "note": "یادداشت",
+    "saveJob": "ذخیره سفارش",
+    "jobSaved": "سفارش کار ذخیره شد",
+    "jobUpdated": "سفارش کار به‌روز شد",
+    "openJobs": "کارهای باز",
+    "noJobs": "سفارش بازی نیست",
+    "jobStatus": {
+      "RECEIVED": "دریافت شد",
+      "IN_PROGRESS": "در حال انجام",
+      "READY": "آماده",
+      "DELIVERED": "تحویل شد",
+      "CANCELLED": "لغو شد"
+    },
+    "countTitle": "شمارش ویترین",
+    "countSubtitle": "موجودی سیستم را ثابت کنید، شمارش فیزیکی را وارد کنید و اختلاف را ثبت کنید.",
+    "openCountSlip": "باز کردن برگه شمارش",
+    "postCount": "بستن شمارش",
+    "countOpened": "برگه شمارش باز شد",
+    "countPosted": "شمارش بسته و موجودی به‌روز شد",
+    "countOpen": "باز",
+    "countPostedStatus": "بسته",
+    "countLines": "سطرهای شمارش",
+    "noCount": "برگه شمارشی نیست",
+    "countDiffs": "{{count}} اختلاف",
+    "systemStock": "سیستم",
+    "countedStock": "شمارش‌شده",
+    "saveCountLine": "ذخیره سطر",
+    "reportsTitle": "گزارش جواهرساز",
+    "reportsSubtitle": "موجودی خالص، خرید و فروش دوره، کارهای باز و اختلاف آخرین شمارش.",
+    "dateFrom": "از",
+    "dateTo": "تا",
+    "stockHas": "موجودی خالص",
+    "stockHasList": "فهرست خالص محصولات",
+    "lastCount": "آخرین شمارش",
+    "countDiffLabel": "سطر اختلاف"
+  },
+  "incoming": {
+    "title": "حواله ورودی",
+    "subtitle": "مانده کارگزار از گردش‌ها خوانده می‌شود. پرداخت به کشوی باز و نقد کافی نیاز دارد.",
+    "correspondent": "کارگزار",
+    "code": "کد",
+    "name": "نام",
+    "addCorrespondent": "افزودن کارگزار",
+    "correspondentSaved": "کارگزار ذخیره شد",
+    "receive": "دریافت حواله",
+    "amount": "مبلغ",
+    "beneficiary": "ذی‌نفع",
+    "sender": "فرستنده",
+    "save": "ذخیره حواله",
+    "received": "حواله دریافت شد. کد تحویل: {{code}}",
+    "list": "حواله‌های ورودی",
+    "pickup": "کد تحویل",
+    "payout": "پرداخت",
+    "paid": "حواله پرداخت شد",
+    "cancel": "لغو",
+    "cancelled": "حواله لغو شد"
+  },
+  "watchlist": {
+    "title": "غربال تحریم",
+    "subtitle": "فهرست مراقبت محلی. فهرست‌های خارجی کپی نمی‌شوند؛ صرافی سوابق خود را نگه می‌دارد.",
+    "kycThreshold": "آستانه هویت",
+    "kycSettingsDesc": "بالای این مبلغ دینار، نوع و شماره هویت الزامی است.",
+    "currentThreshold": "آستانه فعلی",
+    "thresholdSaved": "آستانه هویت ذخیره شد",
+    "kycRequired": "آستانه هویت رد شد ({{amount}} دینار). نوع و شماره هویت الزامی است.",
+    "screen": "غربال نام",
+    "runScreen": "غربال",
+    "blocked": "در فهرست مراقبت",
+    "clear": "تطبیقی نیست",
+    "add": "افزودن به فهرست",
+    "fullName": "نام کامل",
+    "aliases": "نام‌های دیگر",
+    "save": "افزودن سابقه",
+    "saved": "سابقه مراقبت افزوده شد",
+    "deactivate": "غیرفعال",
+    "activate": "فعال"
+  },
+  "fifo": {
+    "title": "سود FIFO",
+    "subtitle": "فروش‌ها قدیمی‌ترین لات‌های خرید را مصرف می‌کنند تا سود تحقق‌یافته محاسبه شود.",
+    "costOfSold": "بهای کالای فروش‌رفته",
+    "realized": "سود تحقق‌یافته",
+    "remaining": "مقدار باقی‌مانده"
+  },
+  "xml": {
+    "title": "فاکتور الکترونیکی / XML",
+    "subtitle": "سند روزانه صرافی به‌صورت XML دانلود می‌شود. ارسال زنده به سازمان مالیاتی وجود ندارد.",
+    "download": "دانلود XML"
+  },
+  "mobile": {
+    "openMobile": "نمای موبایل را باز کنید",
+    "live": "زنده",
+    "guest": "مهمان",
+    "defaultOffice": "EXPAY Exchange",
+    "navMarkets": "بازار",
+    "navConverter": "مبدل",
+    "navAlarms": "هشدارها",
+    "navQueue": "نوبت بگیر",
+    "navSummary": "خلاصه",
+    "navVezne": "صندوق",
+    "navCount": "شمارش",
+    "navTransfer": "انتقال",
+    "catFx": "ارز",
+    "catGold": "طلا",
+    "catParity": "جفت‌ارز",
+    "favorites": "علاقه‌مندی",
+    "liveMarket": "بازار زنده",
+    "searchAssets": "جستجو (USD، گرم...)",
+    "converterTitle": "مبدل ارز و طلا",
+    "equivalent": "معادل",
+    "unitRate": "نرخ واحد",
+    "myAlarms": "هشدارهای قیمت من",
+    "alarmHint": "روی هر ارز یا طلا بزنید و از جزئیات هشدار اضافه کنید.",
+    "noAlarms": "هنوز هشداری نیست.",
+    "alarmAdded": "هشدار {{code}} اضافه شد: {{target}}",
+    "alarm": "هشدار",
+    "targetPrice": "قیمت هدف...",
+    "queueWait": "در انتظار فراخوان",
+    "waitingCount": "{{count}} نفر در صف",
+    "takeTicket": "بلیت نوبت جدید بگیر",
+    "dailyTurnover": "گردش روزانه",
+    "spreadProfit": "کارمزد / اسپرد",
+    "txCount": "تعداد معاملات",
+    "activeBranch": "شعب فعال",
+    "selectBranch": "انتخاب شعبه",
+    "newReceipt": "+ رسید صندوق جدید",
+    "banknoteCount": "شمارش اسکناس",
+    "fxIn": "ورود ارز",
+    "fxOut": "خروج ارز",
+    "shortcutRates": "نرخ‌ها",
+    "shortcutCash": "صندوق",
+    "shortcutReports": "گزارش‌ها",
+    "shortcutAccounting": "حسابداری",
+    "recentTx": "آخرین معاملات",
+    "noRecentTx": "هنوز معامله‌ای نیست",
+    "ownAccounts": "خلاصه حساب",
+    "showingOwnData": "فقط شعبه‌ها، صندوق و حساب‌های مشتری که مجاز به دیدن آن‌ها هستید نمایش داده می‌شود.",
+    "roleAdmin": "نمای مدیر",
+    "roleBranch": "نمای شعبه",
+    "roleCari": "نمای حساب مشتری",
+    "scopeThisBranch": "شعبه انتخاب‌شده",
+    "scopeAllBranches": "همه شعبه‌ها",
+    "tabCash": "صندوق",
+    "tabCari": "مشتری",
+    "tabReceipts": "رسیدها",
+    "accountStatus": "وضعیت حساب",
+    "accountMovements": "گردش حساب",
+    "movementDetail": "جزئیات گردش",
+    "movementDetailHint": "تاریخ، حساب، مبلغ و شرح",
+    "openMovementDetail": "باز کردن جزئیات گردش",
+    "chartCashTitle": "مانده صندوق",
+    "chartCariTitle": "مانده مشتری",
+    "chartCashIqd": "مانده صندوق (معادل دینار)",
+    "chartCariIqd": "مانده مشتری (معادل دینار)",
+    "chartReceiptsTitle": "تقسیم خرید / فروش",
+    "last7Days": "۷ روز اخیر",
+    "last7DaysIqd": "۷ روز اخیر (دینار)",
+    "noMovements": "گردشی نیست",
+    "searchCari": "جستجوی مشتری",
+    "selectCustomer": "انتخاب مشتری",
+    "allCustomers": "همه مشتریان",
+    "customerBalance": "مانده مشتری",
+    "customerCount": "تعداد مشتری",
+    "cariHint": "ورود مشتری وجود ندارد. حساب مشتری این شعبه را انتخاب کنید تا گردش خودش را ببینید.",
+    "openDrawers": "صندوق باز",
+    "closedDrawers": "صندوق بسته",
+    "cashIn": "ورود",
+    "cashOut": "خروج",
+    "debit": "بدهکار",
+    "credit": "بستانکار",
+    "posted": "ثبت‌شده",
+    "navMenu": "منو",
+    "allOperations": "همه عملیات",
+    "scanId": "اسکن هویت",
+    "scanIdHint": "هویت را مقابل دوربین بگیرید یا از گالری انتخاب کنید",
+    "scanCapture": "عکس بگیر",
+    "scanUse": "استفاده",
+    "scanFailed": "هویت خوانده نشد. عکس واضح‌تری بگیرید.",
+    "scanCameraDenied": "مجوز دوربین داده نشد. می‌توانید از گالری عکس انتخاب کنید.",
+    "scanProcessing": "در حال خواندن...",
+    "scanFromGallery": "گالری",
+    "buyOp": "خرید",
+    "sellOp": "فروش",
+    "idOptional": "هویت (اختیاری)",
+    "idCard": "کارت هویت",
+    "passport": "گذرنامه",
+    "driverLicense": "گواهینامه",
+    "idNumber": "شماره هویت",
+    "cutReceipt": "صدور رسید و پیش‌نمایش ۸۰مم",
+    "fullReceiptForm": "فرم کامل رسید را باز کنید",
+    "openDrawer": "کشوی صندوق را باز کنید",
+    "drawerOpened": "کشو باز شد",
+    "needBranch": "شعبه‌ای انتخاب نشده",
+    "denomCount": "شمارش قطعات",
+    "systemBalance": "مانده سیستم",
+    "diff": "اختلاف",
+    "confirmCount": "تأیید شمارش",
+    "countSaved": "شمارش ذخیره شد",
+    "drawerMove": "کشو↔",
+    "mainCash": "صندوق اصلی",
+    "remit": "حواله",
+    "sourceDrawer": "کشوی مبدأ",
+    "targetDrawer": "کشوی مقصد",
+    "targetAccount": "حساب صندوق اصلی",
+    "searchCustomer": "جستجوی فرستنده",
+    "sender": "فرستنده",
+    "newCustomer": "نام مشتری جدید",
+    "createCustomer": "ایجاد مشتری",
+    "receiverName": "نام گیرنده",
+    "receiverPhone": "تلفن گیرنده",
+    "needSender": "فرستنده را انتخاب کنید",
+    "startTransfer": "شروع انتقال",
+    "transferStarted": "درخواست انتقال ایجاد شد",
+    "fullTransferForm": "فرم کامل حواله را باز کنید",
+    "fullErp": "پنل کامل مدیریت",
+    "category": "دسته",
+    "derivedRate": "مشتق از نرخ اونس",
+    "low": "کمینه",
+    "high": "بیشینه",
+    "changePct": "تغییر %",
+    "goldOunce": "اونس طلا",
+    "silverOunce": "اونس نقره",
+    "gramGold": "گرم طلای ۲۴ عیار",
+    "quarterGold": "ربع طلا",
+    "halfGold": "نیم طلا",
+    "fullGold": "طلای کامل",
+    "ataGold": "آتا",
+    "bracelet22": "النگوی ۲۲ عیار",
+    "silverGram": "نقره (گرم)",
+    "currencies": {
+      "AUD": "دلار استرالیا",
+      "CAD": "دلار کانادا",
+      "BHD": "دینار بحرین",
+      "OMR": "ریال عمان",
+      "QAR": "ریال قطر",
+      "JOD": "دینار اردن",
+      "LBP": "لیر لبنان",
+      "SYP": "لیر سوریه",
+      "EGP": "پوند مصر",
+      "INR": "روپیه هند",
+      "PKR": "روپیه پاکستان",
+      "SEK": "کرون سوئد",
+      "NOK": "کرون نروژ",
+      "DKK": "کرون دانمارک",
+      "PLN": "زلوتی لهستان",
+      "AZN": "منات آذربایجان",
+      "GEL": "لاری گرجستان",
+      "BAM": "مارک بوسنی",
+      "XAU": "اونس طلا",
+      "XAG": "اونس نقره"
+    }
   }
 }

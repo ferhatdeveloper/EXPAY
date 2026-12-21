@@ -1,4 +1,4 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionGuard } from '../../common/guards/permission.guard';
 import { BranchAccessGuard } from '../../common/guards/branch-access.guard';
@@ -109,6 +109,35 @@ export class ReportsController {
       branchId,
       ...this.parseRange(startDate, endDate, from, to),
     });
+  }
+
+  @Get('fifo-profit')
+  @RequirePermission('report.profitability')
+  fifoProfit(
+    @Query('branchId') branchId?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.service.fifoProfit({
+      branchId,
+      ...this.parseRange(startDate, endDate, from, to),
+    });
+  }
+
+  @Get('exchange-xml')
+  @RequirePermission('report.receiptList')
+  async exchangeXml(@Query('branchId') branchId: string, @Query('date') date: string) {
+    const xml = await this.service.dailyExchangeXml(branchId, date);
+    return { filename: `bureau-exchange-${date}.xml`, xml };
+  }
+
+  @Get('exchange-xml/receipt/:id')
+  @RequirePermission('report.receiptList')
+  async receiptXml(@Param('id') id: string) {
+    const xml = await this.service.receiptExchangeXml(id);
+    return { filename: `exchange-document.xml`, xml };
   }
 
   @Get('cash-ledger')

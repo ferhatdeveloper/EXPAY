@@ -8,6 +8,12 @@ import type {
   EmanetAdjustInput,
   EmanetExitInput,
 } from './emanet.schema';
+import { assertCashAccountCanPay } from '../cash/cash-balance.guard';
+import {
+  assertBusinessDayOpen,
+  assertDrawerCanPay,
+  requireOpenCurrencyDrawer,
+} from '../cash/drawer-ops.guard';
 
 @Injectable()
 export class EmanetService {
@@ -168,11 +174,37 @@ export class EmanetService {
 
     return this.prisma.$transaction(async (tx) => {
       if (input.exitMethod === 'CASH') {
+        const cashAccount = await tx.cashAccount.findFirst({
+          where: { id: input.cashAccountId!, deletedAt: null },
+        });
+        if (!cashAccount) {
+          throw new BadRequestException('Kasa hesabı bulunamadı');
+        }
+        if (cashAccount.branchId !== emanet.branchId) {
+          throw new BadRequestException('Kasa hesabı bu şubeye ait değil');
+        }
+        if (cashAccount.currencyCode !== emanet.currency) {
+          throw new BadRequestException('Kasa hesabı emanet dövizi ile aynı olmalıdır');
+        }
+        await assertBusinessDayOpen(tx, emanet.branchId);
+        const drawer = await requireOpenCurrencyDrawer(tx, emanet.branchId, emanet.currency);
+        await assertCashAccountCanPay(tx, {
+          cashAccountId: cashAccount.id,
+          currencyCode: emanet.currency,
+          amount: input.amount,
+        });
+        await assertDrawerCanPay(tx as never, {
+          branchId: emanet.branchId,
+          drawerId: drawer.id,
+          currencyCode: emanet.currency,
+          amount: Number(input.amount),
+        });
         // CashTransaction — kasadan -amount
         await tx.cashTransaction.create({
           data: {
             branchId: emanet.branchId,
             cashAccountId: input.cashAccountId!,
+            cashDrawerId: drawer.id,
             currencyCode: emanet.currency,
             debit: 0,
             credit: input.amount,

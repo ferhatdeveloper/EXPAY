@@ -1,4 +1,4 @@
-import { Outlet, NavLink, Navigate, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, Navigate, Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/cn';
@@ -10,148 +10,15 @@ import { useBranchId } from '@/hooks/use-branch-id';
 import { useUiStore } from '@/stores/ui-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { Button } from '@/components/ui/button';
-import { Menu, Moon, Sun, LogOut, ChevronRight, ChevronDown, Coins, BookOpen, Tv, ExternalLink, X } from 'lucide-react';
-import { SUPPORTED_LANGUAGES, type Language } from '@doviz/shared';
-
-const LANGUAGE_LABELS: Record<Language, string> = {
-  tr: 'Türkçe',
-  en: 'English',
-  ar: 'العربية',
-  ku: 'Kurmancî',
-  ckb: 'سۆرانی',
-  fa: 'فارسی',
-};
-import {
-  BarChart3,
-  Wallet,
-  DollarSign,
-  FileText,
-  CreditCard,
-  Users,
-  Calculator,
-  Settings as SettingsIcon,
-  Wrench,
-  Building2,
-  Globe,
-  UsersRound,
-  Box,
-  SendHorizontal,
-} from 'lucide-react';
-
-const NAV_GROUPS: Array<{
-  key: string;
-  icon: React.ComponentType<{ className?: string }>;
-  to?: string;
-  labelKey?: string;
-  items?: Array<{ key: string; to: string; permission?: string; labelKey?: string }>;
-}> = [
-  { key: 'dashboard', icon: BarChart3, to: '/', labelKey: 'nav.dashboard' },
-  {
-    key: 'vezne',
-    icon: Wallet,
-    labelKey: 'nav.vezne',
-    items: [
-      { key: 'receiptCreate', labelKey: 'vezne.receiptCreate', to: '/vezne/receipts/create', permission: 'vezne.receipt.create' },
-      { key: 'receiptList', labelKey: 'vezne.receiptList', to: '/vezne/receipts', permission: 'vezne.list' },
-      { key: 'transferCreate', labelKey: 'vezne.transfer', to: '/vezne/transfer', permission: 'vezne.transfer.create' },
-      { key: 'monitor', labelKey: 'vezne.monitor', to: '/vezne/monitor', permission: 'vezne.monitor' },
-      { key: 'banknoteCount', labelKey: 'vezne.banknoteCount', to: '/vezne/banknote', permission: 'vezne.banknoteCount' },
-      { key: 'balanceReport', labelKey: 'vezne.balanceReport', to: '/vezne/balance', permission: 'vezne.balanceReport' },
-    ],
-  },
-  {
-    key: 'rate',
-    icon: DollarSign,
-    labelKey: 'nav.rate',
-    items: [
-      { key: 'dailyInput', labelKey: 'rate.dailyInput', to: '/rate/daily-input', permission: 'rate.update' },
-      { key: 'rawFree', labelKey: 'rate.rawFree', to: '/rate/raw-free', permission: 'rate.rawFree' },
-      { key: 'free', labelKey: 'rate.free', to: '/rate/free', permission: 'rate.free' },
-      { key: 'old', labelKey: 'rate.old', to: '/rate/old', permission: 'rate.old' },
-      { key: 'closing', labelKey: 'rate.closing', to: '/rate/closing', permission: 'rate.closing' },
-      { key: 'definition', labelKey: 'rate.definition', to: '/rate/definition', permission: 'rate.definition' },
-      { key: 'deviation', labelKey: 'rate.deviation', to: '/rate/deviation', permission: 'rateDeviation.report' },
-    ],
-  },
-  {
-    key: 'reports',
-    icon: FileText,
-    labelKey: 'nav.reports',
-    items: [
-      { key: 'receiptList', labelKey: 'reports.receiptList', to: '/reports/receipt-list', permission: 'report.receiptList' },
-      { key: 'dailyDetail', labelKey: 'reports.dailyDetail', to: '/reports/daily-detail', permission: 'report.dailyDetail' },
-      { key: 'profitability', labelKey: 'reports.profitability', to: '/reports/profitability', permission: 'report.profitability' },
-      { key: 'commissionIncome', labelKey: 'reports.commissionIncome', to: '/reports/commission-income', permission: 'report.commission' },
-      { key: 'personnel', labelKey: 'reports.personnel', to: '/reports/personnel', permission: 'report.personnel' },
-      { key: 'cashLedger', labelKey: 'reports.cashLedger', to: '/reports/cash-ledger', permission: 'cash.ledger' },
-      { key: 'changes', labelKey: 'reports.changes', to: '/reports/changes', permission: 'change.report' },
-    ],
-  },
-  {
-    key: 'cash',
-    icon: CreditCard,
-    labelKey: 'nav.cash',
-    items: [
-      { key: 'accounts', labelKey: 'kasa.accounts', to: '/cash/accounts', permission: 'cash.accountNames' },
-      { key: 'movements', labelKey: 'kasa.movements', to: '/cash/movements', permission: 'cash.list' },
-      { key: 'balances', labelKey: 'kasa.balances', to: '/cash/balances', permission: 'cash.balance' },
-    ],
-  },
-  {
-    key: 'customers',
-    icon: Users,
-    labelKey: 'nav.customers',
-    items: [
-      { key: 'customersList', labelKey: 'cari.customers', to: '/cari/customers', permission: 'customer.list' },
-      { key: 'movements', labelKey: 'cari.movements', to: '/cari/movements', permission: 'customer.list' },
-      { key: 'balances', labelKey: 'cari.balances', to: '/cari/balances', permission: 'customer.balance' },
-      { key: 'emanet', labelKey: 'cari.emanet', to: '/cari/emanet', permission: 'customer.emanetView' },
-    ],
-  },
-  {
-    key: 'accounting',
-    icon: Calculator,
-    labelKey: 'nav.accounting',
-    items: [
-      { key: 'accounts', labelKey: 'muhasebe.accounts', to: '/accounting/accounts', permission: 'accounting.account.correct' },
-      { key: 'vouchers', labelKey: 'muhasebe.vouchers', to: '/accounting/vouchers', permission: 'accounting.voucher.correct' },
-      { key: 'fiscalYears', labelKey: 'muhasebe.fiscalYears', to: '/accounting/fiscal-years', permission: 'accounting.fiscalYear' },
-      { key: 'dayEnd', labelKey: 'muhasebe.dayEnd', to: '/accounting/day-end', permission: 'manager.dayEnd' },
-    ],
-  },
-  {
-    key: 'queue',
-    icon: UsersRound,
-    labelKey: 'nav.queue',
-    items: [
-      { key: 'take', labelKey: 'queue.take', to: '/queue' },
-      { key: 'counter', labelKey: 'queue.counter', to: '/counter', permission: 'queue.call' },
-      { key: 'display', labelKey: 'queue.display', to: '/display' },
-    ],
-  },
-  {
-    key: 'transfer',
-    icon: SendHorizontal,
-    labelKey: 'nav.transfer',
-    items: [
-      { key: 'list', labelKey: 'nav.transferList', to: '/transfer' },
-      { key: 'new', labelKey: 'nav.transferNew', to: '/transfer/new' },
-    ],
-  },
-  { key: 'technical', icon: Wrench, to: '/teknik', labelKey: 'nav.technical' },
-  { key: 'docs', icon: BookOpen, to: '/docs', labelKey: 'nav.docs' },
-  { key: 'settings', icon: SettingsIcon, to: '/settings', labelKey: 'nav.settings' },
-  {
-    key: 'admin',
-    icon: SettingsIcon,
-    labelKey: 'nav.admin',
-    items: [
-      { key: 'users', labelKey: 'admin.users', to: '/admin/users', permission: 'admin.users' },
-      { key: 'roles', labelKey: 'admin.roles', to: '/admin/roles', permission: 'admin.roles' },
-      { key: 'branches', labelKey: 'admin.branches', to: '/admin/branches', permission: 'admin.branches' },
-    ],
-  },
-];
+import { Menu, Moon, Sun, LogOut, ChevronRight, ChevronDown, Coins, BookOpen, Tv, ExternalLink, X, ArrowLeftRight, Building2 } from 'lucide-react';
+import { MobileTicker } from '@/components/layout/MobileTicker';
+import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
+import { MobileTableCards } from '@/components/layout/MobileTableCards';
+import { NAV_GROUPS, canSeeNavItem } from '@/components/layout/nav-config';
+import { LocaleCurrencyPicker } from '@/components/shared/LocaleCurrencyPicker';
+import { PageInfoButton } from '@/components/shared/PageInfoButton';
+import { MobileBranchPicker } from '@/components/layout/MobileBranchPicker';
+import '@/components/layout/mobile-web.css';
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(() =>
@@ -170,7 +37,7 @@ function useIsDesktop() {
 }
 
 export function AppLayout() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
@@ -179,15 +46,16 @@ export function AppLayout() {
   const setBranchId = useBranchStore((s) => s.setBranchId);
   const { data: branchOptions = [] } = useQuery({
     queryKey: ['branches-list'],
-    queryFn: async () => (await api.get('/branches')).data as Array<{ id: string; code: string; name: string }>,
+    queryFn: async () =>
+      (await api.get('/branches')).data as Array<{ id: string; code: string; name: string; country?: string }>,
+    enabled: !!user,
   });
   const visibleBranches = branchOptions.filter((b) => branchIds.length === 0 || branchIds.includes(b.id));
-  const { sidebarOpen, toggleSidebar, theme, toggleTheme } = useUiStore();
+  const { sidebarOpen, toggleSidebar, theme, toggleTheme, mobileNavOpen, setMobileNavOpen } = useUiStore();
   const settingsBase = useSettingsStore((s) => s.baseCurrency);
   const settingsPairBase = useSettingsStore((s) => s.defaultPairBase);
   const settingsPairQuote = useSettingsStore((s) => s.defaultPairQuote);
   const isDesktop = useIsDesktop();
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const showLabels = !isDesktop || sidebarOpen;
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(NAV_GROUPS.filter((g) => g.items).map((g) => [g.key, true])),
@@ -201,20 +69,6 @@ export function AppLayout() {
       /* ignore */
     }
   }, [theme]);
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem('theme');
-      if (stored === 'dark' || stored === 'light') {
-        document.documentElement.classList.toggle('dark', stored === 'dark');
-        if (stored !== theme) {
-          (useUiStore as any).setState({ theme: stored });
-        }
-      }
-    } catch {
-      /* ignore */
-    }
-  }, []);
 
   useEffect(() => {
     setMobileNavOpen(false);
@@ -266,21 +120,24 @@ export function AppLayout() {
     };
   }, []);
 
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user && location.pathname !== '/markets') {
+    return <Navigate to="/markets" replace />;
+  }
 
   const closeMobileNav = () => setMobileNavOpen(false);
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-hidden bg-gray-50 dark:bg-slate-950">
+    <div className={cn('flex h-[100dvh] w-full overflow-hidden bg-gray-50 dark:bg-slate-950', !isDesktop && 'mobile-web')}>
       {!isDesktop && mobileNavOpen ? (
         <button
           type="button"
-          className="fixed inset-0 z-30 bg-black/45 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
           aria-label={t('common.close')}
           onClick={closeMobileNav}
         />
       ) : null}
 
+      {user ? (
       <aside
         className={cn(
           'flex flex-col border-e border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-900',
@@ -306,7 +163,7 @@ export function AppLayout() {
             variant="ghost"
             size="icon"
             onClick={isDesktop ? toggleSidebar : closeMobileNav}
-            className="ms-auto text-gray-600 hover:bg-gray-100"
+            className="ms-auto text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-800"
             aria-label={isDesktop ? (sidebarOpen ? t('common.close') : t('common.open')) : t('common.close')}
           >
             {isDesktop ? <Menu className="h-5 w-5" /> : <X className="h-5 w-5" />}
@@ -315,6 +172,11 @@ export function AppLayout() {
 
         {/* Nav */}
         <nav className="flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-2">
+          {!isDesktop ? (
+            <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
+              {t('mobile.allOperations')}
+            </p>
+          ) : null}
           {NAV_GROUPS.map((group) => {
             const Icon = group.icon;
             if (group.to) {
@@ -338,9 +200,7 @@ export function AppLayout() {
                 </NavLink>
               );
             }
-            const items = (group.items ?? []).filter(
-              (i) => user.roleCode === 'ADMIN' || !i.permission || user.permissions.includes(i.permission),
-            );
+            const items = (group.items ?? []).filter((i) => canSeeNavItem(user, i.permission));
             if (items.length === 0) return null;
             const isOpen = openGroups[group.key];
             return (
@@ -391,6 +251,14 @@ export function AppLayout() {
         {/* Footer: user */}
         {showLabels && (
           <div className="border-t border-gray-200 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-slate-800">
+            {!isDesktop && visibleBranches.length > 0 ? (
+              <MobileBranchPicker
+                branches={visibleBranches}
+                activeBranchId={activeBranchId}
+                onSelect={setBranchId}
+                variant="sidebar"
+              />
+            ) : null}
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-xs font-bold text-white">
                 {user.username.slice(0, 2).toUpperCase()}
@@ -403,27 +271,79 @@ export function AppLayout() {
           </div>
         )}
       </aside>
+      ) : null}
 
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Top header bar — EXPAY Exchange tarzı: breadcrumb + saat + kullanıcı */}
+        {!isDesktop ? (
+          <>
+            <header className="border-b border-slate-200 bg-white/95 px-2 py-1 pt-[max(0.25rem,env(safe-area-inset-top))] backdrop-blur dark:border-[#1E293B] dark:bg-[#0B1120]/95">
+              <div className="flex items-center justify-between gap-1.5">
+              <div className="flex min-w-0 shrink-0 items-center gap-1.5">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#F5B041] text-[#0B1120]">
+                  <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={2.2} />
+                </div>
+                <div className="flex min-w-0 items-center gap-1">
+                  <span className="text-[13px] font-extrabold tracking-tight text-slate-900 dark:text-white">EXPAY</span>
+                  <span className="inline-flex items-center gap-1 rounded bg-[#10B981]/10 px-1 py-px text-[8px] font-bold text-[#10B981]">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#10B981]" />
+                    {t('mobile.live')}
+                  </span>
+                </div>
+              </div>
+              <div className="flex min-w-0 shrink-0 items-center gap-0.5">
+                {user && visibleBranches.length > 0 ? (
+                  <MobileBranchPicker
+                    branches={visibleBranches}
+                    activeBranchId={activeBranchId}
+                    onSelect={setBranchId}
+                  />
+                ) : null}
+                <LocaleCurrencyPicker compact dense />
+                <PageInfoButton variant="inline" />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={toggleTheme}
+                  className="h-8 w-8 text-slate-500 dark:text-slate-400"
+                  aria-label={t('common.theme')}
+                >
+                  {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+                </Button>
+                {user ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={logout}
+                    className="h-8 w-8 text-slate-500 dark:text-slate-400"
+                    aria-label={t('common.logout', { defaultValue: 'Çıkış' })}
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </Button>
+                ) : (
+                  <Link
+                    to="/login"
+                    className="inline-flex h-8 items-center rounded-lg bg-[#F5B041] px-2.5 text-[11px] font-bold text-[#0B1120]"
+                  >
+                    {t('common.login')}
+                  </Link>
+                )}
+              </div>
+              </div>
+            </header>
+            <MobileTicker />
+          </>
+        ) : (
         <header className="flex min-h-14 items-center justify-between gap-2 border-b border-gray-200 bg-white px-2 pt-[env(safe-area-inset-top)] dark:border-slate-800 dark:bg-slate-900 sm:px-4">
           <div className="flex min-w-0 items-center gap-1 text-sm text-gray-600 dark:text-slate-400">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11 shrink-0 text-gray-700 lg:hidden"
-              onClick={() => setMobileNavOpen(true)}
-              aria-label={t('common.open')}
-              aria-expanded={mobileNavOpen}
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
             <Building2 className="hidden h-4 w-4 text-gray-400 sm:block" />
             <span className="hidden truncate font-medium text-gray-900 dark:text-slate-100 sm:inline">{t('common.appName')}</span>
             <ChevronRight className="ltr-flip hidden h-4 w-4 text-gray-400 sm:block" />
-            <span className="truncate">{t('nav.dashboard')}</span>
+            <span className="truncate">{user ? t('nav.dashboard') : t('nav.markets')}</span>
           </div>
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
+            <PageInfoButton variant="header" />
+            {user ? (
+            <>
             <NavLink
               to="/docs"
               className="hidden h-8 w-8 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 hover:text-blue-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-blue-400 sm:flex"
@@ -481,7 +401,7 @@ export function AppLayout() {
                       const f = document.createElement('iframe');
                       f.src = '/display';
                       f.style.cssText =
-                        'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9999;background:#000';
+                        'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9999;background:#070b14';
                       f.allowFullscreen = true;
                       f.id = 'tv-fullscreen-iframe';
                       document.body.appendChild(f);
@@ -534,42 +454,39 @@ export function AppLayout() {
               {t('common.online')}
             </div>
             {visibleBranches.length > 0 ? (
-              <select
-                className="h-10 max-w-[9.5rem] rounded-md border border-gray-200 bg-white px-1.5 text-base text-gray-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:h-8 sm:max-w-[12rem] sm:px-2 sm:text-xs"
-                value={activeBranchId ?? ''}
-                onChange={(e) => setBranchId(e.target.value)}
-                aria-label={t('nav.activeBranch')}
-              >
-                {visibleBranches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.code} · {b.name}
-                  </option>
-                ))}
-              </select>
+              <MobileBranchPicker
+                branches={visibleBranches}
+                activeBranchId={activeBranchId}
+                onSelect={setBranchId}
+                variant="header"
+              />
             ) : null}
-            <select
-              className="h-10 max-w-[6.75rem] rounded-md border border-gray-200 bg-white px-1.5 text-base text-gray-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:h-8 sm:max-w-none sm:px-2 sm:text-xs"
-              value={i18n.language.split('-')[0]}
-              onChange={(e) => i18n.changeLanguage(e.target.value)}
-              aria-label={t('common.language')}
-            >
-              {SUPPORTED_LANGUAGES.map((l: Language) => (
-                <option key={l} value={l}>
-                  {LANGUAGE_LABELS[l]}
-                </option>
-              ))}
-            </select>
+            </>
+            ) : null}
+            <LocaleCurrencyPicker />
             <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-10 w-10 text-gray-600 dark:text-slate-400 sm:h-10 sm:w-10">
               {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </Button>
-            <Button variant="ghost" size="icon" onClick={logout} className="h-10 w-10 text-gray-600 dark:text-slate-400">
-              <LogOut className="h-4 w-4" />
-            </Button>
+            {user ? (
+              <Button variant="ghost" size="icon" onClick={logout} className="h-10 w-10 text-gray-600 dark:text-slate-400">
+                <LogOut className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Link
+                to="/login"
+                className="inline-flex h-9 items-center rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white hover:bg-blue-700"
+              >
+                {t('common.login')}
+              </Link>
+            )}
           </div>
         </header>
+        )}
         <div className="app-content flex-1 overflow-auto overscroll-contain bg-gray-50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:bg-slate-950 sm:p-4 lg:p-6">
+          {!isDesktop ? <MobileTableCards /> : null}
           <Outlet />
         </div>
+        {!isDesktop ? <MobileBottomNav /> : null}
       </main>
     </div>
   );

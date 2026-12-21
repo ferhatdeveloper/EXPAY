@@ -18,8 +18,8 @@ export class CustomerController {
 
   @Get()
   @RequirePermission('customer.list')
-  list(@Query('branchId') branchId?: string, @Query('q') q?: string) {
-    return this.service.list(branchId, q);
+  list(@Query('branchId') branchId?: string, @Query('q') q?: string, @Query('partyType') partyType?: string) {
+    return this.service.list(branchId, q, partyType);
   }
 
   @Get(':id')

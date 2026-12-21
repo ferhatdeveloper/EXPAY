@@ -3,6 +3,12 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateCashAccountInput, CreateCashMovementInput } from '@doviz/shared';
 import { AuthUser } from "@doviz/shared";
+import { assertCashAccountCanPay } from './cash-balance.guard';
+import {
+  assertBusinessDayOpen,
+  assertDrawerCanPay,
+  requireOpenCurrencyDrawer,
+} from './drawer-ops.guard';
 
 @Injectable()
 export class CashService {
@@ -65,11 +71,20 @@ export class CashService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      await assertBusinessDayOpen(tx, input.branchId);
+      const drawer = await requireOpenCurrencyDrawer(tx, input.branchId, input.currencyCode);
       if (input.direction === 'OUT') {
-        const balance = await this.accountBalance(tx, account.id, input.currencyCode);
-        if (amount - balance > 1 / factor / 2) {
-          throw new BadRequestException('Kasada yeterli bakiye yok');
-        }
+        await assertCashAccountCanPay(tx, {
+          cashAccountId: account.id,
+          currencyCode: input.currencyCode,
+          amount,
+        });
+        await assertDrawerCanPay(tx as never, {
+          branchId: input.branchId,
+          drawerId: drawer.id,
+          currencyCode: input.currencyCode,
+          amount,
+        });
       }
 
       const movement = await tx.cashMovement.create({
@@ -89,6 +104,7 @@ export class CashService {
         data: {
           branchId: input.branchId,
           cashAccountId: input.cashAccountId,
+          cashDrawerId: drawer.id,
           currencyCode: input.currencyCode,
           debit: input.direction === 'IN' ? amount : 0,
           credit: input.direction === 'OUT' ? amount : 0,
@@ -123,6 +139,22 @@ export class CashService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      await assertBusinessDayOpen(tx, m.branchId);
+      const drawer = await requireOpenCurrencyDrawer(tx, m.branchId, m.currencyCode);
+      // Giriş düzeltmesi kasadan çıkış üretir; para harcandıysa bakiye eksiye düşemez.
+      if (m.direction === 'IN') {
+        await assertCashAccountCanPay(tx, {
+          cashAccountId: m.cashAccountId,
+          currencyCode: m.currencyCode,
+          amount: Number(m.amount),
+        });
+        await assertDrawerCanPay(tx as never, {
+          branchId: m.branchId,
+          drawerId: drawer.id,
+          currencyCode: m.currencyCode,
+          amount: Number(m.amount),
+        });
+      }
       await tx.cashMovement.update({
         where: { id },
         data: { deletedAt: new Date(), description: `${m.description ?? ''} | Duzeltme: ${reason}` },
@@ -131,6 +163,7 @@ export class CashService {
         data: {
           branchId: m.branchId,
           cashAccountId: m.cashAccountId,
+          cashDrawerId: drawer.id,
           currencyCode: m.currencyCode,
           debit: m.direction === 'OUT' ? Number(m.amount) : 0,
           credit: m.direction === 'IN' ? Number(m.amount) : 0,
@@ -149,18 +182,6 @@ export class CashService {
       });
       return { ok: true, userId: user.id };
     });
-  }
-
-  private async accountBalance(
-    tx: { cashTransaction: PrismaService['cashTransaction'] },
-    cashAccountId: string,
-    currencyCode: string,
-  ) {
-    const rows = await tx.cashTransaction.aggregate({
-      where: { cashAccountId, currencyCode, deletedAt: null },
-      _sum: { debit: true, credit: true },
-    });
-    return Number(rows._sum.debit ?? 0) - Number(rows._sum.credit ?? 0);
   }
 
   private async postCapitalVoucher(
@@ -254,13 +275,17 @@ export class CashService {
         where: { cashAccountId: acc.id, deletedAt: null },
         _sum: { debit: true, credit: true },
       });
+      const balances = rows.map((r) => ({
+        currencyCode: r.currencyCode,
+        balance: Number(r._sum.debit ?? 0) - Number(r._sum.credit ?? 0),
+      }));
+      if (!balances.some((row) => row.currencyCode === acc.currencyCode)) {
+        balances.push({ currencyCode: acc.currencyCode, balance: 0 });
+      }
       out.push({
         cashAccountId: acc.id,
         accountName: `${acc.code} - ${acc.name}`,
-        balances: rows.map((r) => ({
-          currencyCode: r.currencyCode,
-          balance: Number(r._sum.debit ?? 0) - Number(r._sum.credit ?? 0),
-        })),
+        balances,
       });
     }
     return out;
@@ -298,6 +323,7 @@ export class CashService {
           description: row.description,
           movementDate: row.txnDate,
           refType: row.refType,
+          refId: row.refId,
           user: row.refType === 'MOVEMENT' && row.refId ? userByMovement.get(row.refId) : undefined,
         };
       })

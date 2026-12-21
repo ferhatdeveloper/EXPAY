@@ -161,8 +161,8 @@ export function RateDefinitionPage() {
     <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 dark:bg-slate-950 sm:-mx-4 sm:-my-4 lg:-mx-6 lg:-my-6">
       <div className="border-b bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="px-3 py-3 sm:px-6 sm:py-4">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-gray-900 dark:text-slate-50">
                 <Settings className="h-6 w-6 text-blue-600" />
                 {t('rate.definition')}
@@ -173,7 +173,7 @@ export function RateDefinitionPage() {
             </div>
             <Button
               onClick={() => setCreating(true)}
-              className="bg-blue-600 text-white shadow-premium hover:bg-blue-700"
+              className="h-10 w-full shrink-0 bg-blue-600 text-white shadow-premium hover:bg-blue-700 sm:w-auto"
             >
               <Plus className="mr-2 h-4 w-4" />
               {t('rate.addNewCurrency')}
@@ -183,7 +183,7 @@ export function RateDefinitionPage() {
       </div>
 
       <div className="space-y-4 p-3 sm:space-y-6 sm:p-4 lg:p-6">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-4 lg:gap-4">
           <StatCard
             title={t('rate.totalFx')}
             value={String(stats.total)}
@@ -239,22 +239,22 @@ export function RateDefinitionPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600">{t('common.code')}</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600">{t('common.name')}</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600">{t('common.symbol')}</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600">
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">{t('common.code')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">{t('common.name')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">{t('common.symbol')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
                       {t('rate.decimals')}
                     </th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
                       {t('rate.buySpread')}
                     </th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600">
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-400">
                       {t('rate.sellSpread')}
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600">
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-slate-400">
                       {t('common.status')}
                     </th>
-                    <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600">
+                    <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 dark:text-slate-400">
                       {t('common.action')}
                     </th>
                   </tr>
@@ -305,7 +305,7 @@ export function RateDefinitionPage() {
                         <td className="px-4 py-3">
                           <Badge
                             variant={r.active ? 'success' : 'outline'}
-                            className={r.active ? 'bg-emerald-100 text-emerald-700' : ''}
+                            className={r.active ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : ''}
                           >
                             {r.active ? t('common.active') : t('common.inactive')}
                           </Badge>
@@ -325,7 +325,7 @@ export function RateDefinitionPage() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setSoftDeleting(r)}
-                                className="text-orange-600 hover:bg-orange-50"
+                                className="text-orange-600 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-orange-950/40"
                                 title={t('rate.deactivate')}
                               >
                                 <Power className="h-3 w-3" />
@@ -335,7 +335,7 @@ export function RateDefinitionPage() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => reactivateMutation.mutate(r.code)}
-                                className="text-emerald-600 hover:bg-emerald-50"
+                                className="text-emerald-600 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                                 title={t('rate.activate')}
                                 disabled={reactivateMutation.isPending}
                               >
@@ -346,7 +346,7 @@ export function RateDefinitionPage() {
                               variant="ghost"
                               size="sm"
                               onClick={() => setHardDeleting(r)}
-                              className="text-red-600 hover:bg-red-50"
+                              className="text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/40"
                               title={t('rate.hardDelete')}
                             >
                               <Trash2 className="h-3 w-3" />
@@ -528,10 +528,10 @@ function CurrencyFormModal({
       <div className="space-y-4">
         {!editMode && (
           <div>
-            <label className="mb-2 block text-xs font-medium text-gray-600">
+            <label className="mb-2 block text-xs font-medium text-gray-600 dark:text-slate-400 dark:text-slate-400">
               {t('rate.pickFromList')}
             </label>
-            <div className="grid max-h-32 grid-cols-3 gap-1 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-2">
+            <div className="grid max-h-32 grid-cols-3 gap-1 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-2 dark:border-slate-700 dark:bg-slate-800">
               {available.length === 0 ? (
                 <p className="col-span-3 p-2 text-center text-xs text-gray-400">
                   {t('rate.allAlreadyAdded')}
@@ -542,7 +542,7 @@ function CurrencyFormModal({
                     key={p.code}
                     type="button"
                     onClick={() => pickPreset(p)}
-                    className="flex items-center justify-between rounded px-2 py-1.5 text-xs hover:bg-white"
+                    className="flex items-center justify-between rounded px-2 py-1.5 text-xs hover:bg-white dark:hover:bg-slate-700"
                   >
                     <span className="font-bold">{p.code}</span>
                     <span className="ml-1 truncate text-gray-500">{p.symbol}</span>
@@ -553,43 +553,43 @@ function CurrencyFormModal({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">{t('common.code')}</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-slate-400">{t('common.code')}</label>
             <input
               value={form.code}
               onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
               disabled={editMode}
               maxLength={3}
-              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 font-mono text-sm disabled:opacity-50"
+              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 font-mono text-sm disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               placeholder="USD"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">{t('common.symbol')}</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-slate-400">{t('common.symbol')}</label>
             <input
               value={form.symbol}
               onChange={(e) => setForm({ ...form, symbol: e.target.value })}
               maxLength={8}
-              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               placeholder="$"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600">{t('common.name')}</label>
+          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-slate-400">{t('common.name')}</label>
           <input
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             placeholder={t('rate.usdNameExample')}
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">{t('rate.decimals')}</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-slate-400">{t('rate.decimals')}</label>
             <input
               type="number"
               min={0}
@@ -598,21 +598,21 @@ function CurrencyFormModal({
               onChange={(e) =>
                 setForm({ ...form, decimalDigits: Number(e.target.value) || 0 })
               }
-              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">{t('rate.buySpreadPct')}</label>
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-slate-400">{t('rate.buySpreadPct')}</label>
             <input
               type="number"
               step="0.01"
               value={form.buySpread}
               onChange={(e) => setForm({ ...form, buySpread: e.target.value })}
-              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-slate-400">
               {t('rate.sellSpreadPct')}
             </label>
             <input
@@ -620,7 +620,7 @@ function CurrencyFormModal({
               step="0.01"
               value={form.sellSpread}
               onChange={(e) => setForm({ ...form, sellSpread: e.target.value })}
-              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
         </div>
@@ -706,14 +706,14 @@ function ConfirmModal({
         </div>
         {requireReason && (
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">
+            <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-slate-400">
               {t('common.reason')} <span className="text-red-500">*</span>
             </label>
             <input
               value={reason}
               onChange={(e) => onReasonChange(e.target.value)}
               placeholder={t('rate.reasonMinChars')}
-              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
         )}

@@ -1,7 +1,6 @@
 import { cn } from '@/lib/cn';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { PageInfoButton } from './PageInfoButton';
 
 export function PageHeader({
   title, description, icon: Icon, actions, className,
@@ -22,7 +21,6 @@ export function PageHeader({
           </h1>
           {description && <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">{description}</p>}
         </div>
-        <PageInfoButton variant="header" />
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

@@ -7,7 +7,6 @@ import {
   Coins,
   Globe,
   TrendingUp,
-  Calendar,
 } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { DevExGrid, type DevExColumn } from '@/components/shared/DevExGrid';
@@ -22,7 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
-import { formatCurrency, formatNumber } from '@/lib/format';
+import { formatCurrency, formatNumber, isPreciousMetalCode } from '@/lib/format';
 import { CurrencyCode } from '@doviz/shared';
 import type { CurrencyCode as CurrencyCodeT } from '@doviz/shared';
 import { useBranchId } from '@/hooks/use-branch-id';
@@ -72,14 +71,18 @@ export function CashBalancesPage() {
     let iqdTotal = 0;
     let usdTotal = 0;
     let eurTotal = 0;
+    let xauTotal = 0;
+    let xagTotal = 0;
     let otherTotal = 0;
     rows.forEach((r) => {
       if (r.currencyCode === 'IQD') iqdTotal += r.balance;
       else if (r.currencyCode === 'USD') usdTotal += r.balance;
       else if (r.currencyCode === 'EUR') eurTotal += r.balance;
+      else if (r.currencyCode === 'XAU') xauTotal += r.balance;
+      else if (r.currencyCode === 'XAG') xagTotal += r.balance;
       else otherTotal += r.balance;
     });
-    return { iqdTotal, usdTotal, eurTotal, otherTotal };
+    return { iqdTotal, usdTotal, eurTotal, xauTotal, xagTotal, otherTotal };
   }, [rows]);
 
   const currencyCards = useMemo(() => {
@@ -112,7 +115,7 @@ export function CashBalancesPage() {
             size="sm"
             onClick={() => balancesQ.refetch()}
             disabled={balancesQ.isFetching}
-            className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
+            className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <RefreshCw className={`mr-2 h-4 w-4 ${balancesQ.isFetching ? 'animate-spin' : ''}`} />
             {t('common.refresh')}
@@ -121,7 +124,7 @@ export function CashBalancesPage() {
       />
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-3 lg:gap-4">
         <StatCard
           title={t('kasa.totalWithCode', { code: 'IQD' })}
           value={formatNumber(stats.iqdTotal, undefined, 2)}
@@ -150,6 +153,20 @@ export function CashBalancesPage() {
           tone="orange"
           sublabel={t('kasa.otherCurrenciesHint')}
         />
+        <StatCard
+          title={t('gold.goldStock')}
+          value={`${formatNumber(stats.xauTotal, undefined, 4)} g`}
+          icon={<Coins className="h-5 w-5" />}
+          tone="amber"
+          sublabel="XAU"
+        />
+        <StatCard
+          title={t('gold.silverStock')}
+          value={`${formatNumber(stats.xagTotal, undefined, 4)} g`}
+          icon={<Coins className="h-5 w-5" />}
+          tone="blue"
+          sublabel="XAG"
+        />
       </div>
 
       {/* Tarih filtresi */}
@@ -159,12 +176,11 @@ export function CashBalancesPage() {
             <div className="space-y-1">
               <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.date')}</Label>
               <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-gray-400" />
                 <Input
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-44 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
+                  className="min-w-0 flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900 lg:w-44"
                 />
               </div>
             </div>
@@ -196,7 +212,8 @@ export function CashBalancesPage() {
                     <span className="text-xs text-gray-500 dark:text-slate-400">{t('kasa.accountCount', { count: c.count })}</span>
                   </div>
                   <div className="text-xl font-bold text-gray-900 dark:text-slate-50">
-                    {formatNumber(c.total, undefined, 2)}
+                    {formatNumber(c.total, undefined, isPreciousMetalCode(c.code) ? 4 : 2)}
+                    {isPreciousMetalCode(c.code) ? ' g' : ''}
                   </div>
                   <div className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">{t('kasa.totalBalance')}</div>
                   <div className="-mx-4 mt-3 h-10">

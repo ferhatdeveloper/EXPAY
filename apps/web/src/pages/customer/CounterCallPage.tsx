@@ -200,12 +200,12 @@ export function CounterCallPage() {
                 }
               }}
               placeholder={t('queue.counterPlaceholder')}
-              className="h-14 rounded-xl text-2xl font-bold"
+              className="h-10 rounded-lg text-base font-bold"
             />
             <Button
               onClick={() => callNext()}
               disabled={busy === 'call'}
-              className="mt-4 h-16 w-full bg-gradient-to-r from-emerald-500 to-emerald-600 text-xl font-black shadow-premium"
+              className="mobile-cta mt-3 h-10 w-full bg-emerald-600 text-sm font-bold shadow-premium"
             >
               {busy === 'call' ? (
                 <Loader2 className="mr-2 h-6 w-6 animate-spin" />
@@ -231,7 +231,7 @@ export function CounterCallPage() {
                   <Button
                     onClick={() => complete(activeTicket.id)}
                     disabled={busy === activeTicket.id}
-                    className="h-12 flex-1 bg-emerald-600 text-base font-bold hover:bg-emerald-700"
+                    className="h-10 flex-1 bg-emerald-600 text-sm font-bold hover:bg-emerald-700"
                   >
                     <Check className="mr-2 h-5 w-5" /> {t('queue.completeBtn')}
                   </Button>
@@ -239,7 +239,7 @@ export function CounterCallPage() {
                     onClick={() => skip(activeTicket.id)}
                     disabled={busy === activeTicket.id}
                     variant="outline"
-                    className="h-12 flex-1 text-base font-bold"
+                    className="h-10 flex-1 text-sm font-bold"
                   >
                     <SkipForward className="mr-2 h-5 w-5" /> {t('queue.skipBtn')}
                   </Button>

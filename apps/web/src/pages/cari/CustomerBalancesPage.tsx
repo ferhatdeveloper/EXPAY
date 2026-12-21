@@ -25,19 +25,24 @@ import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatNumber, formatDate } from '@/lib/format';
 import { useBranchId } from '@/hooks/use-branch-id';
+import { useQuoteCurrency } from '@/hooks/use-quote-currency';
 
 interface BalRow {
   customerId: string;
   fullName: string;
+  partyType?: string;
   balances: Array<{ currencyCode: string; balance: number }>;
 }
 
 interface CustomerTotal {
   customerId: string;
   fullName: string;
+  partyType?: string;
   iqdBalance: number;
+  tryBalance: number;
   usdBalance: number;
   eurBalance: number;
+  quoteBalance: number;
   total: number;
   lastMovementDate?: string | null;
   movementCount: number;
@@ -47,7 +52,9 @@ export function CustomerBalancesPage() {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const branchId = useBranchId();
+  const quoteCurrency = useQuoteCurrency();
   const [search, setSearch] = useState('');
+  const [partyFilter, setPartyFilter] = useState('all');
 
   const balancesQ = useQuery({
     queryKey: ['customer-balances', branchId],
@@ -79,34 +86,41 @@ export function CustomerBalancesPage() {
 
     return items.map((c) => {
       const iqdBalance = c.balances.find((b) => b.currencyCode === 'IQD')?.balance ?? 0;
+      const tryBalance = c.balances.find((b) => b.currencyCode === 'TRY')?.balance ?? 0;
       const usdBalance = c.balances.find((b) => b.currencyCode === 'USD')?.balance ?? 0;
       const eurBalance = c.balances.find((b) => b.currencyCode === 'EUR')?.balance ?? 0;
-      const total = iqdBalance + usdBalance + eurBalance;
+      const quoteBalance = quoteCurrency === 'TRY' ? tryBalance : iqdBalance;
+      const total = quoteBalance + usdBalance + eurBalance;
       const last = lastDateByCustomer.get(c.customerId);
       return {
         customerId: c.customerId,
         fullName: c.fullName,
+        partyType: c.partyType,
         iqdBalance,
+        tryBalance,
         usdBalance,
         eurBalance,
+        quoteBalance,
         total,
         lastMovementDate: last?.date ?? null,
         movementCount: last?.count ?? 0,
       };
     });
-  }, [balancesQ.data, movementsQ.data]);
+  }, [balancesQ.data, movementsQ.data, quoteCurrency]);
 
   const filtered = useMemo(() => {
-    if (!search) return rows;
-    const s = search.toLowerCase();
-    return rows.filter((r) => r.fullName.toLowerCase().includes(s));
-  }, [rows, search]);
+    return rows.filter((r) => {
+      if (partyFilter !== 'all' && (r.partyType || 'CUSTOMER') !== partyFilter) return false;
+      if (!search) return true;
+      return r.fullName.toLowerCase().includes(search.toLowerCase());
+    });
+  }, [rows, search, partyFilter]);
 
   const stats = useMemo(() => {
     let totalReceivable = 0;
     let totalDebt = 0;
     rows.forEach((r) => {
-      r.iqdBalance > 0 ? (totalReceivable += r.iqdBalance) : (totalDebt += Math.abs(r.iqdBalance));
+      r.quoteBalance > 0 ? (totalReceivable += r.quoteBalance) : (totalDebt += Math.abs(r.quoteBalance));
     });
     return {
       totalReceivable,
@@ -137,20 +151,20 @@ export function CustomerBalancesPage() {
       />
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-4 lg:gap-4">
         <StatCard
           title={t('cari.totalCredit')}
           value={formatNumber(stats.totalReceivable, undefined, 2)}
           icon={<TrendingUp className="h-5 w-5" />}
           tone="green"
-          sublabel={t('cari.iqdBased')}
+          sublabel={t('cari.quoteBased', { currency: quoteCurrency })}
         />
         <StatCard
           title={t('cari.totalDebit')}
           value={formatNumber(stats.totalDebt, undefined, 2)}
           icon={<TrendingDown className="h-5 w-5" />}
           tone="red"
-          sublabel={t('cari.iqdBased')}
+          sublabel={t('cari.quoteBased', { currency: quoteCurrency })}
         />
         <StatCard
           title={t('cari.netPosition')}
@@ -183,6 +197,18 @@ export function CustomerBalancesPage() {
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-gray-600 dark:text-slate-400">{t('cari.partyType')}</Label>
+              <select
+                value={partyFilter}
+                onChange={(e) => setPartyFilter(e.target.value)}
+                className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-800"
+              >
+                <option value="all">{t('common.all')}</option>
+                <option value="CUSTOMER">{t('cari.partyCustomer')}</option>
+                <option value="WHOLESALER">{t('cari.partyWholesaler')}</option>
+              </select>
             </div>
             <div className="flex items-end justify-end text-xs text-gray-500">
               {t('cari.customerCountLabel', { filtered: filtered.length, total: rows.length })}
@@ -220,6 +246,7 @@ export function CustomerBalancesPage() {
                   <tr className="bg-gray-50 border-b border-gray-200 dark:bg-slate-900/40 dark:border-slate-800">
                     <th className="px-4 py-3 text-left text-xs text-gray-600 dark:text-slate-400">{t('common.customer')}</th>
                     <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">IQD</th>
+                    <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">TRY</th>
                     <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">USD</th>
                     <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">EUR</th>
                     <th className="px-4 py-3 text-right text-xs text-gray-600 dark:text-slate-400">{t('cari.totalIqdEquivalent')}</th>
@@ -234,6 +261,9 @@ export function CustomerBalancesPage() {
                     >
                       <td className="px-4 py-3">
                         <div className="text-sm font-medium text-gray-900 dark:text-slate-50">{r.fullName}</div>
+                        <div className="text-xs text-gray-500 dark:text-slate-400">
+                          {r.partyType === 'WHOLESALER' ? t('cari.partyWholesaler') : t('cari.partyCustomer')}
+                        </div>
                         {r.movementCount > 0 && (
                           <div className="text-xs text-gray-500 dark:text-slate-400">{t('cari.movementCountLabel', { count: r.movementCount })}</div>
                         )}
@@ -246,6 +276,15 @@ export function CustomerBalancesPage() {
                         }`}
                       >
                         {formatNumber(r.iqdBalance, undefined, 2)}
+                      </td>
+                      <td
+                        className={`px-4 py-3 text-right font-mono text-sm font-semibold ${
+                          r.tryBalance >= 0
+                            ? 'text-green-600 dark:text-green-400'
+                            : 'text-red-600 dark:text-red-400'
+                        }`}
+                      >
+                        {formatNumber(r.tryBalance, undefined, 2)}
                       </td>
                       <td
                         className={`px-4 py-3 text-right font-mono text-sm font-semibold ${

@@ -6,13 +6,8 @@ import { Toaster } from 'sonner';
 import App from './App';
 import { SettingsProvider } from './providers/SettingsProvider';
 import { registerServiceWorker, type BeforeInstallPromptEvent } from './lib/pwa';
-import i18n from './lib/i18n';
-import { applyDevExtremeLocale } from './lib/devextreme';
-import 'devextreme/dist/css/dx.light.css';
+import './lib/i18n';
 import './index.css';
-
-applyDevExtremeLocale(i18n.language || 'tr');
-i18n.on('languageChanged', applyDevExtremeLocale);
 
 declare global {
   interface Window {

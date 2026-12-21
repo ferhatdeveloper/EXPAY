@@ -13,7 +13,6 @@ import {
   Loader2,
   RefreshCw,
   ShoppingCart,
-  Store as StoreIcon,
   TrendingDown,
   TrendingUp,
   XCircle,
@@ -26,11 +25,11 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { formatCurrency, formatNumber, formatTime } from '@/lib/format';
 import { CurrencyCode } from '@doviz/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { useBranchId } from '@/hooks/use-branch-id';
+import { DashboardAccountPanel } from '@/pages/dashboard/DashboardAccountPanel';
 
 // ---------- Types ----------
 type Branch = {
@@ -59,9 +58,13 @@ type VezneMonitorRow = {
 };
 
 type ReceiptRow = {
+  id?: string;
   branchId?: string;
   tryAmount: string | number;
   status: string;
+  currencyCode?: string;
+  receiptType?: 'BUY' | 'SELL' | string;
+  receiptDate?: string;
 };
 
 type DashboardSummary = {
@@ -86,21 +89,14 @@ export function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const branchIds = user?.branchIds ?? [];
   const branchId = useBranchId();
-  const settingsBase = useSettingsStore((s) => s.baseCurrency);
   const settingsPairBase = useSettingsStore((s) => s.defaultPairBase);
   const settingsPairQuote = useSettingsStore((s) => s.defaultPairQuote);
 
   const [now, setNow] = useState(new Date());
-  const [selectedRegion, setSelectedRegion] = useState<string>(t('dashboard.regionFilterAll'));
   const [lastSync, setLastSync] = useState<Date | null>(new Date());
   const [isSyncing, setIsSyncing] = useState(false);
   const [startDate, setStartDate] = useState<string>('');
   const [autoRefresh, setAutoRefresh] = useState(true);
-
-  // i18n değişince selectedRegion güncelle (sadece ilk değer için)
-  useEffect(() => {
-    setSelectedRegion((cur) => (cur === 'Tümü' || cur === 'All' || cur === 'همه' || cur === 'Hemû' || cur === 'همه' ? t('dashboard.regionFilterAll') : cur));
-  }, [i18n.language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Saat (saniyede bir)
   useEffect(() => {
@@ -170,7 +166,8 @@ export function DashboardPage() {
 
   const summaryQ = useQuery({
     queryKey: ['dashboard-summary', branchId],
-    queryFn: () => api.get('/dashboard/summary').then((r) => r.data as DashboardSummary),
+    queryFn: () =>
+      api.get('/dashboard/summary', { params: branchId ? { branchId } : undefined }).then((r) => r.data as DashboardSummary),
     refetchInterval: autoRefresh ? 30_000 : false,
   });
 
@@ -239,45 +236,15 @@ export function DashboardPage() {
     });
   }, [branches, monitorRows, todayReceipts]);
 
-  // Bölge filtresi (TR / IQ / Tümü)
-  const allLabel = t('dashboard.regionFilterAll');
-  const regions = useMemo(() => {
-    const set = new Set<string>(branches.map((b) => b.country).filter(Boolean));
-    const list = [allLabel];
-    if (set.has('TR')) list.push('TR');
-    if (set.has('IQ')) list.push('IQ');
-    Array.from(set).forEach((c) => {
-      if (!list.includes(c)) list.push(c);
-    });
-    return list;
-  }, [branches, allLabel]);
-
-  const filteredBranches = useMemo(() => {
-    if (selectedRegion === allLabel) return branches;
-    return branches.filter((b) => b.country === selectedRegion);
-  }, [branches, selectedRegion, allLabel]);
-
-  const filteredStats = useMemo(
-    () =>
-      branchStats.filter((s) => filteredBranches.some((b) => b.id === s.branchId)),
-    [branchStats, filteredBranches],
-  );
-
-  // KPI totals
-  const totalRevenue = useMemo(() => {
-    if (selectedRegion === allLabel && summary) return Number(summary.todayRevenue?.value ?? 0);
-    return filteredStats.reduce((sum, s) => sum + (s.revenue || 0), 0);
-  }, [filteredStats, selectedRegion, allLabel, summary]);
-  const totalTransactions = useMemo(() => {
-    if (selectedRegion === allLabel && summary) return Number(summary.todayTransactions?.value ?? 0);
-    return filteredStats.reduce((sum, s) => sum + (s.transactionCount || 0), 0);
-  }, [filteredStats, selectedRegion, allLabel, summary]);
-  const totalStores = filteredBranches.length;
-  const activeStores = filteredBranches.filter((b) => b.status !== 'inactive').length;
-  const avgBasket = useMemo(() => {
-    if (selectedRegion === allLabel && summary) return Number(summary.avgTicket?.value ?? 0);
-    return totalTransactions > 0 ? totalRevenue / totalTransactions : 0;
-  }, [totalRevenue, totalTransactions, selectedRegion, allLabel, summary]);
+  // KPI totals — şube filtresi header’daki aktif şubeden gelir
+  const totalRevenue = Number(summary?.todayRevenue?.value ?? 0);
+  const totalTransactions = Number(summary?.todayTransactions?.value ?? 0);
+  const avgBasket = Number(summary?.avgTicket?.value ?? 0);
+  const pairLocale = ((i18n.language || 'tr').split('-')[0] as Locale);
+  const pairSpread =
+    defaultPairQ.data && defaultPairQ.data.buyRate > 0
+      ? (((defaultPairQ.data.sellRate - defaultPairQ.data.buyRate) / defaultPairQ.data.buyRate) * 100).toFixed(2)
+      : null;
 
   // Kritik uyarılar (düşük kasa veya bakımdaki şube)
   const criticalAlerts = useMemo(() => {
@@ -316,8 +283,8 @@ export function DashboardPage() {
 
   // Top / Bottom performing stores (revenue bazlı)
   const activeStats = useMemo(
-    () => filteredStats.filter((s) => (s.revenue || 0) > 0 || (s.transactionCount || 0) > 0),
-    [filteredStats],
+    () => branchStats.filter((s) => (s.revenue || 0) > 0 || (s.transactionCount || 0) > 0),
+    [branchStats],
   );
 
   const topStores = useMemo(
@@ -368,250 +335,244 @@ export function DashboardPage() {
   };
 
   return (
-    <div className="-mx-3 -my-3 flex min-h-[calc(100dvh-3.5rem)] flex-col bg-gray-50 dark:bg-slate-950 sm:-mx-4 sm:-my-4 lg:-mx-6 lg:-my-6">
-      {/* ============= HEADER ============= */}
-      <div className="border-b border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="px-3 py-3 sm:px-6 sm:py-4">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="text-xl font-bold text-gray-900 dark:text-slate-50 sm:text-2xl">
+    <div className="space-y-2.5">
+      {/* Mobil özet başlığı — masaüstü kontrol paneli telefonda gösterilmez */}
+      <div className="flex items-center justify-between gap-2 lg:hidden">
+        <h1 className="text-base font-extrabold text-gray-900 dark:text-slate-50">{t('mobile.navSummary')}</h1>
+        <span className="text-xs tabular-nums text-gray-500 dark:text-slate-400">{formatTime(now)}</span>
+      </div>
+
+      {/* ============= HEADER (masaüstü) ============= */}
+      <div className="hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:block">
+        <div className="flex flex-nowrap items-center justify-between gap-x-2 px-3 py-1.5">
+          <div className="flex min-w-0 shrink items-center gap-x-2">
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-semibold leading-5 text-gray-900 dark:text-slate-50">
                 {t('dashboard.title')}
               </h1>
-              <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
+              <p className="truncate text-[11px] leading-4 text-gray-500 dark:text-slate-400">
                 {t('dashboard.subtitle', { count: branches.length })}
               </p>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              {/* Last Sync Display */}
-              {lastSync && (
-                <div className="mr-2 flex flex-col items-end">
-                  <span className="text-[10px] font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">
-                    {t('dashboard.lastSync')}
-                  </span>
-                  <span className="text-xs font-bold text-blue-600">
-                    {lastSync.toLocaleString(i18n.language || 'tr')}
-                  </span>
-                </div>
-              )}
-
-              {/* Date Selection */}
-              <div className="relative">
-                <Input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="h-11 w-full min-w-[10.5rem] rounded-lg border border-gray-200 bg-gray-50 text-sm focus:ring-2 focus:ring-blue-500 sm:h-9 sm:w-[170px]"
-                  title={t('dashboard.syncDate')}
-                />
-                {startDate && (
-                  <button
-                    onClick={() => setStartDate('')}
-                    className="absolute -right-2 -top-2 rounded-full bg-gray-200 p-0.5 text-gray-600 transition-colors hover:bg-gray-300"
-                  >
-                    <XCircle className="h-3 w-3" />
-                  </button>
-                )}
-              </div>
-
-              {/* Sync Button */}
-              <Button
-                onClick={handleSync}
-                disabled={isSyncing}
-                className="h-9 gap-2 bg-blue-600 px-4 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow-lg active:scale-95"
-              >
-                {isSyncing ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4" />
-                )}
-                <span>
-                  {isSyncing
-                    ? t('dashboard.syncing')
-                    : startDate
-                      ? t('dashboard.syncFromDate')
-                      : t('dashboard.continueFromLast')}
-                </span>
-              </Button>
-
-              {/* Last Update Clock */}
-              <div className="flex items-center gap-2 rounded-lg bg-gray-50 px-4 py-2 text-sm text-gray-600 dark:bg-slate-800 dark:text-slate-300">
-                <Clock className="h-4 w-4" />
-                <span>{formatTime(now)}</span>
-              </div>
-
-              {/* Auto Refresh Indicator (toggleable) */}
-              <button
-                onClick={() => setAutoRefresh((v) => !v)}
-                className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm transition-colors ${
-                  autoRefresh
-                    ? 'bg-green-50 text-green-600 hover:bg-green-100 dark:bg-emerald-900/30 dark:text-emerald-300'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-400'
-                }`}
-                title={t('dashboard.autoRefreshToggle')}
-              >
-                <Zap className="h-4 w-4" />
-                <span>{autoRefresh ? t('dashboard.autoRefreshOn') : t('dashboard.autoRefreshOff')}</span>
-              </button>
-            </div>
           </div>
 
-          {/* Region Filter */}
-          <div className="flex flex-wrap gap-2">
-            {regions.map((region) => (
-              <button
-                key={region}
-                onClick={() => setSelectedRegion(region)}
-                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                  selectedRegion === region
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+          <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
+            {/* Last Sync Display */}
+            {lastSync && (
+              <div className="flex flex-col items-end leading-tight">
+                <span className="text-[9px] font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">
+                  {t('dashboard.lastSync')}
+                </span>
+                <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                  {lastSync.toLocaleString(i18n.language || 'tr')}
+                </span>
+              </div>
+            )}
+
+            {/* Date Selection */}
+            <div
+              className={`relative shrink-0 [&>span]:!h-8 [&>span>span]:!h-8 [&>span>span]:!min-h-8 [&>span>span]:px-1.5 [&>span>span]:text-xs ${
+                startDate ? 'w-[132px]' : 'w-8'
+              }`}
+            >
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className={`h-8 rounded-md border border-gray-200 bg-gray-50 text-xs text-gray-900 focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 ${
+                  startDate ? 'w-[132px]' : 'w-8'
                 }`}
-              >
-                {region === 'TR' ? t('dashboard.regionTR') : region === 'IQ' ? t('dashboard.regionIQ') : region}
-              </button>
-            ))}
+                title={t('dashboard.syncDate')}
+              />
+              {startDate && (
+                <button
+                  onClick={() => setStartDate('')}
+                  className="absolute -right-1.5 -top-1.5 rounded-full bg-gray-200 p-0.5 text-gray-600 transition-colors hover:bg-gray-300 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
+                >
+                  <XCircle className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
+            {/* Refresh Button */}
+            <Button
+              type="button"
+              onClick={handleSync}
+              disabled={isSyncing}
+              aria-label={isSyncing ? t('common.refreshing') : t('common.refresh')}
+              title={
+                isSyncing
+                  ? t('common.refreshing')
+                  : startDate
+                    ? t('dashboard.syncFromDate')
+                    : t('common.refresh')
+              }
+              className="h-8 w-8 shrink-0 bg-blue-600 p-0 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
+            >
+              {isSyncing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+            </Button>
+
+            {/* Last Update Clock */}
+            <div className="flex h-8 items-center gap-1.5 rounded-md bg-gray-50 px-2 text-xs text-gray-600 dark:bg-slate-800 dark:text-slate-300">
+              <Clock className="h-3.5 w-3.5" />
+              <span className="tabular-nums">{formatTime(now)}</span>
+            </div>
+
+            {/* Auto Refresh Indicator (toggleable) */}
+            <button
+              type="button"
+              onClick={() => setAutoRefresh((v) => !v)}
+              className={`flex h-8 items-center gap-1.5 rounded-md px-2 text-xs transition-colors ${
+                autoRefresh
+                  ? 'bg-green-50 text-green-700 hover:bg-green-100 dark:bg-emerald-900/30 dark:text-emerald-300'
+                  : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-400'
+              }`}
+              title={t('dashboard.autoRefreshToggle')}
+            >
+              <Zap className="h-3.5 w-3.5" />
+              <span>{autoRefresh ? t('dashboard.autoRefreshOn') : t('dashboard.autoRefreshOff')}</span>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* ============= CONTENT ============= */}
-      <div className="flex-1 overflow-auto p-3 sm:p-6">
-        <div className="mx-auto max-w-[1600px] space-y-4 sm:space-y-6">
-          {/* KPI Cards */}
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+      <DashboardAccountPanel />
+
+      {/* Masaüstü KPI / mağaza tablosu — telefonda hesap özeti yeter */}
+      <div className="hidden min-w-0 lg:block">
+        <div className="mx-auto max-w-[1600px] space-y-2.5 sm:space-y-6">
+          {/* KPI Cards — 5 özet + anlık kur, masaüstünde tek satır */}
+          <div className="grid grid-cols-6 gap-2">
             {/* Total Revenue */}
-            <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <CardContent className="p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/40">
-                    <Banknote className="h-5 w-5 text-blue-600" />
+            <Card className="min-w-0 border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <CardContent className="p-2.5">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-100 dark:bg-blue-900/40">
+                    <Banknote className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                   </div>
-                  <TrendingUp className="h-5 w-5 text-green-600" />
+                  <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
                 </div>
-                <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
+                <div className="truncate text-base font-bold tabular-nums leading-tight text-gray-900 dark:text-slate-50 xl:text-lg">
                   {totalRevenue > 0
-                    ? fmtMoney(totalRevenue, selectedRegion === 'IQ' ? 'IQ' : 'TR')
+                    ? fmtMoney(totalRevenue, 'IQ')
                     : '—'}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-slate-400">{t('dashboard.todayRevenue')}</div>
-                <div className="mt-2 text-xs text-green-600">{formatDelta(summary?.todayRevenue?.delta)}</div>
+                <div className="mt-0.5 truncate text-[11px] leading-4 text-gray-600 dark:text-slate-400">{t('dashboard.todayRevenue')}</div>
+                <div className="mt-1 truncate text-[10px] leading-4 text-green-600 dark:text-green-400">{formatDelta(summary?.todayRevenue?.delta)}</div>
               </CardContent>
             </Card>
 
-            <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <CardContent className="p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/40">
-                    <TrendingUp className="h-5 w-5 text-emerald-600" />
+            <Card className="min-w-0 border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <CardContent className="p-2.5">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-100 dark:bg-emerald-900/40">
+                    <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   </div>
                 </div>
-                <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                  {fmtMoney(Number(summary?.todayFeeProfit?.value ?? 0), selectedRegion === 'IQ' ? 'IQ' : 'TR')}
+                <div className="truncate text-base font-bold tabular-nums leading-tight text-gray-900 dark:text-slate-50 xl:text-lg">
+                  {fmtMoney(Number(summary?.todayFeeProfit?.value ?? 0), 'IQ')}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-slate-400">{t('dashboard.todayFeeProfit')}</div>
-                <div className="mt-2 text-xs text-emerald-600">{formatDelta(summary?.todayFeeProfit?.delta)}</div>
+                <div className="mt-0.5 truncate text-[11px] leading-4 text-gray-600 dark:text-slate-400">{t('dashboard.todayFeeProfit')}</div>
+                <div className="mt-1 truncate text-[10px] leading-4 text-emerald-600 dark:text-emerald-400">{formatDelta(summary?.todayFeeProfit?.delta)}</div>
               </CardContent>
             </Card>
 
             {/* Transactions */}
-            <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <CardContent className="p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-100 dark:bg-green-900/40">
-                    <ShoppingCart className="h-5 w-5 text-green-600" />
+            <Card className="min-w-0 border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <CardContent className="p-2.5">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-md bg-green-100 dark:bg-green-900/40">
+                    <ShoppingCart className="h-4 w-4 text-green-600 dark:text-green-400" />
                   </div>
-                  <TrendingUp className="h-5 w-5 text-green-600" />
+                  <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
                 </div>
-                <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
+                <div className="truncate text-base font-bold tabular-nums leading-tight text-gray-900 dark:text-slate-50 xl:text-lg">
                   {totalTransactions.toLocaleString((i18n.language || 'tr'))}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-slate-400">{t('dashboard.transactions')}</div>
-                <div className="mt-2 text-xs text-green-600">{formatDelta(summary?.todayTransactions?.delta)}</div>
-              </CardContent>
-            </Card>
-
-            {/* Active Stores */}
-            <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <CardContent className="p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-900/40">
-                    <StoreIcon className="h-5 w-5 text-purple-600" />
-                  </div>
-                  <CheckCircle className="h-5 w-5 text-green-600" />
-                </div>
-                <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
-                  {activeStores}/{totalStores}
-                </div>
-                <div className="text-sm text-gray-600 dark:text-slate-400">{t('dashboard.activeStores')}</div>
-                <div className="mt-2 text-xs text-gray-500 dark:text-slate-500">
-                  {totalStores - activeStores} {t('dashboard.maintenance')}
-                </div>
+                <div className="mt-0.5 truncate text-[11px] leading-4 text-gray-600 dark:text-slate-400">{t('dashboard.transactions')}</div>
+                <div className="mt-1 truncate text-[10px] leading-4 text-green-600 dark:text-green-400">{formatDelta(summary?.todayTransactions?.delta)}</div>
               </CardContent>
             </Card>
 
             {/* Avg Basket */}
-            <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <CardContent className="p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-100 dark:bg-orange-900/40">
-                    <Activity className="h-5 w-5 text-orange-600" />
+            <Card className="min-w-0 border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <CardContent className="p-2.5">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-md bg-orange-100 dark:bg-orange-900/40">
+                    <Activity className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                   </div>
-                  <TrendingUp className="h-5 w-5 text-green-600" />
+                  <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
                 </div>
-                <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
+                <div className="truncate text-base font-bold tabular-nums leading-tight text-gray-900 dark:text-slate-50 xl:text-lg">
                   {avgBasket > 0
-                    ? fmtMoney(avgBasket, selectedRegion === 'IQ' ? 'IQ' : 'TR')
+                    ? fmtMoney(avgBasket, 'IQ')
                     : '—'}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-slate-400">{t('dashboard.avgBasket')}</div>
-                <div className="mt-2 text-xs text-green-600">{formatDelta(summary?.avgTicket?.delta)}</div>
+                <div className="mt-0.5 truncate text-[11px] leading-4 text-gray-600 dark:text-slate-400">{t('dashboard.avgBasket')}</div>
+                <div className="mt-1 truncate text-[10px] leading-4 text-green-600 dark:text-green-400">{formatDelta(summary?.avgTicket?.delta)}</div>
               </CardContent>
             </Card>
 
             {/* Alerts */}
-            <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <CardContent className="p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-100 dark:bg-red-900/40">
-                    <AlertCircle className="h-5 w-5 text-red-600" />
+            <Card className="min-w-0 border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <CardContent className="p-2.5">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-md bg-red-100 dark:bg-red-900/40">
+                    <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
                   </div>
                   {criticalAlerts.filter((a) => a.severity === 'critical').length > 0 && (
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">
+                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">
                       {criticalAlerts.filter((a) => a.severity === 'critical').length}
                     </div>
                   )}
                 </div>
-                <div className="mb-1 text-2xl font-bold text-gray-900 dark:text-slate-50">
+                <div className="truncate text-base font-bold tabular-nums leading-tight text-gray-900 dark:text-slate-50 xl:text-lg">
                   {summary?.openAlerts ?? unresolvedAlerts.length}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-slate-400">{t('dashboard.openAlerts')}</div>
-                <div className="mt-2 text-xs text-red-600">
+                <div className="mt-0.5 truncate text-[11px] leading-4 text-gray-600 dark:text-slate-400">{t('dashboard.openAlerts')}</div>
+                <div className="mt-1 truncate text-[10px] leading-4 text-red-600 dark:text-red-400">
                   {criticalAlerts.filter((a) => a.severity === 'critical').length} {t('dashboard.criticalCount')}
                 </div>
               </CardContent>
             </Card>
 
-            {/* Default Pair (settings'ten) */}
-            <StatCard
-              title={t('dashboard.defaultPairRate', { base: settingsPairBase, quote: settingsPairQuote })}
-              value={
-                defaultPairQ.data
-                  ? `${formatNumber(defaultPairQ.data.buyRate, ((i18n.language || 'tr').split('-')[0] as Locale), 4)} / ${formatNumber(defaultPairQ.data.sellRate, ((i18n.language || 'tr').split('-')[0] as Locale), 4)}`
-                  : '—'
-              }
-              icon={<Activity className="h-5 w-5" />}
-              tone="purple"
-              sublabel={`${t('dashboard.buySell')} (${settingsBase})`}
-              trend={
-                defaultPairQ.data && defaultPairQ.data.buyRate > 0
-                  ? {
-                      value: `%${(((defaultPairQ.data.sellRate - defaultPairQ.data.buyRate) / defaultPairQ.data.buyRate) * 100).toFixed(2)}`,
-                      direction: 'up',
-                    }
-                  : undefined
-              }
-            />
+            {/* Default Pair (settings'ten) — alış/satış alt alta, slash kırılması yok */}
+            <Card className="min-w-0 border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <CardContent className="p-2.5">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-md bg-purple-100 dark:bg-purple-900/40">
+                    <Activity className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  {pairSpread != null && (
+                    <div className="flex items-center gap-0.5 text-[10px] font-semibold text-green-600 dark:text-green-400">
+                      <TrendingUp className="h-3 w-3" />
+                      %{pairSpread}
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <div>
+                    <div className="text-[10px] font-medium leading-3 text-gray-500 dark:text-slate-400">{t('common.buy')}</div>
+                    <div className="text-[13px] font-bold tabular-nums leading-tight text-gray-900 dark:text-slate-50">
+                      {defaultPairQ.data ? formatNumber(defaultPairQ.data.buyRate, pairLocale, 4) : '—'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-medium leading-3 text-gray-500 dark:text-slate-400">{t('common.sell')}</div>
+                    <div className="text-[13px] font-bold tabular-nums leading-tight text-gray-900 dark:text-slate-50">
+                      {defaultPairQ.data ? formatNumber(defaultPairQ.data.sellRate, pairLocale, 4) : '—'}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-1 text-[11px] leading-4 text-gray-600 dark:text-slate-400">
+                  {t('dashboard.defaultPairRate', { base: settingsPairBase, quote: settingsPairQuote })}
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           {/* Critical Alerts Banner */}
@@ -649,7 +610,7 @@ export function DashboardPage() {
           )}
 
           {/* Charts Row */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="hidden gap-3 lg:grid lg:grid-cols-2 lg:gap-6">
             {/* Top Performing Stores */}
             <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <CardHeader className="border-b border-gray-200 dark:border-slate-800">
@@ -741,7 +702,7 @@ export function DashboardPage() {
                 {t('dashboard.allStoresLive')}
               </CardTitle>
             </CardHeader>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto lg:overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-200 bg-gray-50 dark:border-slate-800 dark:bg-slate-900">
@@ -775,7 +736,7 @@ export function DashboardPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredBranches.length === 0 ? (
+                  {branches.length === 0 ? (
                     <tr>
                       <td
                         colSpan={9}
@@ -785,7 +746,7 @@ export function DashboardPage() {
                       </td>
                     </tr>
                   ) : (
-                    filteredBranches.map((store) => {
+                    branches.map((store) => {
                       const stats = branchStats.find((s) => s.branchId === store.id);
                       return (
                         <tr
@@ -858,5 +819,4 @@ export function DashboardPage() {
 }
 
 // Kullanılmayan import uyarılarını önlemek için alias
-void StatCard;
 void XIcon;

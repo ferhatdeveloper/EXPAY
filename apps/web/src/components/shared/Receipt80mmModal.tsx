@@ -34,7 +34,8 @@ export function Receipt80mmModal({
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const branchId = useBranchId();
+  const selectedBranchId = useBranchId();
+  const branchId = receipt?.branchId || selectedBranchId;
   const officeName = useSettingsStore((s) => s.officeName);
   const phone = useSettingsStore((s) => s.phone);
   const phone2 = useSettingsStore((s) => s.phone2);
@@ -62,6 +63,14 @@ export function Receipt80mmModal({
       quantity: t('vezne.foreignAmount'),
       rate: t('common.rate'),
       equivalent: t('vezne.iqdEquivalent'),
+      grams: t('gold.grams'),
+      purity: t('gold.purity'),
+      unitPrice: t('gold.unitPrice'),
+      total: t('gold.iqdAmount'),
+      fineGrams: t('gold.fineGrams'),
+      fireGrams: t('gold.fireGrams'),
+      labor: t('gold.labor'),
+      product: t('gold.product'),
       fee: t('vezne.receiptFee'),
       feeIncluded: t('vezne.receiptFeeInternal'),
       feeExcluded: t('vezne.receiptFeeExternal'),

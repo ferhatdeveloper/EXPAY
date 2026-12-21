@@ -18,6 +18,13 @@ import {
   endOfDayInBranch,
   formatYmd,
 } from '../../common/utils/date.util';
+import { assertCashAccountCanPay } from '../cash/cash-balance.guard';
+import {
+  assertBusinessDayOpen,
+  assertDrawerCanPay,
+  requireOpenCurrencyDrawer,
+} from '../cash/drawer-ops.guard';
+import { ComplianceService } from '../compliance/compliance.service';
 
 const PIVOT_IQD = 'IQD';
 
@@ -38,6 +45,7 @@ export class MoneyTransferService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly compliance: ComplianceService,
   ) {}
 
   // ============================================================
@@ -270,6 +278,14 @@ export class MoneyTransferService {
     const payoutBase = input.feeIncluded ? input.amount - feeTotal : input.amount;
     const payoutAmount = +(payoutBase * rateToPivot).toFixed(4);
 
+    await this.compliance.assertPartyAllowed({
+      names: [sender.fullName, input.receiverFullName],
+      iqdAmount: payoutAmount,
+      idType: input.idDocumentType,
+      idNumber: input.idDocumentNumber,
+      customerId: sender.id,
+    });
+
     const transferNo = await this.allocateTransferNo(input.branchId, new Date());
 
     return this.prisma.moneyTransfer.create({
@@ -345,10 +361,13 @@ export class MoneyTransferService {
           `Şube için ${transfer.currencyCode} kasası tanımlı değil`,
         );
       }
+      await assertBusinessDayOpen(tx, transfer.branchId);
+      const drawer = await requireOpenCurrencyDrawer(tx, transfer.branchId, transfer.currencyCode);
       const cashTxn = await tx.cashTransaction.create({
         data: {
           branchId: transfer.branchId,
           cashAccountId: cashAccount.id,
+          cashDrawerId: drawer.id,
           currencyCode: transfer.currencyCode,
           debit: cashIn,
           credit: 0,
@@ -455,21 +474,25 @@ export class MoneyTransferService {
       if (!cashAccount) {
         throw new BadRequestException('Ödeme şubesinde IQD kasası tanımlı değil');
       }
-      const sum = await tx.cashTransaction.aggregate({
-        where: { cashAccountId: cashAccount.id, deletedAt: null },
-        _sum: { debit: true, credit: true },
+      await assertBusinessDayOpen(tx, payoutBranchId);
+      const payoutDrawer = await requireOpenCurrencyDrawer(tx, payoutBranchId, PIVOT_IQD);
+      await assertCashAccountCanPay(tx, {
+        cashAccountId: cashAccount.id,
+        currencyCode: PIVOT_IQD,
+        amount: payoutAmountIQD,
       });
-      const balance = Number(sum._sum.debit ?? 0) - Number(sum._sum.credit ?? 0);
-      if (balance + 0.0001 < payoutAmountIQD) {
-        throw new BadRequestException(
-          `Ödeme şubesinde IQD yetersiz. Gerekli ${Math.round(payoutAmountIQD)}, mevcut ${Math.round(balance)}.`,
-        );
-      }
+      await assertDrawerCanPay(tx as never, {
+        branchId: payoutBranchId,
+        drawerId: payoutDrawer.id,
+        currencyCode: PIVOT_IQD,
+        amount: payoutAmountIQD,
+      });
 
       await tx.cashTransaction.create({
         data: {
           branchId: payoutBranchId,
           cashAccountId: cashAccount.id,
+          cashDrawerId: payoutDrawer.id,
           currencyCode: PIVOT_IQD,
           debit: 0,
           credit: payoutAmountIQD,
@@ -546,12 +569,26 @@ export class MoneyTransferService {
     const amountIQD = +(cashIn * rate).toFixed(4);
 
     return this.prisma.$transaction(async (tx) => {
-      // Ters kasa hareketi
+      // Ters kasa hareketi — tahsil edilen para harcandıysa iptal eksiye düşüremez.
       if (transfer.cashAccountId) {
+        await assertBusinessDayOpen(tx, transfer.branchId);
+        const drawer = await requireOpenCurrencyDrawer(tx, transfer.branchId, transfer.currencyCode);
+        await assertCashAccountCanPay(tx, {
+          cashAccountId: transfer.cashAccountId,
+          currencyCode: transfer.currencyCode,
+          amount: cashIn,
+        });
+        await assertDrawerCanPay(tx as never, {
+          branchId: transfer.branchId,
+          drawerId: drawer.id,
+          currencyCode: transfer.currencyCode,
+          amount: cashIn,
+        });
         await tx.cashTransaction.create({
           data: {
             branchId: transfer.branchId,
             cashAccountId: transfer.cashAccountId,
+            cashDrawerId: drawer.id,
             currencyCode: transfer.currencyCode,
             debit: 0,
             credit: cashIn,

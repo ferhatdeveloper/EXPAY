@@ -94,7 +94,7 @@ export function RateClosingPage() {
 
       <div className="space-y-4 p-3 sm:space-y-6 sm:p-4 lg:p-6">
         {/* Stats */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:gap-4">
           <StatCard
             title={t('rate.totalClosing')}
             value={String(stats.total)}

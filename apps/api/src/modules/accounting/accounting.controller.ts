@@ -90,10 +90,22 @@ export class AccountingController {
     return this.service.ledger(branchId, accountId, startDate ? new Date(startDate) : undefined, endDate ? new Date(endDate) : undefined);
   }
 
+  @Get('day-end/tills')
+  @RequirePermission('manager.dayEnd')
+  dayEndTills(@Query('branchId') branchId: string, @Query('date') date?: string) {
+    return this.service.listDayEndTills(branchId, date);
+  }
+
   @Post('day-end')
   @RequirePermission('manager.dayEnd')
-  dayEnd(@Body('branchId') branchId: string, @Body('notes') notes: string | undefined, @CurrentUser() user: AuthUser) {
-    return this.service.dayEnd(branchId, user, notes);
+  dayEnd(
+    @Body('branchId') branchId: string,
+    @Body('notes') notes: string | undefined,
+    @Body('businessDate') businessDate: string | undefined,
+    @Body('counts') counts: Array<{ cashDrawerId: string; currencyCode?: string; countedAmount: number }> | undefined,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.service.dayEnd(branchId, user, notes, businessDate, counts);
   }
 
   @Get('day-end')

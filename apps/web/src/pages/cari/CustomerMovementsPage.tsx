@@ -178,7 +178,7 @@ export function CustomerMovementsPage() {
       />
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-4 lg:gap-4">
         <StatCard
           title={t('cari.totalCredit')}
           value={summary.totalCredit.toLocaleString(currentNumberLocale(), { maximumFractionDigits: 2 })}
@@ -257,6 +257,7 @@ export function CustomerMovementsPage() {
                 <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.amount')} *</Label>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   step="any"
                   {...register('amount', { valueAsNumber: true, required: true })}
                   className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-900"
@@ -286,7 +287,7 @@ export function CustomerMovementsPage() {
       {/* Filter Bar */}
       <Card className="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 rounded-lg shadow-sm">
         <CardContent className="p-4">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-5">
             <div className="space-y-1">
               <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.branch')}</Label>
               <select

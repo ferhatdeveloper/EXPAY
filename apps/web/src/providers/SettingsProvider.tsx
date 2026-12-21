@@ -1,35 +1,34 @@
 import { useEffect } from 'react';
 import { useSettingsStore } from '@/stores/settings-store';
+import { useUiStore } from '@/stores/ui-store';
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const hydrate = useSettingsStore((s) => s.hydrate);
-  const theme = useSettingsStore((s) => s.theme);
+  const theme = useUiStore((s) => s.theme);
+  const setTheme = useUiStore((s) => s.setTheme);
 
-  // İlk yüklemede ayarları çek
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
 
-  // Tema uygula (light / dark / system)
   useEffect(() => {
-    const apply = () => {
-      let effective: 'light' | 'dark' = 'light';
-      if (theme === 'dark') effective = 'dark';
-      else if (theme === 'system')
-        effective = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.classList.toggle('dark', effective === 'dark');
-      try {
-        localStorage.setItem('theme', effective);
-      } catch {
-        /* ignore */
-      }
-    };
-    apply();
-    if (theme === 'system') {
-      const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      mq.addEventListener('change', apply);
-      return () => mq.removeEventListener('change', apply);
+    try {
+      const stored = localStorage.getItem('theme');
+      if (stored === 'dark' || stored === 'light') setTheme(stored);
+    } catch {
+      /* ignore */
     }
+  }, [setTheme]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      /* ignore */
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0B1120' : '#ffffff');
   }, [theme]);
 
   return <>{children}</>;

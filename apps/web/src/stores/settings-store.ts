@@ -58,12 +58,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   async hydrate() {
     try {
-      const token = readToken();
-      if (!token) {
-        set({ loaded: true });
-        return;
-      }
-      // localStorage'da cache varsa önce onu uygula
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         try {
@@ -72,6 +66,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         } catch {
           /* ignore parse error */
         }
+      }
+      const token = readToken();
+      if (!token) {
+        set({ loaded: true });
+        return;
       }
       // API'den güncel ayarları çek
       try {

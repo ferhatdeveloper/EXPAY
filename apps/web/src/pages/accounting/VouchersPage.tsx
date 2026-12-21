@@ -275,7 +275,7 @@ export function VouchersPage() {
       />
 
       {/* STAT CARDS */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-4 lg:gap-4">
         <StatCard title={t('muhasebe.totalVouchers')} value={stats.total.toLocaleString(currentNumberLocale())} icon={<Receipt className="h-5 w-5" />} tone="blue" />
         <StatCard title={t('common.thisMonth')} value={stats.thisMonth.toLocaleString(currentNumberLocale())} icon={<Calendar className="h-5 w-5" />} tone="purple" sublabel={t('muhasebe.monthly')} />
         <StatCard title={t('muhasebe.totalDebit')} value={formatCurrency(stats.totalDebit, CurrencyCode.IQD)} icon={<ArrowUpRight className="h-5 w-5" />} tone="red" />

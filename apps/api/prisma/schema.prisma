@@ -56,6 +56,15 @@ model Branch {
   queueTickets QueueTicket[]
   moneyTransfers MoneyTransfer[]
   payoutTransfers MoneyTransfer[] @relation("MoneyTransferPayoutBranch")
+  arbitrageDeals ArbitrageDeal[]
+  correspondents Correspondent[]
+  incomingRemittances IncomingRemittance[]
+  goldCounterDeals GoldCounterDeal[]
+  goldCatalogProducts GoldCatalogProduct[]
+  goldCatalogStockMoves GoldCatalogStockMove[]
+  goldPurchaseInvoices GoldPurchaseInvoice[]
+  goldWorkshopJobs GoldWorkshopJob[]
+  goldInventoryCounts GoldInventoryCount[]
 }
 
 /// Müşteri Bilgi Ekranı (TV/Kiosk) için sıra yönetimi.
@@ -146,6 +155,13 @@ model User {
   closedEmanets  CustomerEmanet[] @relation("EmanetCloser")
   emanetTransactions CustomerEmanetTransaction[]
   moneyTransfers     MoneyTransfer[]
+  arbitrageDeals     ArbitrageDeal[]
+  incomingRemittances IncomingRemittance[]
+  goldCounterDeals   GoldCounterDeal[]
+  goldCatalogStockMoves GoldCatalogStockMove[]
+  goldPurchaseInvoices GoldPurchaseInvoice[]
+  goldWorkshopJobs GoldWorkshopJob[]
+  goldInventoryCounts GoldInventoryCount[]
 }
 
 model UserBranchAssignment {
@@ -308,6 +324,8 @@ model CashDrawer {
   transfersIn     VezneTransfer[] @relation("TransferTo")
   receipts        VezneReceipt[]
   banknoteCounts  VezneBanknoteCount[]
+  cashTransactions CashTransaction[]
+  dayEndCounts    DayEndCount[]
 
   @@unique([branchId, code])
 }
@@ -455,6 +473,7 @@ model CashTransaction {
   id           String   @id @default(uuid())
   branchId     String
   cashAccountId String
+  cashDrawerId String?
   currencyCode String
   debit        Decimal  @default(0) @db.Decimal(20, 4)
   credit       Decimal  @default(0) @db.Decimal(20, 4)
@@ -468,9 +487,11 @@ model CashTransaction {
 
   branch      Branch      @relation(fields: [branchId], references: [id])
   cashAccount CashAccount @relation(fields: [cashAccountId], references: [id])
+  cashDrawer  CashDrawer? @relation(fields: [cashDrawerId], references: [id])
   currency    Currency    @relation(fields: [currencyCode], references: [code])
 
   @@index([branchId, cashAccountId, txnDate])
+  @@index([cashDrawerId, currencyCode])
 }
 
 enum CashMovementDirection {
@@ -511,6 +532,7 @@ model Customer {
   address     String?  @db.VarChar(255)
   idType      String?  @db.VarChar(20)
   idNumber    String?  @db.VarChar(40)
+  partyType   String   @default("CUSTOMER") @db.VarChar(20)
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -521,8 +543,12 @@ model Customer {
   receipts   VezneReceipt[]
   emanets    CustomerEmanet[]
   moneyTransferSender MoneyTransfer[] @relation("MoneyTransferSender")
+  goldCounterDeals GoldCounterDeal[]
+  goldPurchaseInvoices GoldPurchaseInvoice[]
+  goldWorkshopJobs GoldWorkshopJob[]
 
   @@unique([branchId, code])
+  @@index([branchId, partyType])
   @@index([idNumber])
 }
 
@@ -743,8 +769,27 @@ model DayEnd {
 
   branch Branch @relation(fields: [branchId], references: [id])
   user   User   @relation(fields: [userId], references: [id])
+  counts DayEndCount[]
 
   @@unique([branchId, businessDate])
+}
+
+/// Gün sonu vezne sayımı. countedAmount fiziksel sayım, difference = sayım - sistem.
+model DayEndCount {
+  id             String   @id @default(uuid())
+  dayEndId       String
+  cashDrawerId   String
+  currencyCode   String   @db.VarChar(8)
+  systemAmount   Decimal  @db.Decimal(20, 4)
+  countedAmount  Decimal  @db.Decimal(20, 4)
+  difference     Decimal  @db.Decimal(20, 4)
+  createdAt      DateTime @default(now())
+
+  dayEnd     DayEnd     @relation(fields: [dayEndId], references: [id], onDelete: Cascade)
+  cashDrawer CashDrawer @relation(fields: [cashDrawerId], references: [id])
+
+  @@unique([dayEndId, cashDrawerId, currencyCode])
+  @@index([cashDrawerId])
 }
 
 // ============== AUDIT & TECHNICAL ==============
@@ -916,4 +961,344 @@ model TransferFeeRule {
   active        Boolean          @default(true)
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
+}
+
+/// Yerel yaptırım / izleme listesi. Dış liste kopyalanmaz; büro kendi kaydını tutar.
+model WatchlistEntry {
+  id         String   @id @default(uuid())
+  fullName   String   @db.VarChar(150)
+  aliases    String?  @db.VarChar(500)
+  listSource String   @default("LOCAL") @db.VarChar(40)
+  notes      String?  @db.VarChar(255)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  deletedAt  DateTime?
+
+  @@index([fullName])
+  @@index([active])
+}
+
+/// Tek işlemde döviz-döviz (ör. USD→EUR). IQD nakit hareketi yazılmaz.
+model ArbitrageDeal {
+  id             String   @id @default(uuid())
+  branchId       String
+  userId         String
+  dealNo         String   @db.VarChar(40)
+  fromCurrency   String   @db.VarChar(8)
+  toCurrency     String   @db.VarChar(8)
+  fromAmount     Decimal  @db.Decimal(20, 4)
+  toAmount       Decimal  @db.Decimal(20, 4)
+  fromRate       Decimal  @db.Decimal(20, 8)
+  toRate         Decimal  @db.Decimal(20, 8)
+  crossRate      Decimal  @db.Decimal(20, 8)
+  iqdEquivalent  Decimal  @db.Decimal(20, 4)
+  customerId     String?
+  customerName   String?  @db.VarChar(150)
+  idType         String?  @db.VarChar(20)
+  idNumber       String?  @db.VarChar(40)
+  description    String?  @db.VarChar(255)
+  status         String   @default("POSTED") @db.VarChar(20)
+  dealDate       DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+
+  branch Branch @relation(fields: [branchId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([branchId, dealNo])
+  @@index([branchId, dealDate])
+}
+
+/// Muhabir / ortak. Bakiye hareketlerden okunur; açılış tutarı yazılmaz.
+model Correspondent {
+  id        String   @id @default(uuid())
+  branchId  String
+  code      String   @db.VarChar(20)
+  name      String   @db.VarChar(150)
+  phone     String?  @db.VarChar(30)
+  notes     String?  @db.VarChar(255)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  branch      Branch                   @relation(fields: [branchId], references: [id])
+  movements   CorrespondentMovement[]
+  remittances IncomingRemittance[]
+
+  @@unique([branchId, code])
+}
+
+model CorrespondentMovement {
+  id              String   @id @default(uuid())
+  correspondentId String
+  branchId        String
+  currencyCode    String   @db.VarChar(8)
+  debit           Decimal  @default(0) @db.Decimal(20, 4)
+  credit          Decimal  @default(0) @db.Decimal(20, 4)
+  refType         String?  @db.VarChar(40)
+  refId           String?
+  description     String?  @db.VarChar(255)
+  createdAt       DateTime @default(now())
+  deletedAt       DateTime?
+
+  correspondent Correspondent @relation(fields: [correspondentId], references: [id])
+
+  @@index([correspondentId, currencyCode])
+}
+
+/// Gelen havale: muhabir bildirir, gişe lehtara öder.
+model IncomingRemittance {
+  id                String    @id @default(uuid())
+  branchId          String
+  userId            String
+  correspondentId   String
+  remittanceNo      String    @db.VarChar(40)
+  currencyCode      String    @db.VarChar(8)
+  amount            Decimal   @db.Decimal(20, 4)
+  beneficiaryName   String    @db.VarChar(150)
+  beneficiaryPhone  String?   @db.VarChar(30)
+  senderName        String?   @db.VarChar(150)
+  idType            String?   @db.VarChar(20)
+  idNumber          String?   @db.VarChar(40)
+  pickupCode        String    @db.VarChar(20)
+  status            String    @default("RECEIVED") @db.VarChar(20)
+  notes             String?   @db.VarChar(255)
+  paidAt            DateTime?
+  cancelledAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+
+  branch        Branch        @relation(fields: [branchId], references: [id])
+  user          User          @relation(fields: [userId], references: [id])
+  correspondent Correspondent @relation(fields: [correspondentId], references: [id])
+
+  @@unique([branchId, remittanceNo])
+  @@index([branchId, status])
+  @@index([pickupCode])
+}
+
+/// Tezgâh altın/gümüş alım-satımı. Emanet kaydından ayrıdır.
+model GoldCounterDeal {
+  id            String   @id @default(uuid())
+  branchId      String
+  userId        String
+  customerId    String?
+  dealNo        String   @db.VarChar(40)
+  dealType      String   @db.VarChar(8)
+  dealKind      String   @default("TRADE") @db.VarChar(12)
+  productKind   String   @default("GRAM") @db.VarChar(16)
+  metalCode     String   @db.VarChar(8)
+  quantity      Decimal  @default(1) @db.Decimal(20, 4)
+  grams         Decimal  @db.Decimal(20, 4)
+  purity        Decimal  @default(1) @db.Decimal(8, 4)
+  fireGrams     Decimal  @default(0) @db.Decimal(20, 4)
+  firePercent   Decimal  @default(0) @db.Decimal(8, 4)
+  fineGrams     Decimal  @default(0) @db.Decimal(20, 4)
+  ratePerGram   Decimal  @db.Decimal(20, 8)
+  metalIqd      Decimal  @default(0) @db.Decimal(20, 4)
+  laborIqd      Decimal  @default(0) @db.Decimal(20, 4)
+  laborMode     String   @default("NONE") @db.VarChar(12)
+  iqdAmount     Decimal  @db.Decimal(20, 4)
+  currencyCode  String   @default("IQD") @db.VarChar(8)
+  customerName  String?  @db.VarChar(150)
+  idType        String?  @db.VarChar(20)
+  idNumber      String?  @db.VarChar(40)
+  description   String?  @db.VarChar(255)
+  status        String   @default("POSTED") @db.VarChar(20)
+  dealDate      DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  deletedAt     DateTime?
+
+  catalogProductId String?
+  branch   Branch    @relation(fields: [branchId], references: [id])
+  user     User      @relation(fields: [userId], references: [id])
+  customer Customer? @relation(fields: [customerId], references: [id])
+  catalogProduct GoldCatalogProduct? @relation(fields: [catalogProductId], references: [id])
+
+  @@unique([branchId, dealNo])
+  @@index([branchId, dealDate])
+  @@index([customerId])
+  @@index([catalogProductId])
+}
+
+/// Şube vitrinindeki satılabilir altın/gümüş ürün. Stok kasa has gramıyla birlikte yürür.
+model GoldCatalogProduct {
+  id          String   @id @default(uuid())
+  branchId    String
+  name        String   @db.VarChar(120)
+  productKind String   @db.VarChar(16)
+  metalCode   String   @db.VarChar(8)
+  purity      Decimal  @db.Decimal(8, 4)
+  piece       Boolean  @default(false)
+  unitGrams   Decimal? @db.Decimal(20, 4)
+  stockQty    Decimal  @default(0) @db.Decimal(20, 4)
+  stockGrams  Decimal  @default(0) @db.Decimal(20, 4)
+  imageUrl    String?  @db.VarChar(255)
+  barcode     String?  @db.VarChar(40)
+  modelCode   String?  @db.VarChar(40)
+  laborAmount Decimal  @default(0) @db.Decimal(20, 4)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  branch Branch                 @relation(fields: [branchId], references: [id])
+  deals  GoldCounterDeal[]
+  moves  GoldCatalogStockMove[]
+  purchaseLines GoldPurchaseInvoiceLine[]
+  workshopJobs GoldWorkshopJob[]
+  countLines GoldInventoryCountLine[]
+
+  @@unique([branchId, barcode])
+  @@index([branchId, active])
+}
+
+model GoldCatalogStockMove {
+  id         String   @id @default(uuid())
+  branchId   String
+  productId  String
+  userId     String
+  dealId     String?
+  direction  String   @db.VarChar(8)
+  quantity   Decimal  @db.Decimal(20, 4)
+  grams      Decimal  @db.Decimal(20, 4)
+  fineGrams  Decimal  @db.Decimal(20, 4)
+  note       String?  @db.VarChar(255)
+  invoiceId  String?
+  createdAt  DateTime @default(now())
+
+  branch  Branch             @relation(fields: [branchId], references: [id])
+  product GoldCatalogProduct @relation(fields: [productId], references: [id])
+  user    User               @relation(fields: [userId], references: [id])
+  invoice GoldPurchaseInvoice? @relation(fields: [invoiceId], references: [id])
+
+  @@index([branchId, createdAt])
+  @@index([productId, createdAt])
+  @@index([invoiceId])
+}
+
+/// Toptancıdan ürün alış faturası. Stok artışı ve cari borç bu kayıtla yürür.
+model GoldPurchaseInvoice {
+  id            String   @id @default(uuid())
+  branchId      String
+  userId        String
+  customerId    String
+  invoiceNo     String   @db.VarChar(40)
+  currencyCode  String   @db.VarChar(8)
+  totalAmount   Decimal  @db.Decimal(20, 4)
+  paidAmount    Decimal  @default(0) @db.Decimal(20, 4)
+  unpaidAmount  Decimal  @default(0) @db.Decimal(20, 4)
+  note          String?  @db.VarChar(255)
+  status        String   @default("POSTED") @db.VarChar(20)
+  invoiceDate   DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  deletedAt     DateTime?
+
+  branch   Branch   @relation(fields: [branchId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id])
+  lines    GoldPurchaseInvoiceLine[]
+  stockMoves GoldCatalogStockMove[]
+
+  @@unique([branchId, invoiceNo])
+  @@index([branchId, invoiceDate])
+  @@index([customerId, invoiceDate])
+}
+
+model GoldPurchaseInvoiceLine {
+  id         String  @id @default(uuid())
+  invoiceId  String
+  productId  String
+  quantity   Decimal @db.Decimal(20, 4)
+  grams      Decimal @db.Decimal(20, 4)
+  fineGrams  Decimal @db.Decimal(20, 4)
+  unitCost   Decimal @db.Decimal(20, 4)
+  lineAmount Decimal @db.Decimal(20, 4)
+
+  invoice GoldPurchaseInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  product GoldCatalogProduct  @relation(fields: [productId], references: [id])
+
+  @@index([invoiceId])
+  @@index([productId])
+}
+
+/// Müşteri tamiri veya atölyeye verilen iş. Tezgâh fişinden ayrı yürür.
+model GoldWorkshopJob {
+  id               String    @id @default(uuid())
+  branchId         String
+  userId           String
+  customerId       String?
+  catalogProductId String?
+  jobNo            String    @db.VarChar(40)
+  jobKind          String    @db.VarChar(16)
+  status           String    @default("RECEIVED") @db.VarChar(16)
+  craftsmanName    String?   @db.VarChar(120)
+  productName      String    @db.VarChar(120)
+  barcode          String?   @db.VarChar(40)
+  metalCode        String    @db.VarChar(8)
+  purity           Decimal   @db.Decimal(8, 4)
+  gramsIn          Decimal   @db.Decimal(20, 4)
+  gramsOut         Decimal?  @db.Decimal(20, 4)
+  fireGrams        Decimal   @default(0) @db.Decimal(20, 4)
+  laborAmount      Decimal   @default(0) @db.Decimal(20, 4)
+  currencyCode     String    @default("IQD") @db.VarChar(8)
+  dueDate          DateTime?
+  note             String?   @db.VarChar(255)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deliveredAt      DateTime?
+  deletedAt        DateTime?
+
+  branch         Branch              @relation(fields: [branchId], references: [id])
+  user           User                @relation(fields: [userId], references: [id])
+  customer       Customer?           @relation(fields: [customerId], references: [id])
+  catalogProduct GoldCatalogProduct? @relation(fields: [catalogProductId], references: [id])
+
+  @@unique([branchId, jobNo])
+  @@index([branchId, status, createdAt])
+  @@index([customerId])
+}
+
+/// Vitrin sayım fişi. Satırlar sistem stoğunu dondurur; kapanış stok düzeltmesi üretir.
+model GoldInventoryCount {
+  id        String    @id @default(uuid())
+  branchId  String
+  userId    String
+  countNo   String    @db.VarChar(40)
+  status    String    @default("OPEN") @db.VarChar(16)
+  note      String?   @db.VarChar(255)
+  countedAt DateTime  @default(now())
+  postedAt  DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  branch Branch                   @relation(fields: [branchId], references: [id])
+  user   User                     @relation(fields: [userId], references: [id])
+  lines  GoldInventoryCountLine[]
+
+  @@unique([branchId, countNo])
+  @@index([branchId, status, countedAt])
+}
+
+model GoldInventoryCountLine {
+  id           String  @id @default(uuid())
+  countId      String
+  productId    String
+  systemQty    Decimal @db.Decimal(20, 4)
+  systemGrams  Decimal @db.Decimal(20, 4)
+  countedQty   Decimal @db.Decimal(20, 4)
+  countedGrams Decimal @db.Decimal(20, 4)
+
+  count   GoldInventoryCount @relation(fields: [countId], references: [id], onDelete: Cascade)
+  product GoldCatalogProduct @relation(fields: [productId], references: [id])
+
+  @@unique([countId, productId])
+  @@index([productId])
 }

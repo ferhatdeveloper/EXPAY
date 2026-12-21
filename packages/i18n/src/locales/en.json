@@ -12,6 +12,8 @@
     "searchPlaceholder": "Search...",
     "filter": "Filter",
     "filters": "Filters",
+    "columnFilters": "Column filters",
+    "clearFilters": "Clear filters",
     "export": "Export",
     "exportExcel": "Download Excel",
     "exportCsv": "Download CSV",
@@ -70,6 +72,9 @@
     "login": "Sign In",
     "logout": "Logout",
     "language": "Language",
+    "localeAndCurrency": "Language and currency",
+    "localeCurrencyDesc": "Choose the app language and default currency.",
+    "defaultCurrency": "Default currency",
     "theme": "Theme",
     "light": "Light",
     "dark": "Dark",
@@ -142,6 +147,7 @@
     "type": "Type",
     "noRecords": "No records",
     "recordCount": "{{count}} records",
+    "columns": "Columns",
     "unit": "Unit",
     "piece": "Piece",
     "note": "Note",
@@ -234,6 +240,7 @@
     "invalidCredentials": "Invalid username or password",
     "loginTitle": "Sign In to Your Account",
     "loginSubtitle": "Sign in to access your account",
+    "viewMarkets": "View markets",
     "signup": "Sign Up",
     "verifyEmail": "Verify Email",
     "resetPassword": "Reset Password",
@@ -303,7 +310,25 @@
     "copyUrl": "Copy URL",
     "tvUrlCopied": "✓ TV URL copied",
     "tvNoAuth": "No auth required — can be opened directly from the TV",
-    "activeBranch": "Active branch"
+    "activeBranch": "Active branch",
+    "selectCountry": "Select country",
+    "chooseCountryFirst": "Choose a country first, then a branch.",
+    "backToCountries": "Back to countries",
+    "branchCount": "{{count}} branches",
+    "arbitrage": "Arbitrage",
+    "gold": "Gold counter",
+    "incoming": "Incoming remittance",
+    "fifoProfit": "FIFO profit",
+    "exchangeXml": "E-invoice / XML",
+    "watchlist": "Sanctions screening",
+    "markets": "Markets",
+    "goldStock": "Gold stock",
+    "goldMenu": "Jeweler",
+    "goldPurchase": "Purchase invoice",
+    "goldDebts": "Wholesaler debts",
+    "goldWorkshop": "Repair / workshop",
+    "goldCount": "Stock count",
+    "goldReports": "Jeweler reports"
   },
   "status": {
     "draft": "Draft",
@@ -488,7 +513,18 @@
     "pullRate": "Pull rate",
     "ratePulled": "{{currency}} rate pulled: {{rate}}",
     "ratePullEmpty": "No rate available for {{currency}}",
-    "ratePullFailed": "Rate could not be pulled"
+    "ratePullFailed": "Rate could not be pulled",
+    "openDrawer": "Open drawer",
+    "closeDrawer": "Close drawer",
+    "drawerOpened": "Drawer opened",
+    "drawerClosedToast": "Drawer closed",
+    "drawerClosedBlocked": "The selected drawer is closed. Open it before posting a receipt.",
+    "drawerBalance": "Drawer balance",
+    "receiptTabs": "Receipt sections",
+    "receiptTabOperation": "Transaction",
+    "receiptTabCustomer": "Customer",
+    "receiptTabFee": "Fee",
+    "receiptTabPreview": "Preview"
   },
   "rate": {
     "title": "Rate Operations",
@@ -850,6 +886,7 @@
     "cashOutTitle": "Cash Out from Till",
     "cashInHint": "Cash placed in the till is not profit. An IQD cash-in debits 100 Cash and credits 500 Capital.",
     "cashOutHint": "Cash taken out reduces the till balance. The entry is blocked if the balance is insufficient.",
+    "insufficientBalance": "Not enough cash. Required {{needed}} {{currency}}, available {{available}} {{currency}}. The till cannot go negative.",
     "cashInPlaceholder": "e.g. opening float",
     "cashOutPlaceholder": "e.g. bank deposit",
     "cashInSaved": "Cash in saved",
@@ -878,7 +915,8 @@
     "movementNotFound": "No movement found",
     "movementNotFoundDesc": "Change the filters or add a new movement",
     "movementSaved": "Cash movement saved",
-    "correctUseEndpoint": "Use the {{endpoint}} endpoint to correct"
+    "correctUseEndpoint": "Use the {{endpoint}} endpoint to correct",
+    "drawerClosed": "Cash operations are blocked while the drawer is closed"
   },
   "cari": {
     "title": "Customer Operations",
@@ -1086,7 +1124,11 @@
     "exitDone": "Exit completed",
     "exitFailed": "Exit failed",
     "metalParen": "{{type}} (Metal)",
-    "metalLabel": "Metal"
+    "metalLabel": "Metal",
+    "partyType": "Ledger type",
+    "partyCustomer": "Customer",
+    "partyWholesaler": "Wholesaler",
+    "quoteBased": "Based on {{currency}}"
   },
   "muhasebe": {
     "title": "Accounting",
@@ -1176,7 +1218,12 @@
     "avg7Days": "7-day average",
     "dayEndHistory": "Day End History",
     "noDayEnd": "No day-end records",
-    "noDayEndDesc": "No day-end operation has been performed yet"
+    "noDayEndDesc": "No day-end operation has been performed yet",
+    "countRequired": "A count is required for every till before day-end",
+    "countedAmount": "Counted amount",
+    "systemAmount": "System balance",
+    "countHint": "Count every till before closing the day. The difference is stored and receipts are locked after close.",
+    "dayLocked": "Day-end is closed. New receipts cannot be posted."
   },
   "admin": {
     "title": "Administration",
@@ -1429,7 +1476,28 @@
       "CHF": "Swiss Franc",
       "JPY": "Japanese Yen",
       "RUB": "Russian Ruble",
-      "CNY": "Chinese Yuan"
+      "CNY": "Chinese Yuan",
+      "AUD": "Australian Dollar",
+      "CAD": "Canadian Dollar",
+      "BHD": "Bahraini Dinar",
+      "OMR": "Omani Rial",
+      "QAR": "Qatari Riyal",
+      "JOD": "Jordanian Dinar",
+      "LBP": "Lebanese Pound",
+      "SYP": "Syrian Pound",
+      "EGP": "Egyptian Pound",
+      "INR": "Indian Rupee",
+      "PKR": "Pakistani Rupee",
+      "SEK": "Swedish Krona",
+      "NOK": "Norwegian Krone",
+      "DKK": "Danish Krone",
+      "PLN": "Polish Zloty",
+      "AZN": "Azerbaijani Manat",
+      "GEL": "Georgian Lari",
+      "BAM": "Bosnia Mark",
+      "XAU": "Gold Ounce",
+      "XAG": "Silver Ounce",
+      "TRY": "Turkish Lira"
     }
   },
   "display": {
@@ -1445,7 +1513,13 @@
     "exchangeRateDisplay": "Currency rate display",
     "defaultOfficeName": "HATWAN EXCHANGE For Money Exchange and Transfer",
     "currencyPair": "Currency Pair",
-    "phone": "Phone"
+    "phone": "Phone",
+    "nowServing": "Now serving",
+    "pleaseProceed": "Please proceed to the counter",
+    "announceCall": "Customer {{code}}, please proceed to {{counter}}",
+    "rateUp": "Rose",
+    "rateDown": "Fell",
+    "rateFlat": "Unchanged"
   },
   "queue": {
     "take": "Take Queue",
@@ -1680,7 +1754,7 @@
         },
         "s1": {
           "b0": "Pick a date range from the filter bar at the top, or click the \"Today\" button.",
-          "b1": "Filter by region with \"All / 🇹🇷 Turkey / 🇮🇶 Iraq\".",
+          "b1": "In the header branch picker, choose the country first, then the branch.",
           "b2": "Click a KPI card to open the related detail report.",
           "b3": "Compare branches from the \"Best Performance\" and \"Low Performance\" lists."
         },
@@ -2189,8 +2263,220 @@
           "b1": "Exit amount cannot be negative or greater than the custody balance (the system checks).",
           "b2": "Every exit is written to the audit log."
         }
+      },
+      "markets": {
+        "s0": {
+          "body": "Use this screen to follow live FX, gold and parity prices, convert amounts, and set price alarms."
+        },
+        "s1": {
+          "b0": "On the Markets tab, watch bid/ask prices and changes.",
+          "b1": "On the Converter tab, pick amount, side and asset to calculate the equivalent.",
+          "b2": "Open an asset and enter a target price to add an alarm."
+        }
+      },
+      "arbitrage": {
+        "s0": {
+          "body": "Use this page to take one foreign currency from the customer and pay another. The IQD equivalent is recorded as a teller receipt."
+        },
+        "s1": {
+          "b0": "Select the received and paid currencies; they cannot be the same.",
+          "b1": "Enter the received amount; the counter amount and IQD equivalent are calculated automatically.",
+          "b2": "Scan or type customer name and ID when needed.",
+          "b3": "Save the arbitrage deal; it appears in the recent list."
+        }
+      },
+      "goldCounter": {
+        "s0": {
+          "body": "Jeweler counter: search and select a product from the start-side menu to sell, plus buy, scrap, karat, labor and melt loss. New products and wholesaler intake go through the purchase invoice. Amounts use the branch currency (IQD or TRY)."
+        },
+        "s1": {
+          "b0": "Start a sale from the start-side product menu, or enter a buy, sale or scrap deal.",
+          "b1": "Check fine grams and the cash amount (IQD or TRY), then save.",
+          "b2": "Open a purchase invoice from the menu for a new product or wholesaler intake."
+        }
+      },
+      "rateRawFree": {
+        "s0": {
+          "body": "Use this page to enter and update raw free-market rates by branch. These rates feed teller pricing."
+        },
+        "s1": {
+          "b0": "Select the branch and currency.",
+          "b1": "Enter raw buy and sell rates.",
+          "b2": "Save; the current table refreshes immediately."
+        }
+      },
+      "rateOld": {
+        "s0": {
+          "body": "Use this page to inspect historical rates by date and type (raw, free, closing)."
+        },
+        "s1": {
+          "b0": "Select the date range and rate type.",
+          "b1": "Compare previous buy/sell values in the table."
+        }
+      },
+      "rateClosing": {
+        "s0": {
+          "body": "Use this page to record end-of-day closing rates and view previous closes."
+        },
+        "s1": {
+          "b0": "Enter or review closing rates by currency.",
+          "b1": "Save so day-end reports use the closing rate."
+        }
+      },
+      "reportCommission": {
+        "s0": {
+          "body": "Lists commission income from remittances and other deals by date and branch."
+        },
+        "s1": {
+          "b0": "Select the date range and branch filter.",
+          "b1": "Review total commission and line details; export if needed."
+        }
+      },
+      "fifoProfit": {
+        "s0": {
+          "body": "Sales are matched against the oldest buy lots to compute realized profit. Cost, realized profit and remaining quantity appear together."
+        },
+        "s1": {
+          "b0": "Apply the date and branch filters.",
+          "b1": "Check cost and realized profit by lot."
+        }
+      },
+      "exchangeXml": {
+        "s0": {
+          "body": "Use this page to download the daily bureau FX document as XML. There is no live e-invoice submission."
+        },
+        "s1": {
+          "b0": "Select the date and branch.",
+          "b1": "Use Download XML to save the file."
+        }
+      },
+      "emanetNew": {
+        "s0": {
+          "body": "Creates a new custody record for cash or precious metal left by the customer."
+        },
+        "s1": {
+          "b0": "Select the customer.",
+          "b1": "Enter currency/metal, amount or grams, and a note.",
+          "b2": "After save it appears in the custody list and cash balances update."
+        }
+      },
+      "incomingRemittance": {
+        "s0": {
+          "body": "Use this page to accept an incoming correspondent remittance, issue a pickup code and pay the beneficiary."
+        },
+        "s1": {
+          "b0": "Add a correspondent record if needed.",
+          "b1": "Enter sender, beneficiary and amount, save, and note the pickup code.",
+          "b2": "When the beneficiary arrives, pay with the pickup code or cancel the record."
+        }
+      },
+      "watchlist": {
+        "s0": {
+          "body": "Keeps the bureau’s own watchlist, screens names and manages the ID threshold. External lists are not copied."
+        },
+        "s1": {
+          "b0": "Save the ID threshold in IQD.",
+          "b1": "Screen a name to see whether it matches.",
+          "b2": "Add a person to the list or deactivate a record when needed."
+        }
+      },
+      "goldStock": {
+        "s0": {
+          "body": "Tracks jeweler product cards, images and sellable stock. Wholesaler intake uses the purchase invoice; this page keeps stock corrections."
+        },
+        "s1": {
+          "b0": "Create a product card here or from the counter menu via the purchase invoice.",
+          "b1": "Go to the purchase invoice for wholesaler intake; stock increases with the invoice.",
+          "b2": "Correct stock to the counted quantity after a count difference; sales stay on the counter."
+        }
+      },
+      "goldPurchase": {
+        "s0": {
+          "body": "Wholesaler purchase invoice. Ledger wholesaler, product lines, cost, IQD or TRY, paid amount and open debt are posted here; stock increases."
+        },
+        "s1": {
+          "b0": "Select a wholesaler ledger card or add a new wholesaler.",
+          "b1": "Select an existing product or enter a new product card, quantity/grams and cost.",
+          "b2": "Enter the paid amount; remaining debt posts to the wholesaler ledger. Payment can be made later."
+        }
+      },
+      "goldDebts": {
+        "s0": {
+          "body": "Shows wholesaler ledger balances, open purchase invoices and IQD/TRY debt."
+        },
+        "s1": {
+          "b0": "Search by wholesaler name.",
+          "b1": "Review open invoice debt; pay from the purchase invoice list."
+        }
+      },
+      "goldWorkshop": {
+        "s0": {
+          "body": "Open a repair or workshop job. Incoming grams, purity, craftsman, labor and due date are stored. Status moves received, in progress, ready, delivered."
+        },
+        "s1": {
+          "b0": "Choose repair or workshop.",
+          "b1": "Enter product name, grams and labor, then save.",
+          "b2": "Enter outgoing grams and advance the status; loss is calculated automatically."
+        }
+      },
+      "goldCount": {
+        "s0": {
+          "body": "An open count slip freezes showcase stock. Enter counted pieces or grams; posting sets stock to the counted target."
+        },
+        "s1": {
+          "b0": "Open a count slip. Only one slip can stay open.",
+          "b1": "Enter and save the counted amount on each line.",
+          "b2": "Post the count; differences become stock adjustments."
+        }
+      },
+      "goldReports": {
+        "s0": {
+          "body": "Summarizes showcase fine grams, counter buys and sells in the selected dates, open jobs and the last count difference."
+        },
+        "s1": {
+          "b0": "Select the date range.",
+          "b1": "Check fine stock and period amounts.",
+          "b2": "On each product row see barcode, millesimal fineness and fine grams."
+        }
       }
-    }
+    },
+    "markets.title": "Markets",
+    "markets.summary": "Watch live FX, gold and parity prices; use the converter and price alarms.",
+    "arbitrage.title": "Arbitrage",
+    "arbitrage.summary": "Buy one currency and pay out another. The IQD equivalent is posted as a teller receipt.",
+    "goldCounter.title": "Gold counter",
+    "goldCounter.summary": "Buy, sell and take scrap gold at the jeweler counter. Amounts can be IQD or TRY.",
+    "rateRawFree.title": "Raw free rate",
+    "rateRawFree.summary": "Enter and update raw free-market rates by branch.",
+    "rateOld.title": "Historical rates",
+    "rateOld.summary": "Review past rate records by date and type.",
+    "rateClosing.title": "Closing rate",
+    "rateClosing.summary": "Save end-of-day closing rates and review previous closes.",
+    "reportCommission.title": "Commission income report",
+    "reportCommission.summary": "View transfer and deal commissions by date and branch.",
+    "fifoProfit.title": "FIFO profit",
+    "fifoProfit.summary": "Realized profit is calculated by matching sales to the oldest buy lots.",
+    "exchangeXml.title": "Exchange XML document",
+    "exchangeXml.summary": "Download the daily bureau FX document as XML. There is no live tax-authority submission.",
+    "emanetNew.title": "New custody",
+    "emanetNew.summary": "Open a custody record for a customer’s cash or precious metal.",
+    "incomingRemittance.title": "Incoming remittance",
+    "incomingRemittance.summary": "Accept a correspondent remittance, issue a pickup code and pay the beneficiary.",
+    "watchlist.title": "Watchlist screening",
+    "watchlist.summary": "Manage the bureau watchlist, screen names and set the ID threshold.",
+    "goldStock.title": "Gold stock",
+    "goldStock.summary": "Jeweler product cards, images and sellable stock. Wholesaler intake uses the purchase invoice.",
+    "group.gold": "Gold",
+    "goldPurchase.title": "Purchase invoice",
+    "goldPurchase.summary": "Buy products from a wholesaler; new products, stock and open debt are posted here.",
+    "goldDebts.title": "Wholesaler debts",
+    "goldDebts.summary": "Track wholesaler ledger balances and open purchase invoices.",
+    "goldWorkshop.title": "Repair and workshop",
+    "goldWorkshop.summary": "Track customer repairs and workshop jobs with grams in and out.",
+    "goldCount.title": "Stock count",
+    "goldCount.summary": "Count showcase stock; posting applies stock adjustments.",
+    "goldReports.title": "Jeweler report",
+    "goldReports.summary": "See fine stock, period trades, open jobs and last count differences."
   },
   "transfer": {
     "title": "Money Transfer",
@@ -2322,5 +2608,440 @@
     "settingsDesc": "Add EXPAY Exchange to this device's home screen. Once installed, it opens like an app.",
     "installed": "Running as an app on this device",
     "installUnavailable": "The browser has not offered install yet. Use Add to Home Screen from the browser menu."
+  },
+  "arbitrage": {
+    "title": "Arbitrage",
+    "subtitle": "Currency-to-currency exchange. IQD legs stay on the counter receipt.",
+    "form": "New arbitrage",
+    "fromCurrency": "Currency received",
+    "toCurrency": "Currency paid",
+    "fromAmount": "Amount received",
+    "quote": "Counter amount: {{toAmount}} {{toCurrency}} · IQD equivalent {{iqd}}",
+    "customer": "Customer name",
+    "save": "Save arbitrage",
+    "saved": "Arbitrage saved",
+    "recent": "Recent deals"
+  },
+  "gold": {
+    "title": "Gold counter",
+    "subtitle": "Jeweler counter: buy, sell, scrap, karat, labor and melt loss. Separate from custody records.",
+    "form": "Counter deal",
+    "metal": "Metal",
+    "prepareTill": "Prepare zero-balance metal till",
+    "tillReady": "Metal till is ready. Open the drawer from the cashier screen if it is closed.",
+    "tillMissing": "Metal till is not ready yet.",
+    "retryTill": "Retry",
+    "grams": "Grams",
+    "purity": "Fineness / karat",
+    "rate": "Fine gram rate ({{currency}})",
+    "iqdAmount": "IQD amount",
+    "save": "Save deal",
+    "saved": "Counter deal saved",
+    "recent": "Recent counter deals",
+    "ayar": "Karat",
+    "ayar24": "24K",
+    "ayar22": "22K",
+    "ayar21": "21K",
+    "ayar18": "18K",
+    "ayar14": "14K",
+    "ayar8": "8K",
+    "silver999": "Silver 999",
+    "silver925": "Silver 925",
+    "goldItem": "Gold",
+    "silverItem": "Silver",
+    "fineGrams": "Fine grams",
+    "unitPrice": "Unit price",
+    "stock": "Metal stock",
+    "goldStock": "Gold stock",
+    "silverStock": "Silver stock",
+    "drawerStock": "Drawer",
+    "iqdCash": "IQD cash",
+    "print": "Print receipt",
+    "void": "Void",
+    "voided": "Counter deal voided",
+    "customer": "Customer",
+    "openDrawersHint": "{{currency}} and metal drawers must be open. Closed drawers, insufficient cash, or insufficient stock are rejected.",
+    "buyGold": "Buy gold",
+    "sellGold": "Sell gold",
+    "scrapBuy": "Buy scrap",
+    "product": "Product",
+    "productGram": "Gram",
+    "productBracelet": "Bracelet",
+    "productQuarter": "Quarter",
+    "productHalf": "Half",
+    "productFull": "Full",
+    "productAta": "Ata / Republic",
+    "productScrap": "Scrap",
+    "quantity": "Qty",
+    "standardWeight": "Standard weight",
+    "fireGrams": "Melt loss (g)",
+    "firePercent": "Melt loss %",
+    "labor": "Labor ({{currency}})",
+    "laborMode": "Labor direction",
+    "laborNone": "No labor",
+    "laborAdd": "Add to amount",
+    "laborDeduct": "Deduct from amount",
+    "netGrams": "Net grams",
+    "metalAmount": "Metal amount",
+    "customerSearch": "Ledger customer",
+    "customerSearchHint": "Type a name or search ledger customers",
+    "clearCustomer": "Clear ledger customer",
+    "noRecent": "No counter deals yet",
+    "voidConfirm": "Void this counter deal? Cash and stock will be reversed.",
+    "catalog": "Product menu",
+    "catalogHint": "Search and select a product to sell. New products are added on the purchase invoice.",
+    "openCatalog": "Search and select product",
+    "catalogSearch": "Search products",
+    "catalogSearchPlaceholder": "Search name, karat or product",
+    "catalogNoMatch": "No products match this search",
+    "clearCatalog": "Clear catalog selection",
+    "marketProduct": "Market / FX gold",
+    "marketProductHint": "Select gram gold, ziynet coins or other market products. You can enter grams manually.",
+    "productName": "Product name",
+    "productImage": "Product image",
+    "addProduct": "Save product",
+    "productSaved": "Showcase product saved",
+    "imageRequired": "Choose a product image",
+    "noCatalog": "No sellable products yet",
+    "selectProduct": "Select a product to sell",
+    "stockIn": "Enter stock",
+    "stockInSave": "Add",
+    "stockInSaved": "Product stock updated",
+    "selectedProduct": "Selected product",
+    "catalogStockShort": "Selected product stock is not enough for this sale.",
+    "openStockPage": "Go to product and stock page",
+    "openCounterPage": "Go to gold counter",
+    "stockTitle": "Gold stock",
+    "stockSubtitle": "Jeweler product cards, images and sellable stock. Wholesaler intake uses the purchase invoice.",
+    "addProductTitle": "Add product card",
+    "stockListTitle": "Saved products",
+    "stockDrawerHint": "The matching metal drawer must be open to enter or correct stock.",
+    "stockAdjust": "Correct stock",
+    "stockAdjustSave": "Correct",
+    "stockAdjustSaved": "Product stock corrected",
+    "quoteCash": "{{currency}} cash",
+    "quoteAmount": "{{currency}} amount",
+    "openPurchaseInvoice": "Purchase invoice",
+    "openCariBalances": "Ledger balances",
+    "purchaseNav": "Purchase invoice shortcuts",
+    "stockNav": "Stock shortcuts",
+    "debtsNav": "Debt shortcuts",
+    "counterNav": "Counter shortcuts",
+    "jumpCounter": "Counter",
+    "jumpStock": "Stock",
+    "jumpCari": "Ledger",
+    "jumpPurchase": "Buy",
+    "addProductFromMenu": "Add new product",
+    "stockInViaInvoice": "Add stock via purchase invoice",
+    "purchaseTitle": "Purchase invoice",
+    "purchaseSubtitle": "Buy products from a wholesaler. New product cards, stock intake and open debt are posted on this invoice.",
+    "purchaseForm": "Invoice details",
+    "wholesaler": "Wholesaler",
+    "wholesalerSelect": "Select wholesaler",
+    "invoiceCurrency": "Invoice currency",
+    "wholesalerNamePlaceholder": "New wholesaler name",
+    "addWholesaler": "Add wholesaler",
+    "wholesalerBalance": "Ledger balance",
+    "invoiceLine": "Line",
+    "removeLine": "Remove line",
+    "existingProduct": "Saved product",
+    "newProductOnInvoice": "New product",
+    "unitCost": "Unit cost",
+    "addInvoiceLine": "Saved product line",
+    "addNewProductLine": "New product line",
+    "paidAmount": "Amount paid",
+    "invoiceNote": "Note",
+    "invoiceTotal": "Invoice total",
+    "unpaidAmount": "Open debt",
+    "savePurchase": "Save invoice",
+    "recentPurchases": "Recent purchase invoices",
+    "noPurchases": "No purchase invoices yet",
+    "payInvoice": "Payment",
+    "payInvoiceSave": "Pay",
+    "invoiceSettled": "Invoice settled",
+    "wholesalerSaved": "Wholesaler saved",
+    "wholesalerRequired": "Select a wholesaler",
+    "purchaseSaved": "Purchase invoice saved",
+    "purchasePaid": "Invoice payment saved",
+    "debtsTitle": "Wholesaler debts",
+    "debtsSubtitle": "Wholesaler ledger balances, open purchase invoices and IQD/TRY debt.",
+    "wholesalerSearch": "Search by wholesaler name",
+    "debtsList": "Wholesaler ledgers",
+    "noWholesalerDebt": "No wholesalers recorded",
+    "quoteOutstanding": "{{currency}} balance",
+    "noOpenInvoice": "No open invoice",
+    "barcode": "Barcode",
+    "modelCode": "Model",
+    "milyem": "Millesimal",
+    "noBarcode": "No barcode",
+    "saveCard": "Save card",
+    "cardSaved": "Product card updated",
+    "jewelerNav": "Jeweler shortcuts",
+    "jumpWorkshop": "Repair",
+    "jumpCount": "Count",
+    "jumpReports": "Report",
+    "openWorkshop": "Repair and workshop",
+    "openCount": "Stock count",
+    "openReports": "Jeweler report",
+    "workshopTitle": "Repair and workshop",
+    "workshopSubtitle": "Customer repair and workshop jobs, separate from counter trades.",
+    "jobForm": "Job order",
+    "jobRepair": "Repair",
+    "jobWorkshop": "Workshop",
+    "craftsman": "Craftsman",
+    "gramsIn": "Grams in",
+    "gramsOut": "Grams out",
+    "dueDate": "Due date",
+    "note": "Note",
+    "saveJob": "Save job",
+    "jobSaved": "Job saved",
+    "jobUpdated": "Job updated",
+    "openJobs": "Open jobs",
+    "noJobs": "No open jobs",
+    "jobStatus": {
+      "RECEIVED": "Received",
+      "IN_PROGRESS": "In progress",
+      "READY": "Ready",
+      "DELIVERED": "Delivered",
+      "CANCELLED": "Cancelled"
+    },
+    "countTitle": "Stock count",
+    "countSubtitle": "Freeze system stock, enter the physical count, then post differences.",
+    "openCountSlip": "Open count slip",
+    "postCount": "Post count",
+    "countOpened": "Count slip opened",
+    "countPosted": "Count posted and stock updated",
+    "countOpen": "Open",
+    "countPostedStatus": "Posted",
+    "countLines": "Count lines",
+    "noCount": "No count slip",
+    "countDiffs": "{{count}} differences",
+    "systemStock": "System",
+    "countedStock": "Counted",
+    "saveCountLine": "Save line",
+    "reportsTitle": "Jeweler report",
+    "reportsSubtitle": "Fine stock, period buys and sells, open jobs and last count differences.",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "stockHas": "Fine stock",
+    "stockHasList": "Product fine list",
+    "lastCount": "Last count",
+    "countDiffLabel": "diff lines"
+  },
+  "incoming": {
+    "title": "Incoming remittance",
+    "subtitle": "Correspondent balances come from movements. Payout needs an open drawer and enough cash.",
+    "correspondent": "Correspondent",
+    "code": "Code",
+    "name": "Name",
+    "addCorrespondent": "Add correspondent",
+    "correspondentSaved": "Correspondent saved",
+    "receive": "Receive remittance",
+    "amount": "Amount",
+    "beneficiary": "Beneficiary",
+    "sender": "Sender",
+    "save": "Save remittance",
+    "received": "Remittance received. Pickup code: {{code}}",
+    "list": "Incoming remittances",
+    "pickup": "Pickup code",
+    "payout": "Pay out",
+    "paid": "Remittance paid",
+    "cancel": "Cancel",
+    "cancelled": "Remittance cancelled"
+  },
+  "watchlist": {
+    "title": "Sanctions screening",
+    "subtitle": "Local watchlist. External lists are not copied; the bureau keeps its own records.",
+    "kycThreshold": "ID threshold",
+    "kycSettingsDesc": "Above this IQD amount, ID type and number are required.",
+    "currentThreshold": "Current threshold",
+    "thresholdSaved": "ID threshold saved",
+    "kycRequired": "ID threshold exceeded ({{amount}} IQD). ID type and number are required.",
+    "screen": "Screen a name",
+    "runScreen": "Screen",
+    "blocked": "On the watchlist",
+    "clear": "No match",
+    "add": "Add to list",
+    "fullName": "Full name",
+    "aliases": "Aliases",
+    "save": "Add record",
+    "saved": "Watchlist record added",
+    "deactivate": "Deactivate",
+    "activate": "Activate"
+  },
+  "fifo": {
+    "title": "FIFO profit",
+    "subtitle": "Sales consume the oldest purchase lots to compute realized profit.",
+    "costOfSold": "Cost of sold",
+    "realized": "Realized profit",
+    "remaining": "Remaining quantity"
+  },
+  "xml": {
+    "title": "E-invoice / XML",
+    "subtitle": "Daily bureau exchange document is downloaded as XML. There is no live tax-authority send.",
+    "download": "Download XML"
+  },
+  "mobile": {
+    "openMobile": "Open mobile view",
+    "live": "LIVE",
+    "guest": "Guest",
+    "defaultOffice": "EXPAY Exchange",
+    "navMarkets": "Markets",
+    "navConverter": "Converter",
+    "navAlarms": "Alarms",
+    "navQueue": "Queue",
+    "navSummary": "Summary",
+    "navVezne": "Till",
+    "navCount": "Count",
+    "navTransfer": "Transfer",
+    "catFx": "FX",
+    "catGold": "Gold",
+    "catParity": "Pairs",
+    "favorites": "Favorites",
+    "liveMarket": "Live Market",
+    "searchAssets": "Search (USD, Gram...)",
+    "converterTitle": "FX & Gold Converter",
+    "equivalent": "Equivalent",
+    "unitRate": "Unit rate",
+    "myAlarms": "My Price Alarms",
+    "alarmHint": "Open any asset and add an alarm from the detail sheet.",
+    "noAlarms": "No alarms yet.",
+    "alarmAdded": "{{code}} alarm added: {{target}}",
+    "alarm": "Alarm",
+    "targetPrice": "Target price...",
+    "queueWait": "Waiting for call",
+    "waitingCount": "{{count}} waiting",
+    "takeTicket": "Take a Queue Ticket",
+    "dailyTurnover": "Daily Turnover",
+    "spreadProfit": "Fee / Spread",
+    "txCount": "Transactions",
+    "activeBranch": "Active Branches",
+    "selectBranch": "Select branch",
+    "newReceipt": "+ New Till Receipt",
+    "banknoteCount": "Banknote Count",
+    "fxIn": "FX In",
+    "fxOut": "FX Out",
+    "shortcutRates": "Rates",
+    "shortcutCash": "Cash",
+    "shortcutReports": "Reports",
+    "shortcutAccounting": "Accounting",
+    "recentTx": "Recent transactions",
+    "ownAccounts": "Account summary",
+    "showingOwnData": "Only branches, cash and customer accounts you are allowed to see are shown.",
+    "roleAdmin": "Admin view",
+    "roleBranch": "Branch view",
+    "roleCari": "Customer account view",
+    "scopeThisBranch": "Selected branch",
+    "scopeAllBranches": "All branches",
+    "tabCash": "Cash",
+    "tabCari": "Accounts",
+    "tabReceipts": "Receipts",
+    "accountStatus": "Account status",
+    "accountMovements": "Account movements",
+    "movementDetail": "Movement detail",
+    "movementDetailHint": "Date, account, amount and description",
+    "openMovementDetail": "Open movement detail",
+    "chartCashTitle": "Cash balances",
+    "chartCariTitle": "Customer balances",
+    "chartCashIqd": "Cash balances (IQD equivalent)",
+    "chartCariIqd": "Customer balances (IQD equivalent)",
+    "chartReceiptsTitle": "Buy / sell split",
+    "last7Days": "Last 7 days",
+    "last7DaysIqd": "Last 7 days (IQD)",
+    "noMovements": "No movements",
+    "searchCari": "Search customer",
+    "selectCustomer": "Select customer",
+    "allCustomers": "All customers",
+    "customerBalance": "Customer balance",
+    "customerCount": "Customer count",
+    "cariHint": "There is no customer login. Pick a customer account in this branch to see its own movements.",
+    "openDrawers": "Open tills",
+    "closedDrawers": "Closed tills",
+    "cashIn": "In",
+    "cashOut": "Out",
+    "debit": "Debit",
+    "credit": "Credit",
+    "posted": "Posted",
+    "noRecentTx": "No transactions yet",
+    "navMenu": "Menu",
+    "allOperations": "All operations",
+    "scanId": "Scan ID",
+    "scanIdHint": "Hold the ID to the camera or pick from gallery",
+    "scanCapture": "Capture",
+    "scanUse": "Use",
+    "scanFailed": "Could not read the ID. Try a clearer photo.",
+    "scanCameraDenied": "Camera permission denied. You can pick a photo from gallery.",
+    "scanProcessing": "Reading...",
+    "scanFromGallery": "Gallery",
+    "buyOp": "BUY",
+    "sellOp": "SELL",
+    "idOptional": "ID (optional)",
+    "idCard": "ID card",
+    "passport": "Passport",
+    "driverLicense": "Driver license",
+    "idNumber": "ID number",
+    "cutReceipt": "Issue receipt & 80mm preview",
+    "fullReceiptForm": "Open full receipt form",
+    "openDrawer": "Open drawer",
+    "drawerOpened": "Drawer opened",
+    "needBranch": "No branch selected",
+    "denomCount": "Denomination Count",
+    "systemBalance": "System balance",
+    "diff": "Difference",
+    "confirmCount": "Confirm Count",
+    "countSaved": "Count saved",
+    "drawerMove": "Drawer↔",
+    "mainCash": "Main Cash",
+    "remit": "Remit",
+    "sourceDrawer": "Source drawer",
+    "targetDrawer": "Target drawer",
+    "targetAccount": "Main cash account",
+    "searchCustomer": "Search sender",
+    "sender": "Sender",
+    "newCustomer": "New customer name",
+    "createCustomer": "Create customer",
+    "receiverName": "Receiver name",
+    "receiverPhone": "Receiver phone",
+    "needSender": "Select a sender",
+    "startTransfer": "Start Transfer",
+    "transferStarted": "Transfer created",
+    "fullTransferForm": "Open full remittance form",
+    "fullErp": "Full management panel",
+    "category": "Category",
+    "derivedRate": "Derived from ounce rate",
+    "low": "Low",
+    "high": "High",
+    "changePct": "Change %",
+    "goldOunce": "Gold Ounce",
+    "silverOunce": "Silver Ounce",
+    "gramGold": "Gram Gold (24K)",
+    "quarterGold": "Quarter Gold",
+    "halfGold": "Half Gold",
+    "fullGold": "Full Gold",
+    "ataGold": "Ata Gold",
+    "bracelet22": "22K Bracelet",
+    "silverGram": "Silver (Gram)",
+    "currencies": {
+      "AUD": "Australian Dollar",
+      "CAD": "Canadian Dollar",
+      "BHD": "Bahraini Dinar",
+      "OMR": "Omani Rial",
+      "QAR": "Qatari Riyal",
+      "JOD": "Jordanian Dinar",
+      "LBP": "Lebanese Pound",
+      "SYP": "Syrian Pound",
+      "EGP": "Egyptian Pound",
+      "INR": "Indian Rupee",
+      "PKR": "Pakistani Rupee",
+      "SEK": "Swedish Krona",
+      "NOK": "Norwegian Krone",
+      "DKK": "Danish Krone",
+      "PLN": "Polish Zloty",
+      "AZN": "Azerbaijani Manat",
+      "GEL": "Georgian Lari",
+      "BAM": "Bosnia Mark",
+      "XAU": "Gold Ounce",
+      "XAG": "Silver Ounce"
+    }
   }
 }

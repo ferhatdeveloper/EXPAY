@@ -12,6 +12,8 @@
     "searchPlaceholder": "Ara...",
     "filter": "Filtrele",
     "filters": "Filtreler",
+    "columnFilters": "Sütun filtreleri",
+    "clearFilters": "Filtreleri temizle",
     "export": "Dışarı Aktar",
     "exportExcel": "Excel İndir",
     "exportCsv": "CSV İndir",
@@ -70,6 +72,9 @@
     "login": "Giriş Yap",
     "logout": "Çıkış",
     "language": "Dil",
+    "localeAndCurrency": "Dil ve para birimi",
+    "localeCurrencyDesc": "Uygulama dilini ve varsayılan para birimini seçin.",
+    "defaultCurrency": "Varsayılan para birimi",
     "theme": "Tema",
     "light": "Açık",
     "dark": "Koyu",
@@ -142,6 +147,7 @@
     "type": "Tür",
     "noRecords": "Kayıt yok",
     "recordCount": "{{count}} kayıt",
+    "columns": "Sütunlar",
     "unit": "Birim",
     "piece": "Adet",
     "note": "Not",
@@ -234,6 +240,7 @@
     "invalidCredentials": "Geçersiz kullanıcı adı veya şifre",
     "loginTitle": "Hesabınıza Giriş Yapın",
     "loginSubtitle": "Hesabınıza erişmek için giriş yapın",
+    "viewMarkets": "Piyasaları gör",
     "signup": "Kayıt Ol",
     "verifyEmail": "E-posta Doğrulama",
     "resetPassword": "Şifre Sıfırla",
@@ -303,7 +310,25 @@
     "copyUrl": "URL Kopyala",
     "tvUrlCopied": "✓ TV URL kopyalandı",
     "tvNoAuth": "Auth gerekmez — TV'den doğrudan açılabilir",
-    "activeBranch": "Aktif şube"
+    "activeBranch": "Aktif şube",
+    "selectCountry": "Ülke seçin",
+    "chooseCountryFirst": "Önce ülkeyi seçin, sonra şubeyi.",
+    "backToCountries": "Ülkelere dön",
+    "branchCount": "{{count}} şube",
+    "arbitrage": "Arbitraj",
+    "gold": "Altın Tezgâh",
+    "incoming": "Gelen Havale",
+    "fifoProfit": "FIFO Kâr",
+    "exchangeXml": "E-Fatura / XML",
+    "watchlist": "Yaptırım Taraması",
+    "markets": "Piyasa",
+    "goldStock": "Altın Stok",
+    "goldMenu": "Kuyumcu",
+    "goldPurchase": "Alış faturası",
+    "goldDebts": "Toptancı borçları",
+    "goldWorkshop": "Tamir / atölye",
+    "goldCount": "Vitrin sayımı",
+    "goldReports": "Kuyumcu rapor"
   },
   "status": {
     "draft": "Taslak",
@@ -488,7 +513,18 @@
     "pullRate": "Kur çek",
     "ratePulled": "{{currency}} kuru çekildi: {{rate}}",
     "ratePullEmpty": "{{currency}} için çekilecek kur yok",
-    "ratePullFailed": "Kur çekilemedi"
+    "ratePullFailed": "Kur çekilemedi",
+    "openDrawer": "Çekmeceyi Aç",
+    "closeDrawer": "Çekmeceyi Kapat",
+    "drawerOpened": "Çekmece açıldı",
+    "drawerClosedToast": "Çekmece kapatıldı",
+    "drawerClosedBlocked": "Seçili çekmece kapalı. Fiş kesmek için önce çekmeceyi açın.",
+    "drawerBalance": "Çekmece bakiyesi",
+    "receiptTabs": "Fiş bölümleri",
+    "receiptTabOperation": "İşlem",
+    "receiptTabCustomer": "Müşteri",
+    "receiptTabFee": "Masraf",
+    "receiptTabPreview": "Önizleme"
   },
   "rate": {
     "title": "Kur İşlemleri",
@@ -850,6 +886,7 @@
     "cashOutTitle": "Kasadan Para Çıkışı",
     "cashInHint": "Kasaya konan nakit kâr değildir. IQD girişinde 100 Kasa borç, 500 Sermaye alacak yazılır.",
     "cashOutHint": "Kasadan çıkan nakit bakiyeden düşer. Bakiye yetmezse işlem yapılmaz.",
+    "insufficientBalance": "Kasada yeterli para yok. Gerekli {{needed}} {{currency}}, mevcut {{available}} {{currency}}. Bakiye eksiye düşemez.",
     "cashInPlaceholder": "Örn. gün başı kasa takviyesi",
     "cashOutPlaceholder": "Örn. bankaya yatırma",
     "cashInSaved": "Kasaya para girişi kaydedildi",
@@ -878,7 +915,8 @@
     "movementNotFound": "Hareket bulunamadı",
     "movementNotFoundDesc": "Filtreleri değiştirin veya yeni hareket ekleyin",
     "movementSaved": "Kasa hareketi kaydedildi",
-    "correctUseEndpoint": "Düzeltme için {{endpoint}} adresini kullanın"
+    "correctUseEndpoint": "Düzeltme için {{endpoint}} adresini kullanın",
+    "drawerClosed": "Kapalı çekmecede kasa işlemi yapılamaz"
   },
   "cari": {
     "title": "Cari İşlemler",
@@ -1086,7 +1124,11 @@
     "exitDone": "Çıkış işlemi tamamlandı",
     "exitFailed": "Çıkış işlemi başarısız",
     "metalParen": "{{type}} (Maden)",
-    "metalLabel": "Metal"
+    "metalLabel": "Metal",
+    "partyType": "Cari türü",
+    "partyCustomer": "Müşteri",
+    "partyWholesaler": "Toptancı",
+    "quoteBased": "{{currency}} bazında"
   },
   "muhasebe": {
     "title": "Muhasebe İşlemleri",
@@ -1176,7 +1218,12 @@
     "avg7Days": "7 günlük ortalama",
     "dayEndHistory": "Gün Sonu Geçmişi",
     "noDayEnd": "Gün sonu kaydı yok",
-    "noDayEndDesc": "Henüz gün sonu işlemi yapılmadı"
+    "noDayEndDesc": "Henüz gün sonu işlemi yapılmadı",
+    "countRequired": "Gün sonu için tüm veznelerin sayımı girilmelidir",
+    "countedAmount": "Sayılan tutar",
+    "systemAmount": "Sistem bakiyesi",
+    "countHint": "Günü kapatmadan önce her vezneyi sayın. Fark kayda geçer ve kapanıştan sonra fiş kesilemez.",
+    "dayLocked": "Gün sonu kapatıldı. Yeni fiş kesilemez."
   },
   "admin": {
     "title": "Yönetim",
@@ -1429,7 +1476,28 @@
       "CHF": "İsviçre Frangı",
       "JPY": "Japon Yeni",
       "RUB": "Rus Rublesi",
-      "CNY": "Çin Yuanı"
+      "CNY": "Çin Yuanı",
+      "AUD": "Avustralya Doları",
+      "CAD": "Kanada Doları",
+      "BHD": "Bahreyn Dinarı",
+      "OMR": "Umman Riyali",
+      "QAR": "Katar Riyali",
+      "JOD": "Ürdün Dinarı",
+      "LBP": "Lübnan Lirası",
+      "SYP": "Suriye Lirası",
+      "EGP": "Mısır Lirası",
+      "INR": "Hindistan Rupisi",
+      "PKR": "Pakistan Rupisi",
+      "SEK": "İsveç Kronu",
+      "NOK": "Norveç Kronu",
+      "DKK": "Danimarka Kronu",
+      "PLN": "Polonya Zlotisi",
+      "AZN": "Azerbaycan Manatı",
+      "GEL": "Gürcistan Larisi",
+      "BAM": "Bosna Markı",
+      "XAU": "Ons Altın",
+      "XAG": "Ons Gümüş",
+      "TRY": "Türk Lirası"
     }
   },
   "display": {
@@ -1445,7 +1513,13 @@
     "exchangeRateDisplay": "Döviz kuru bilgi ekranı",
     "defaultOfficeName": "HATWAN EXCHANGE For Money Exchange and Transfer",
     "currencyPair": "Kur Çifti",
-    "phone": "Telefon"
+    "phone": "Telefon",
+    "nowServing": "Şimdi çağrılan",
+    "pleaseProceed": "Lütfen gişeye geliniz",
+    "announceCall": "{{code}} numaralı müşteri, lütfen {{counter}} gişesine geliniz",
+    "rateUp": "Yükseldi",
+    "rateDown": "Düştü",
+    "rateFlat": "Değişmedi"
   },
   "queue": {
     "take": "Sıra Al",
@@ -1680,7 +1754,7 @@
         },
         "s1": {
           "b0": "Üstteki filtre çubuğundan tarih aralığı seçin veya \"Bugün\" butonuna tıklayın.",
-          "b1": "\"Tümü / 🇹🇷 Türkiye / 🇮🇶 Irak\" ile bölge filtreleyin.",
+          "b1": "Üst menüdeki şube seçicide önce ülkeyi, ardından şubeyi seçin.",
           "b2": "KPI kartlarına tıklayarak ilgili detay raporuna geçebilirsiniz.",
           "b3": "\"En İyi Performans\" ve \"Düşük Performans\" listelerinden şubeleri karşılaştırın."
         },
@@ -2189,8 +2263,220 @@
           "b1": "Çıkış tutarı negatif olamaz, emanet bakiyesinden büyük olamaz (sistem kontrol eder).",
           "b2": "Tüm çıkışlar denetim loguna yazılır."
         }
+      },
+      "markets": {
+        "s0": {
+          "body": "Canlı döviz, altın ve parite fiyatlarını izlemek, çevirici ile tutar hesaplamak ve fiyat alarmı kurmak için kullanılır."
+        },
+        "s1": {
+          "b0": "Piyasa sekmesinde alış/satış fiyatlarını ve değişimi izleyin.",
+          "b1": "Çevirici sekmesinde tutar, yön ve varlık seçerek karşılığı hesaplayın.",
+          "b2": "Bir varlığa dokunup hedef fiyat girerek alarm ekleyin."
+        }
+      },
+      "arbitrage": {
+        "s0": {
+          "body": "Müşteriden bir dövizi alıp başka bir döviz vermek için kullanılır. IQD karşılığı vezne fişi ile kayda geçer."
+        },
+        "s1": {
+          "b0": "Alınan ve verilen dövizi seçin; aynı cins seçilemez.",
+          "b1": "Alınan tutarı girin; karşı tutar ve IQD karşılığı otomatik hesaplanır.",
+          "b2": "Gerekirse müşteri adı ile kimlik tarayın veya kimlik bilgisi yazın.",
+          "b3": "Arbitrajı kaydedin; işlem son işlemler listesinde görünür."
+        }
+      },
+      "goldCounter": {
+        "s0": {
+          "body": "Kuyumcu tezgâhıdır: soldan açılan ürün menüsünden arayıp seçerek satış, ayrıca alış, hurda, ayar, işçilik ve fire. Yeni ürün ve toptancı alışı alış faturasından yürür. Tutar şube para biriminde (IQD veya TRY) gösterilir."
+        },
+        "s1": {
+          "b0": "Soldan açılan menüde ürün arayıp seçerek satışı başlatın veya alış, satış, hurda girin.",
+          "b1": "Has gram ve nakit tutarı (IQD veya TRY) kontrol edip işlemi kaydedin.",
+          "b2": "Yeni ürün veya toptancı alışı için menüden alış faturası açın."
+        }
+      },
+      "rateRawFree": {
+        "s0": {
+          "body": "Ham serbest piyasa kurlarını şube bazında girip güncellemek için kullanılır. Bu kurlar vezne fiyatlamasının kaynağıdır."
+        },
+        "s1": {
+          "b0": "Şube ve para birimini seçin.",
+          "b1": "Alış ve satış ham kurunu girin.",
+          "b2": "Kaydedin; güncel tablo anında yenilenir."
+        }
+      },
+      "rateOld": {
+        "s0": {
+          "body": "Geçmiş kur kayıtlarını tarih ve tür (ham, serbest, kapanış) bazında incelemek için kullanılır."
+        },
+        "s1": {
+          "b0": "Tarih aralığı ve kur türünü seçin.",
+          "b1": "Tablodan eski alış/satış değerlerini karşılaştırın."
+        }
+      },
+      "rateClosing": {
+        "s0": {
+          "body": "Gün sonu kapanış kurlarını kaydetmek ve önceki kapanışları görmek için kullanılır."
+        },
+        "s1": {
+          "b0": "Kapanış kurlarını para birimi bazında girin veya mevcut değerleri kontrol edin.",
+          "b1": "Kaydederek gün sonu raporlarının kapanış kurunu kullanmasını sağlayın."
+        }
+      },
+      "reportCommission": {
+        "s0": {
+          "body": "Havale ve diğer işlemlerden doğan komisyon gelirlerini tarih ve şube bazında listeler."
+        },
+        "s1": {
+          "b0": "Tarih aralığı ve şube filtresini seçin.",
+          "b1": "Toplam komisyonu ve satır detayını inceleyin; gerekirse dışa aktarın."
+        }
+      },
+      "fifoProfit": {
+        "s0": {
+          "body": "Satışları en eski alış lotlarından düşerek gerçekleşen kârı hesaplar. Maliyet, gerçekleşen kâr ve kalan miktar birlikte görünür."
+        },
+        "s1": {
+          "b0": "Tarih ve şube filtresini uygulayın.",
+          "b1": "Lot bazında maliyet ve gerçekleşen kâr satırlarını kontrol edin."
+        }
+      },
+      "exchangeXml": {
+        "s0": {
+          "body": "Günlük büro döviz belgesini XML olarak indirmek için kullanılır. Canlı GİB gönderimi yoktur."
+        },
+        "s1": {
+          "b0": "Tarih ve şubeyi seçin.",
+          "b1": "XML indir ile dosyayı kaydedin."
+        }
+      },
+      "emanetNew": {
+        "s0": {
+          "body": "Müşterinin nakit veya kıymetli madenini emanete almak için yeni kayıt oluşturur."
+        },
+        "s1": {
+          "b0": "Müşteriyi seçin.",
+          "b1": "Cins, tutar/gram ve açıklama girin.",
+          "b2": "Kaydedince emanet listesine düşer; kasa bakiyesi buna göre güncellenir."
+        }
+      },
+      "incomingRemittance": {
+        "s0": {
+          "body": "Muhabir üzerinden gelen havaleyi kabul etmek, teslim kodu üretmek ve lehtara ödemek için kullanılır."
+        },
+        "s1": {
+          "b0": "Gerekirse muhabir kaydı ekleyin.",
+          "b1": "Gönderen, lehtar ve tutarı girip havaleyi kaydedin; teslim kodunu not alın.",
+          "b2": "Lehtar gelince teslim kodu ile ödemeyi yapın veya kaydı iptal edin."
+        }
+      },
+      "watchlist": {
+        "s0": {
+          "body": "Büronun kendi izleme listesini tutar, isim taraması yapar ve kimlik eşiğini yönetir. Dış liste kopyalanmaz."
+        },
+        "s1": {
+          "b0": "Kimlik eşiğini IQD olarak kaydedin.",
+          "b1": "İsim tarayarak eşleşme olup olmadığını görün.",
+          "b2": "Gerekirse kişiyi listeye ekleyin veya kaydı pasife alın."
+        }
+      },
+      "goldStock": {
+        "s0": {
+          "body": "Kuyumcu ürün kartlarını, görselleri ve satılabilir stoğu izler. Toptancıdan mal girişi alış faturası iledir; bu sayfada stok düzeltmesi kalır."
+        },
+        "s1": {
+          "b0": "Ürün kartını bu sayfada veya tezgâh menüsünden alış faturasında açın.",
+          "b1": "Toptancı alışı için alış faturasına gidin; stok fatura ile artar.",
+          "b2": "Sayım farkında stoğu hedef miktara düzeltin; satış tezgâhtan yapılır."
+        }
+      },
+      "goldPurchase": {
+        "s0": {
+          "body": "Toptancıdan ürün alış faturasıdır. Cari toptancı, ürün satırları, maliyet, IQD veya TRY, ödenen ve açık borç burada işlenir; stok artar."
+        },
+        "s1": {
+          "b0": "Toptancı cari kartını seçin veya yeni toptancı ekleyin.",
+          "b1": "Mevcut ürünü seçin veya yeni ürün kartı, adet/gram ve maliyeti girin.",
+          "b2": "Ödenen tutarı yazın; kalan borç toptancı carisine işlenir. Sonra ödeme yapılabilir."
+        }
+      },
+      "goldDebts": {
+        "s0": {
+          "body": "Toptancı cari bakiyesini, açık alış faturalarını ve IQD/TRY borcunu gösterir."
+        },
+        "s1": {
+          "b0": "Toptancı adına göre arayın.",
+          "b1": "Açık fatura borcunu görün; ödemeyi alış faturası listesinden yapın."
+        }
+      },
+      "goldWorkshop": {
+        "s0": {
+          "body": "Tamir veya atölye iş emri açılır. Giriş gramı, ayar, usta, işçilik ve teslim tarihi tutulur. Durum alındı, işlemde, hazır, teslim olarak ilerler."
+        },
+        "s1": {
+          "b0": "İş türünü tamir veya atölye seçin.",
+          "b1": "Ürün adı, gram ve işçiliği girip kaydedin.",
+          "b2": "Çıkış gramını yazıp durumu ilerletin; fire otomatik hesaplanır."
+        }
+      },
+      "goldCount": {
+        "s0": {
+          "body": "Açık sayım fişi vitrin stoğunu dondurur. Sayılan adet veya gram girilir; kapanışta stok hedefe çekilir."
+        },
+        "s1": {
+          "b0": "Sayım fişi açın. Aynı anda tek açık fiş olur.",
+          "b1": "Her satıra sayılan miktarı yazıp kaydedin.",
+          "b2": "Sayımı kapatın; farklar stok düzeltmesi olarak işlenir."
+        }
+      },
+      "goldReports": {
+        "s0": {
+          "body": "Şube vitrininin has gramını, seçilen tarihteki tezgâh alış-satışını, açık işleri ve son sayım farkını özetler."
+        },
+        "s1": {
+          "b0": "Tarih aralığını seçin.",
+          "b1": "Has stok ve dönem tutarlarını kontrol edin.",
+          "b2": "Ürün satırında barkod, milyem ve has gramı görün."
+        }
       }
-    }
+    },
+    "markets.title": "Piyasa",
+    "markets.summary": "Canlı döviz, altın ve parite fiyatlarını izleyin; çevirici ve fiyat alarmı kullanın.",
+    "arbitrage.title": "Arbitraj",
+    "arbitrage.summary": "Bir dövizi alıp başka bir döviz verin. IQD karşılığı vezne fişi ile kayda geçer.",
+    "goldCounter.title": "Altın tezgâh",
+    "goldCounter.summary": "Kuyumcu tezgâhında altın alış, satış ve hurda işlemi yapın. Tutar IQD veya TRY olabilir.",
+    "rateRawFree.title": "Ham serbest kur",
+    "rateRawFree.summary": "Ham serbest piyasa kurlarını şube bazında girin ve güncelleyin.",
+    "rateOld.title": "Eski kurlar",
+    "rateOld.summary": "Geçmiş kur kayıtlarını tarih ve türe göre inceleyin.",
+    "rateClosing.title": "Kapanış kuru",
+    "rateClosing.summary": "Gün sonu kapanış kurlarını kaydedin ve önceki kapanışları görün.",
+    "reportCommission.title": "Komisyon gelir raporu",
+    "reportCommission.summary": "Havale ve işlem komisyonlarını tarih ve şube bazında görün.",
+    "fifoProfit.title": "FIFO kâr",
+    "fifoProfit.summary": "Satışları en eski alış lotlarından düşerek gerçekleşen kârı hesaplar.",
+    "exchangeXml.title": "Döviz XML belgesi",
+    "exchangeXml.summary": "Günlük büro döviz belgesini XML olarak indirin. Canlı GİB gönderimi yoktur.",
+    "emanetNew.title": "Yeni emanet",
+    "emanetNew.summary": "Müşterinin nakit veya kıymetli madenini emanete almak için kayıt açın.",
+    "incomingRemittance.title": "Gelen havale",
+    "incomingRemittance.summary": "Muhabirden gelen havaleyi kabul edin, teslim kodu üretin ve lehtara ödeyin.",
+    "watchlist.title": "Yaptırım taraması",
+    "watchlist.summary": "Büronun izleme listesini yönetin, isim tarayın ve kimlik eşiğini ayarlayın.",
+    "goldStock.title": "Altın stok",
+    "goldStock.summary": "Kuyumcu ürün kartı, görsel ve satılabilir stok. Toptancı alışı alış faturası iledir.",
+    "group.gold": "Altın",
+    "goldPurchase.title": "Alış faturası",
+    "goldPurchase.summary": "Toptancıdan ürün alın; yeni ürün, stok ve açık borç bu faturada işlenir.",
+    "goldDebts.title": "Toptancı borçları",
+    "goldDebts.summary": "Toptancı cari bakiyesini ve açık alış faturalarını izleyin.",
+    "goldWorkshop.title": "Tamir ve atölye",
+    "goldWorkshop.summary": "Müşteri tamiri ve atölye iş emrini gram giriş-çıkış ile izleyin.",
+    "goldCount.title": "Vitrin sayımı",
+    "goldCount.summary": "Vitrin stoğunu sayın; fark kapanışta stok düzeltmesi olur.",
+    "goldReports.title": "Kuyumcu raporu",
+    "goldReports.summary": "Has stok, dönem alış-satış, açık iş ve son sayım farkını görün."
   },
   "transfer": {
     "title": "Para Gönderimi",
@@ -2322,5 +2608,440 @@
     "settingsDesc": "Bu cihazın ana ekranına EXPAY Exchange'i ekleyin. Yüklüyse tarayıcı menüsünden açmak yerine uygulama gibi kullanılır.",
     "installed": "Bu cihazda uygulama olarak açık",
     "installUnavailable": "Tarayıcı kurulum penceresini henüz göstermedi. Menüden Ana ekrana ekle seçeneğini kullanın."
+  },
+  "arbitrage": {
+    "title": "Arbitraj",
+    "subtitle": "Döviz-döviz değişim. IQD karşılığı vezne fişi ile yapılır.",
+    "form": "Yeni arbitraj",
+    "fromCurrency": "Alınan döviz",
+    "toCurrency": "Verilen döviz",
+    "fromAmount": "Alınan tutar",
+    "quote": "Karşı tutar: {{toAmount}} {{toCurrency}} · IQD karşılığı {{iqd}}",
+    "customer": "Müşteri adı",
+    "save": "Arbitrajı kaydet",
+    "saved": "Arbitraj kaydedildi",
+    "recent": "Son işlemler"
+  },
+  "gold": {
+    "title": "Altın tezgâh",
+    "subtitle": "Kuyumcu tezgâhı: alış, satış, hurda, ayar, işçilik ve fire. Emanet kaydından ayrıdır.",
+    "form": "Tezgâh işlemi",
+    "metal": "Maden",
+    "prepareTill": "Sıfır bakiyeli maden kasasını hazırla",
+    "tillReady": "Maden kasası hazır. Çekmece kapalıysa vezne ekranından açın.",
+    "tillMissing": "Maden kasası henüz hazır değil.",
+    "retryTill": "Yeniden dene",
+    "grams": "Gram",
+    "purity": "Milyem / ayar",
+    "rate": "Has gram kuru ({{currency}})",
+    "iqdAmount": "IQD tutarı",
+    "save": "İşlemi kaydet",
+    "saved": "Tezgâh işlemi kaydedildi",
+    "recent": "Son tezgâh işlemleri",
+    "ayar": "Ayar",
+    "ayar24": "24 ayar",
+    "ayar22": "22 ayar",
+    "ayar21": "21 ayar",
+    "ayar18": "18 ayar",
+    "ayar14": "14 ayar",
+    "ayar8": "8 ayar",
+    "silver999": "Gümüş 999",
+    "silver925": "Gümüş 925",
+    "goldItem": "Altın",
+    "silverItem": "Gümüş",
+    "fineGrams": "Has gram",
+    "unitPrice": "Birim fiyat",
+    "stock": "Maden stoğu",
+    "goldStock": "Altın stok",
+    "silverStock": "Gümüş stok",
+    "drawerStock": "Çekmece",
+    "iqdCash": "IQD kasa",
+    "print": "Fiş yazdır",
+    "void": "İptal et",
+    "voided": "Tezgâh işlemi iptal edildi",
+    "customer": "Müşteri",
+    "openDrawersHint": "İşlem için {{currency}} ve maden çekmeceleri açık olmalıdır. Kapalı çekmece, yetersiz nakit veya yetersiz stok reddedilir.",
+    "buyGold": "Altın alış",
+    "sellGold": "Altın satış",
+    "scrapBuy": "Hurda alış",
+    "product": "Ürün",
+    "productGram": "Gram",
+    "productBracelet": "Bilezik",
+    "productQuarter": "Çeyrek",
+    "productHalf": "Yarım",
+    "productFull": "Tam",
+    "productAta": "Ata / Cumhuriyet",
+    "productScrap": "Hurda",
+    "quantity": "Adet",
+    "standardWeight": "Standart tartı",
+    "fireGrams": "Fire (g)",
+    "firePercent": "Fire %",
+    "labor": "İşçilik ({{currency}})",
+    "laborMode": "İşçilik yönü",
+    "laborNone": "İşçilik yok",
+    "laborAdd": "Tutara ekle",
+    "laborDeduct": "Tutardan düş",
+    "netGrams": "Net gram",
+    "metalAmount": "Maden tutarı",
+    "customerSearch": "Cari müşteri",
+    "customerSearchHint": "Ad yazın veya cari ara",
+    "clearCustomer": "Cari seçimini kaldır",
+    "noRecent": "Henüz tezgâh işlemi yok",
+    "voidConfirm": "Bu tezgâh işlemi iptal edilsin mi? Kasa ve stok ters kayıtla düzeltilir.",
+    "catalog": "Ürün menüsü",
+    "catalogHint": "Satış için ürün arayın ve seçin. Yeni ürün alış faturasında eklenir.",
+    "openCatalog": "Ürün ara ve seç",
+    "catalogSearch": "Ürün ara",
+    "catalogSearchPlaceholder": "Ad, ayar veya ürün ara",
+    "catalogNoMatch": "Aramaya uyan ürün yok",
+    "clearCatalog": "Katalog seçimini kaldır",
+    "marketProduct": "Piyasa / döviz altını",
+    "marketProductHint": "Gram altın, ziynet ve diğer piyasa ürünlerinden seçin. Gramı elle girebilirsiniz.",
+    "productName": "Ürün adı",
+    "productImage": "Ürün görseli",
+    "addProduct": "Ürünü kaydet",
+    "productSaved": "Vitrin ürünü kaydedildi",
+    "imageRequired": "Ürün görseli seçin",
+    "noCatalog": "Henüz satılabilir ürün yok",
+    "selectProduct": "Satış için ürün seçin",
+    "stockIn": "Stok gir",
+    "stockInSave": "Gir",
+    "stockInSaved": "Ürün stoğu güncellendi",
+    "selectedProduct": "Seçilen ürün",
+    "catalogStockShort": "Seçilen ürünün stoğu bu satış için yetersiz.",
+    "openStockPage": "Ürün ve stok sayfasına git",
+    "openCounterPage": "Altın tezgâha git",
+    "stockTitle": "Altın stok",
+    "stockSubtitle": "Kuyumcu ürün kartı, görsel ve satılabilir stok. Toptancı alışı alış faturası iledir.",
+    "addProductTitle": "Ürün kartı ekle",
+    "stockListTitle": "Kayıtlı ürünler",
+    "stockDrawerHint": "Stok girişi ve düzeltme için ilgili maden çekmecesi açık olmalıdır.",
+    "stockAdjust": "Stoğu düzelt",
+    "stockAdjustSave": "Düzelt",
+    "stockAdjustSaved": "Ürün stoğu düzeltildi",
+    "quoteCash": "{{currency}} kasa",
+    "quoteAmount": "{{currency}} tutarı",
+    "openPurchaseInvoice": "Alış faturası",
+    "openCariBalances": "Cari bakiyeler",
+    "purchaseNav": "Alış faturası kısayolları",
+    "stockNav": "Stok kısayolları",
+    "debtsNav": "Borç kısayolları",
+    "counterNav": "Tezgâh kısayolları",
+    "jumpCounter": "Tezgâh",
+    "jumpStock": "Stok",
+    "jumpCari": "Cari",
+    "jumpPurchase": "Alış",
+    "addProductFromMenu": "Yeni ürün ekle",
+    "stockInViaInvoice": "Alış faturası ile stok gir",
+    "purchaseTitle": "Alış faturası",
+    "purchaseSubtitle": "Toptancıdan ürün alın. Yeni ürün kartı, stok girişi ve açık borç bu faturada işlenir.",
+    "purchaseForm": "Fatura bilgileri",
+    "wholesaler": "Toptancı",
+    "wholesalerSelect": "Toptancı seçin",
+    "invoiceCurrency": "Fatura para birimi",
+    "wholesalerNamePlaceholder": "Yeni toptancı adı",
+    "addWholesaler": "Toptancı ekle",
+    "wholesalerBalance": "Cari bakiye",
+    "invoiceLine": "Satır",
+    "removeLine": "Satırı sil",
+    "existingProduct": "Kayıtlı ürün",
+    "newProductOnInvoice": "Yeni ürün",
+    "unitCost": "Birim maliyet",
+    "addInvoiceLine": "Kayıtlı ürün satırı",
+    "addNewProductLine": "Yeni ürün satırı",
+    "paidAmount": "Ödenen tutar",
+    "invoiceNote": "Not",
+    "invoiceTotal": "Fatura toplamı",
+    "unpaidAmount": "Açık borç",
+    "savePurchase": "Faturayı kaydet",
+    "recentPurchases": "Son alış faturaları",
+    "noPurchases": "Henüz alış faturası yok",
+    "payInvoice": "Ödeme",
+    "payInvoiceSave": "Öde",
+    "invoiceSettled": "Fatura kapandı",
+    "wholesalerSaved": "Toptancı kaydedildi",
+    "wholesalerRequired": "Toptancı seçin",
+    "purchaseSaved": "Alış faturası kaydedildi",
+    "purchasePaid": "Fatura ödemesi kaydedildi",
+    "debtsTitle": "Toptancı borçları",
+    "debtsSubtitle": "Toptancı cari bakiyesi, açık alış faturaları ve IQD/TRY borç.",
+    "wholesalerSearch": "Toptancı adı ile ara",
+    "debtsList": "Toptancı carileri",
+    "noWholesalerDebt": "Kayıtlı toptancı yok",
+    "quoteOutstanding": "{{currency}} bakiye",
+    "noOpenInvoice": "Açık fatura yok",
+    "barcode": "Barkod",
+    "modelCode": "Model",
+    "milyem": "Milyem",
+    "noBarcode": "Barkodsuz",
+    "saveCard": "Kartı kaydet",
+    "cardSaved": "Ürün kartı güncellendi",
+    "jewelerNav": "Kuyumcu kısayolları",
+    "jumpWorkshop": "Tamir",
+    "jumpCount": "Sayım",
+    "jumpReports": "Rapor",
+    "openWorkshop": "Tamir ve atölye",
+    "openCount": "Vitrin sayımı",
+    "openReports": "Kuyumcu raporu",
+    "workshopTitle": "Tamir ve atölye",
+    "workshopSubtitle": "Müşteri tamiri ve atölye iş emri. Tezgâh alış-satışından ayrıdır.",
+    "jobForm": "İş emri",
+    "jobRepair": "Tamir",
+    "jobWorkshop": "Atölye",
+    "craftsman": "Usta",
+    "gramsIn": "Giriş gram",
+    "gramsOut": "Çıkış gram",
+    "dueDate": "Teslim tarihi",
+    "note": "Not",
+    "saveJob": "İş emrini kaydet",
+    "jobSaved": "İş emri kaydedildi",
+    "jobUpdated": "İş emri güncellendi",
+    "openJobs": "Açık işler",
+    "noJobs": "Açık iş emri yok",
+    "jobStatus": {
+      "RECEIVED": "Alındı",
+      "IN_PROGRESS": "İşlemde",
+      "READY": "Hazır",
+      "DELIVERED": "Teslim",
+      "CANCELLED": "İptal"
+    },
+    "countTitle": "Vitrin sayımı",
+    "countSubtitle": "Sistem stoğunu dondurup fiziksel sayımı girin. Kapanış farkı stok düzeltmesi üretir.",
+    "openCountSlip": "Sayım fişi aç",
+    "postCount": "Sayımı kapat",
+    "countOpened": "Sayım fişi açıldı",
+    "countPosted": "Sayım kapatıldı ve stok güncellendi",
+    "countOpen": "Açık",
+    "countPostedStatus": "Kapandı",
+    "countLines": "Sayım satırları",
+    "noCount": "Sayım fişi yok",
+    "countDiffs": "{{count}} fark",
+    "systemStock": "Sistem",
+    "countedStock": "Sayılan",
+    "saveCountLine": "Satırı kaydet",
+    "reportsTitle": "Kuyumcu raporu",
+    "reportsSubtitle": "Has stok, dönem alış-satış, açık iş ve son sayım farkı.",
+    "dateFrom": "Başlangıç",
+    "dateTo": "Bitiş",
+    "stockHas": "Has stok",
+    "stockHasList": "Ürün has listesi",
+    "lastCount": "Son sayım",
+    "countDiffLabel": "fark satırı"
+  },
+  "incoming": {
+    "title": "Gelen havale",
+    "subtitle": "Muhabir bakiyesi hareketlerden okunur. Ödeme açık çekmece ve yeterli nakit ister.",
+    "correspondent": "Muhabir",
+    "code": "Kod",
+    "name": "Ad",
+    "addCorrespondent": "Muhabir ekle",
+    "correspondentSaved": "Muhabir kaydedildi",
+    "receive": "Havale kabul",
+    "amount": "Tutar",
+    "beneficiary": "Lehtar",
+    "sender": "Gönderen",
+    "save": "Havaleyi kaydet",
+    "received": "Havale alındı. Teslim kodu: {{code}}",
+    "list": "Gelen havaleler",
+    "pickup": "Teslim kodu",
+    "payout": "Öde",
+    "paid": "Havale ödendi",
+    "cancel": "İptal",
+    "cancelled": "Havale iptal edildi"
+  },
+  "watchlist": {
+    "title": "Yaptırım taraması",
+    "subtitle": "Yerel izleme listesi. Dış liste kopyalanmaz; büro kendi kaydını tutar.",
+    "kycThreshold": "Kimlik eşiği",
+    "kycSettingsDesc": "Bu IQD tutarının üzerindeki işlemlerde kimlik tipi ve numarası zorunludur.",
+    "currentThreshold": "Geçerli eşik",
+    "thresholdSaved": "Kimlik eşiği kaydedildi",
+    "kycRequired": "Kimlik eşiği aşıldı ({{amount}} IQD). Kimlik tipi ve numarası zorunludur.",
+    "screen": "İsim tara",
+    "runScreen": "Tara",
+    "blocked": "İzleme listesinde",
+    "clear": "Eşleşme yok",
+    "add": "Listeye ekle",
+    "fullName": "Ad soyad",
+    "aliases": "Diğer adlar",
+    "save": "Kaydı ekle",
+    "saved": "İzleme kaydı eklendi",
+    "deactivate": "Pasife al",
+    "activate": "Aktif et"
+  },
+  "fifo": {
+    "title": "FIFO kâr",
+    "subtitle": "Satışlar, en eski alış lotlarından düşülerek gerçekleşen kâr hesaplanır.",
+    "costOfSold": "Satılanın maliyeti",
+    "realized": "Gerçekleşen kâr",
+    "remaining": "Kalan miktar"
+  },
+  "xml": {
+    "title": "E-fatura / XML",
+    "subtitle": "Günlük büro döviz belgesi XML olarak indirilir. Canlı GİB gönderimi yoktur.",
+    "download": "XML indir"
+  },
+  "mobile": {
+    "openMobile": "Mobil görünümü aç",
+    "live": "CANLI",
+    "guest": "Misafir",
+    "defaultOffice": "EXPAY Exchange",
+    "navMarkets": "Piyasa",
+    "navConverter": "Çevirici",
+    "navAlarms": "Alarmlar",
+    "navQueue": "Sıra Al",
+    "navSummary": "Özet",
+    "navVezne": "Vezne",
+    "navCount": "Sayım",
+    "navTransfer": "Transfer",
+    "catFx": "Döviz",
+    "catGold": "Altın",
+    "catParity": "Parite",
+    "favorites": "Favoriler",
+    "liveMarket": "Canlı Piyasa",
+    "searchAssets": "Ara (USD, Gram, Çeyrek...)",
+    "converterTitle": "Döviz & Altın Çevirici",
+    "equivalent": "Karşılık",
+    "unitRate": "Birim kur",
+    "myAlarms": "Fiyat Alarmlarım",
+    "alarmHint": "Herhangi bir döviz veya altına dokunup detaydan alarm ekleyebilirsiniz.",
+    "noAlarms": "Henüz alarm yok.",
+    "alarmAdded": "{{code}} alarmı eklendi: {{target}}",
+    "alarm": "Alarm",
+    "targetPrice": "Hedef fiyat...",
+    "queueWait": "Sıra bekleniyor",
+    "waitingCount": "{{count}} kişi bekliyor",
+    "takeTicket": "Yeni Sıra Bileti Al",
+    "dailyTurnover": "Günlük Ciro",
+    "spreadProfit": "Masraf / Spread",
+    "txCount": "İşlem Adedi",
+    "activeBranch": "Aktif Şube",
+    "selectBranch": "Şube seç",
+    "newReceipt": "+ Yeni Vezne Fişi",
+    "banknoteCount": "Banknot Sayım",
+    "fxIn": "Döviz Giriş",
+    "fxOut": "Döviz Çıkış",
+    "shortcutRates": "Kurlar",
+    "shortcutCash": "Kasa",
+    "shortcutReports": "Raporlar",
+    "shortcutAccounting": "Muhasebe",
+    "recentTx": "Son işlemler",
+    "noRecentTx": "Henüz işlem yok",
+    "ownAccounts": "Hesap özeti",
+    "showingOwnData": "Yalnızca yetkiniz olan şube, kasa ve cari hesaplar gösterilir.",
+    "roleAdmin": "Yönetici görünümü",
+    "roleBranch": "Şube görünümü",
+    "roleCari": "Cari görünümü",
+    "scopeThisBranch": "Seçili şube",
+    "scopeAllBranches": "Tüm şubeler",
+    "tabCash": "Kasa",
+    "tabCari": "Cari",
+    "tabReceipts": "Fişler",
+    "accountStatus": "Hesap durumu",
+    "accountMovements": "Hesap hareketleri",
+    "movementDetail": "Hareket detayı",
+    "movementDetailHint": "Tarih, hesap, tutar ve açıklama",
+    "openMovementDetail": "Hareket detayını aç",
+    "chartCashTitle": "Kasa bakiyeleri",
+    "chartCariTitle": "Cari bakiyeler",
+    "chartCashIqd": "Kasa bakiyeleri (IQD karşılığı)",
+    "chartCariIqd": "Cari bakiyeler (IQD karşılığı)",
+    "chartReceiptsTitle": "Alış / satış dağılımı",
+    "last7Days": "Son 7 gün",
+    "last7DaysIqd": "Son 7 gün (IQD)",
+    "noMovements": "Hareket yok",
+    "searchCari": "Cari ara",
+    "selectCustomer": "Müşteri seç",
+    "allCustomers": "Tüm cariler",
+    "customerBalance": "Cari bakiye",
+    "customerCount": "Cari sayısı",
+    "cariHint": "Müşteri girişi yok. Cari hesapları şube kapsamında seçerek kendi hareketlerini görün.",
+    "openDrawers": "Açık vezne",
+    "closedDrawers": "Kapalı vezne",
+    "cashIn": "Giriş",
+    "cashOut": "Çıkış",
+    "debit": "Borç",
+    "credit": "Alacak",
+    "posted": "Kayıtlı",
+    "navMenu": "Menü",
+    "allOperations": "Tüm işlemler",
+    "scanId": "Kimlik tara",
+    "scanIdHint": "Kimliği kameraya tutun veya galeriden seçin",
+    "scanCapture": "Çek",
+    "scanUse": "Kullan",
+    "scanFailed": "Kimlik okunamadı. Daha net çekin.",
+    "scanCameraDenied": "Kamera izni verilmedi. Galeriden fotoğraf seçebilirsiniz.",
+    "scanProcessing": "Okunuyor...",
+    "scanFromGallery": "Galeri",
+    "buyOp": "ALIŞ (BUY)",
+    "sellOp": "SATIŞ (SELL)",
+    "idOptional": "Kimlik (opsiyonel)",
+    "idCard": "Kimlik",
+    "passport": "Pasaport",
+    "driverLicense": "Ehliyet",
+    "idNumber": "Kimlik no",
+    "cutReceipt": "Fişi Kes & 80mm Önizle",
+    "fullReceiptForm": "Tam fiş formunu aç",
+    "openDrawer": "Çekmeceyi aç",
+    "drawerOpened": "Çekmece açıldı",
+    "needBranch": "Şube seçilmedi",
+    "denomCount": "Kupür Sayımı",
+    "systemBalance": "Sistem bakiyesi",
+    "diff": "Fark",
+    "confirmCount": "Sayımı Onayla",
+    "countSaved": "Sayım kaydedildi",
+    "drawerMove": "Çekmece↔",
+    "mainCash": "Ana Kasa",
+    "remit": "Havale",
+    "sourceDrawer": "Kaynak çekmece",
+    "targetDrawer": "Hedef çekmece",
+    "targetAccount": "Ana kasa hesabı",
+    "searchCustomer": "Gönderen müşteri ara",
+    "sender": "Gönderen",
+    "newCustomer": "Yeni müşteri adı",
+    "createCustomer": "Müşteri oluştur",
+    "receiverName": "Alıcı adı",
+    "receiverPhone": "Alıcı telefon",
+    "needSender": "Gönderen müşteri seçin",
+    "startTransfer": "Transferi Başlat",
+    "transferStarted": "Transfer talebi oluşturuldu",
+    "fullTransferForm": "Tam havale formunu aç",
+    "fullErp": "Tam yönetim paneli",
+    "category": "Kategori",
+    "derivedRate": "Ons kurundan türetilmiş",
+    "low": "Düşük",
+    "high": "Yüksek",
+    "changePct": "Fark %",
+    "goldOunce": "Ons Altın",
+    "silverOunce": "Ons Gümüş",
+    "gramGold": "Gram Altın (24K)",
+    "quarterGold": "Çeyrek Altın",
+    "halfGold": "Yarım Altın",
+    "fullGold": "Tam Altın",
+    "ataGold": "Ata Cumhuriyet",
+    "bracelet22": "22 Ayar Bilezik",
+    "silverGram": "Gümüş (Gram)",
+    "currencies": {
+      "AUD": "Avustralya Doları",
+      "CAD": "Kanada Doları",
+      "BHD": "Bahreyn Dinarı",
+      "OMR": "Umman Riyali",
+      "QAR": "Katar Riyali",
+      "JOD": "Ürdün Dinarı",
+      "LBP": "Lübnan Lirası",
+      "SYP": "Suriye Lirası",
+      "EGP": "Mısır Lirası",
+      "INR": "Hindistan Rupisi",
+      "PKR": "Pakistan Rupisi",
+      "SEK": "İsveç Kronu",
+      "NOK": "Norveç Kronu",
+      "DKK": "Danimarka Kronu",
+      "PLN": "Polonya Zlotisi",
+      "AZN": "Azerbaycan Manatı",
+      "GEL": "Gürcistan Larisi",
+      "BAM": "Bosna Markı",
+      "XAU": "Ons Altın",
+      "XAG": "Ons Gümüş"
+    }
   }
 }

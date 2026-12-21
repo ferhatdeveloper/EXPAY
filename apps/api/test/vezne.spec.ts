@@ -55,9 +55,14 @@ const mockPrisma: any = {
   cashDrawer: {
     findFirst: vi.fn(),
     findUnique: vi.fn(),
+    findMany: vi.fn(),
+    update: vi.fn(async ({ data }: any) => data),
+  },
+  dayEnd: {
+    findFirst: vi.fn(async () => null),
   },
   cashAccount: {
-    findFirst: vi.fn(async () => null),
+    findFirst: vi.fn(async () => ({ id: 'acc-1', branchId: 'b1', currencyCode: 'IQD' })),
     count: vi.fn(async () => 0),
     create: vi.fn(async ({ data }: any) => ({ id: 'cash-acc-' + Date.now(), ...data })),
   },
@@ -72,6 +77,7 @@ const mockPrisma: any = {
     count: vi.fn().mockResolvedValue(0),
     create: vi.fn(async ({ data }: any) => ({ id: 'new-receipt', ...data })),
     findFirst: vi.fn(),
+    findMany: vi.fn(async () => []),
     update: vi.fn(async ({ where, data }: any) => ({ id: where.id, ...data })),
     groupBy: vi.fn(async () => []),
   },
@@ -80,11 +86,18 @@ const mockPrisma: any = {
   },
   vezneTransfer: {
     create: vi.fn(async ({ data }: any) => ({ id: 't1', ...data })),
+    findMany: vi.fn(async () => []),
+    findFirst: vi.fn(),
+    update: vi.fn(async ({ data }: any) => data),
   },
   cashTransaction: {
     create: vi.fn(async ({ data }: any) => ({ id: 'ctx', ...data })),
     createMany: vi.fn(async ({ data }: any) => data),
-    aggregate: vi.fn(async () => ({ _sum: { debit: 100, credit: 0 } })),
+    findMany: vi.fn(async () => [
+      { cashDrawerId: 'drawer-iqd', currencyCode: 'IQD', debit: 1_000_000, credit: 0, refType: null, refId: null },
+      { cashDrawerId: 'drawer-1', currencyCode: 'USD', debit: 10_000, credit: 0, refType: null, refId: null },
+    ]),
+    aggregate: vi.fn(async () => ({ _sum: { debit: 1_000_000, credit: 0 } })),
   },
   vezneBanknoteCount: {
     create: vi.fn(async ({ data }: any) => ({ id: 'bc', ...data })),
@@ -137,6 +150,7 @@ mockPrisma.$transaction = vi.fn(async (arg: any) => {
 vi.mock('../src/prisma/prisma.service', () => ({
   PrismaService: class {
     cashDrawer = mockPrisma.cashDrawer;
+    dayEnd = mockPrisma.dayEnd;
     cashAccount = mockPrisma.cashAccount;
     vezneReceipt = mockPrisma.vezneReceipt;
     vezneReceiptSequence = mockPrisma.vezneReceiptSequence;
@@ -168,8 +182,15 @@ describe('VezneService', () => {
     mockPrisma.cashDrawer.findFirst.mockResolvedValue({
       id: 'drawer-1',
       branchId: 'b1',
-      code: 'V01',
+      code: 'D-USD',
+      name: 'USD Vezne',
+      status: 'OPEN',
     });
+    mockPrisma.cashDrawer.findMany.mockResolvedValue([
+      { id: 'drawer-1', branchId: 'b1', code: 'D-USD', name: 'USD Vezne', status: 'OPEN' },
+      { id: 'drawer-iqd', branchId: 'b1', code: 'D-IQD', name: 'IQD Vezne', status: 'OPEN' },
+    ]);
+    mockPrisma.dayEnd.findFirst.mockResolvedValue(null);
     mockPrisma.vezneReceiptSequence.upsert.mockImplementation(
       async () => ({ lastNumber: 1 }),
     );
@@ -192,7 +213,7 @@ describe('VezneService', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
       },
       { id: 'u1', username: 'vezne' } as never,
@@ -200,7 +221,7 @@ describe('VezneService', () => {
 
     expect(mockPrisma.vezneReceiptSequence.upsert).toHaveBeenCalledTimes(1);
     expect(r.receiptType).toBe('BUY');
-    expect(r.receiptNo).toMatch(/^R-\d{8}-00001$/);
+    expect(r.receiptNo).toMatch(/^R-.+-\d{8}-00001$/);
   });
 
   // ===============================================================
@@ -214,7 +235,7 @@ describe('VezneService', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
         customerId: 'c1',
       },
@@ -234,7 +255,7 @@ describe('VezneService', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.SELL,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
         customerId: 'c1',
       },
@@ -259,7 +280,7 @@ describe('VezneService', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 10,
-        rate: 32,
+        rate: 1310,
         tryAmount: 320,
       },
       { id: 'u1' } as never,
@@ -272,12 +293,13 @@ describe('VezneService', () => {
       id: 'd1',
       status: 'DRAFT',
       branchId: 'b1',
+      cashDrawerId: 'drawer-1',
       userId: 'u1',
       receiptNo: 'R-test',
       receiptType: 'BUY',
       currencyCode: 'USD',
       foreignAmount: 10,
-      rate: 32,
+      rate: 1310,
       tryAmount: 320,
     });
     const out = await service.postReceipt({ receiptId: 'd1' });
@@ -292,7 +314,7 @@ describe('VezneService', () => {
       receiptType: ReceiptType.BUY,
       currencyCode: 'USD',
       foreignAmount: 200,
-      rate: 32,
+      rate: 1310,
       tryAmount: 6400,
       status: 'POSTED',
     });
@@ -421,7 +443,7 @@ describe('VezneService', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
       },
       { id: 'u1' } as never,
@@ -442,7 +464,7 @@ describe('VezneService', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.SELL,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
       },
       { id: 'u1' } as never,
@@ -459,7 +481,7 @@ describe('VezneService', () => {
       receiptType: ReceiptType.BUY,
       currencyCode: 'USD',
       foreignAmount: 100,
-      rate: 32,
+      rate: 1310,
       tryAmount: 3200,
       receiptNo: 'R-20260101-00099',
       status: 'POSTED',
@@ -526,7 +548,7 @@ describe('VezneService', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
         taxCountry: 'TR',
       },
@@ -584,12 +606,12 @@ describe('VezneService', () => {
         currencyCode: 'USD' as never,
         receiptType: ReceiptType.BUY,
         foreignAmount: 100,
-        rate: 32,
+        rate: 1310,
         tryAmount: 3200,
       },
       { id: 'u1' } as never,
     );
-    expect(r.receiptNo).toMatch(/^R-\d{8}-00099$/);
+    expect(r.receiptNo).toMatch(/^R-.+-\d{8}-00099$/);
     expect(mockPrisma.vezneReceiptSequence.upsert).toHaveBeenCalledTimes(1);
   });
 
@@ -602,9 +624,9 @@ describe('VezneService', () => {
     });
     mockPrisma.cashDrawer.findFirst.mockImplementation(async (args: any) => {
       if (args.where.branchId === 'iqb') {
-        return { id: 'drawer-iq', branchId: 'iqb', code: 'V01' };
+        return { id: 'drawer-iq', branchId: 'iqb', code: 'D-IQD', name: 'IQD', status: 'OPEN' };
       }
-      return { id: 'drawer-1', branchId: 'b1', code: 'V01' };
+      return { id: 'drawer-1', branchId: 'b1', code: 'D-USD', name: 'USD', status: 'OPEN' };
     });
     mockPrisma.vezneReceiptSequence.upsert.mockImplementation(
       async () => ({ lastNumber: 7 }),
@@ -621,7 +643,7 @@ describe('VezneService', () => {
       },
       { id: 'u1' } as never,
     );
-    expect(r.receiptNo).toMatch(/^R-\d{8}-00007$/);
+    expect(r.receiptNo).toMatch(/^R-.+-\d{8}-00007$/);
     expect(r.branchId).toBe('iqb');
   });
 
@@ -651,7 +673,7 @@ describe('VezneService', () => {
           currencyCode: 'USD' as never,
           receiptType: ReceiptType.BUY,
           foreignAmount: 100,
-          rate: 32,
+          rate: 1310,
           tryAmount: 3200,
         },
         { id: 'u1' } as never,

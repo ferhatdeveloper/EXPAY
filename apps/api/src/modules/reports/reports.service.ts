@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { computeFifoProfit, type FifoEvent } from './fifo-profit';
+import { ExchangeXmlService } from './exchange-xml.service';
 
 interface RangeParams {
   branchId?: string;
@@ -22,7 +24,10 @@ function pickRange(p: RangeParams): { startDate?: Date; endDate?: Date } {
 
 @Injectable()
 export class ReportsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly exchangeXml: ExchangeXmlService,
+  ) {}
 
   // R-10: branchId zorunlu kontrolü
   private requireBranchId(branchId: string | undefined | null, op: string): string {
@@ -154,6 +159,101 @@ export class ReportsService {
       ...v,
       grossProfitTry: v.grossProfitTry,
     }));
+  }
+
+  async fifoProfit(p: RangeParams) {
+    const branchId = this.requireBranchId(p.branchId, 'fifoProfit');
+    const { startDate, endDate } = pickRange(p);
+    const inRange = (at: Date) => {
+      if (startDate && at < startDate) return false;
+      if (endDate && at > endDate) return false;
+      return true;
+    };
+
+    const receipts = await this.prisma.vezneReceipt.findMany({
+      where: {
+        branchId,
+        deletedAt: null,
+        status: { in: ['POSTED', 'CORRECTED'] },
+        receiptType: { in: ['BUY', 'SELL'] },
+        ...(endDate ? { receiptDate: { lte: endDate } } : {}),
+      },
+      orderBy: { receiptDate: 'asc' },
+    });
+    const arbitrage = await this.prisma.arbitrageDeal.findMany({
+      where: {
+        branchId,
+        deletedAt: null,
+        status: 'POSTED',
+        ...(endDate ? { dealDate: { lte: endDate } } : {}),
+      },
+    });
+    const gold = await this.prisma.goldCounterDeal.findMany({
+      where: {
+        branchId,
+        deletedAt: null,
+        status: 'POSTED',
+        ...(endDate ? { dealDate: { lte: endDate } } : {}),
+      },
+    });
+
+    const events: FifoEvent[] = [];
+    for (const r of receipts) {
+      events.push({
+        currencyCode: r.currencyCode,
+        kind: r.receiptType === 'BUY' ? 'IN' : 'OUT',
+        qty: Number(r.foreignAmount),
+        iqdAmount: Number(r.tryAmount),
+        at: r.receiptDate,
+        ref: r.receiptNo,
+        countProfit: r.receiptType === 'SELL' ? inRange(r.receiptDate) : true,
+      });
+    }
+    for (const d of arbitrage) {
+      events.push({
+        currencyCode: d.fromCurrency,
+        kind: 'IN',
+        qty: Number(d.fromAmount),
+        iqdAmount: Number(d.iqdEquivalent),
+        at: d.dealDate,
+        ref: d.dealNo,
+      });
+      events.push({
+        currencyCode: d.toCurrency,
+        kind: 'OUT',
+        qty: Number(d.toAmount),
+        iqdAmount: Number(d.iqdEquivalent),
+        at: d.dealDate,
+        ref: d.dealNo,
+        countProfit: inRange(d.dealDate),
+      });
+    }
+    for (const d of gold) {
+      const storedFine = Number(d.fineGrams);
+      const qty =
+        storedFine > 0
+          ? storedFine
+          : (Number(d.grams) - Number(d.fireGrams ?? 0)) * Number(d.purity);
+      const metalIqd = Number(d.metalIqd);
+      events.push({
+        currencyCode: d.metalCode,
+        kind: d.dealType === 'BUY' ? 'IN' : 'OUT',
+        qty,
+        iqdAmount: metalIqd > 0 ? metalIqd : Number(d.iqdAmount),
+        at: d.dealDate,
+        ref: d.dealNo,
+        countProfit: d.dealType === 'SELL' ? inRange(d.dealDate) : true,
+      });
+    }
+    return computeFifoProfit(events);
+  }
+
+  dailyExchangeXml(branchId: string, date: string) {
+    return this.exchangeXml.dailyXml(branchId, date);
+  }
+
+  receiptExchangeXml(receiptId: string) {
+    return this.exchangeXml.receiptXml(receiptId);
   }
 
   // ===== Personel Değerlendirme =====

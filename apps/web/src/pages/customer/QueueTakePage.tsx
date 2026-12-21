@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast as sonnerToast } from 'sonner';
+import { PageInfoButton } from '@/components/shared/PageInfoButton';
 
 type Step = 'pick' | 'form' | 'done';
 type Service = 'BUY' | 'SELL' | 'TRANSFER' | 'OTHER';
@@ -158,7 +159,8 @@ export function QueueTakePage() {
 
   return (
     <div className="min-h-[100dvh] bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-4 text-white sm:p-8 lg:p-12">
-      <div className="mb-6 flex justify-end">
+      <div className="mb-6 flex items-center justify-end gap-2">
+        <PageInfoButton variant="header" />
         <select
           value={i18n.language.split('-')[0]}
           onChange={(e) => void i18n.changeLanguage(e.target.value)}

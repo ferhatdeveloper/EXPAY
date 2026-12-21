@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Save, Coins, ArrowRightLeft, Globe, Palette, Settings as SettingsIcon, Building2, Download } from 'lucide-react';
+import { Save, Coins, ArrowRightLeft, Globe, Palette, Settings as SettingsIcon, Building2, Download, ShieldAlert } from 'lucide-react';
 import { isStandaloneDisplay } from '@/lib/pwa';
 import { useSettingsStore, type ThemeMode } from '@/stores/settings-store';
+import { useUiStore } from '@/stores/ui-store';
 import { CurrencyCode, SUPPORTED_LANGUAGES } from '@doviz/shared';
 import { toast } from 'sonner';
+import { api } from '@/lib/api';
 
 type LocaleCode = (typeof SUPPORTED_LANGUAGES)[number];
 
@@ -16,6 +18,7 @@ const ALL_CURRENCIES: { code: CurrencyCode; labelKey: string; defaultLabel: stri
   { code: CurrencyCode.EUR, labelKey: 'settings.currency.EUR', defaultLabel: 'Euro', flag: '🇪🇺' },
   { code: CurrencyCode.GBP, labelKey: 'settings.currency.GBP', defaultLabel: 'Sterlin', flag: '🇬🇧' },
   { code: CurrencyCode.IQD, labelKey: 'settings.currency.IQD', defaultLabel: 'Irak Dinarı', flag: '🇮🇶' },
+  { code: CurrencyCode.TRY, labelKey: 'settings.currency.TRY', defaultLabel: 'Türk Lirası', flag: '🇹🇷' },
   { code: CurrencyCode.IRR, labelKey: 'settings.currency.IRR', defaultLabel: 'İran Riyali', flag: '🇮🇷' },
   { code: CurrencyCode.SAR, labelKey: 'settings.currency.SAR', defaultLabel: 'Suudi Riyali', flag: '🇸🇦' },
   { code: CurrencyCode.AED, labelKey: 'settings.currency.AED', defaultLabel: 'BAE Dirhemi', flag: '🇦🇪' },
@@ -48,6 +51,8 @@ export function SettingsPage() {
   const [phone, setPhone] = useState<string>(settings.phone ?? '');
   const [phone2, setPhone2] = useState<string>(settings.phone2 ?? '');
   const [saving, setSaving] = useState(false);
+  const [kycAmount, setKycAmount] = useState('');
+  const [kycSaving, setKycSaving] = useState(false);
 
   // Store güncellenirse (örn başka sekmeden) lokal state'i senkronize et
   useEffect(() => {
@@ -74,6 +79,12 @@ export function SettingsPage() {
   useEffect(() => {
     setPhone2(settings.phone2 ?? '');
   }, [settings.phone2]);
+  useEffect(() => {
+    api
+      .get('/compliance/kyc-threshold')
+      .then((r) => setKycAmount(String(r.data?.amount ?? '')))
+      .catch(() => undefined);
+  }, []);
 
   async function onSave() {
     setSaving(true);
@@ -92,6 +103,10 @@ export function SettingsPage() {
         await i18n.changeLanguage(locale);
       } catch {
         /* ignore */
+      }
+      if (theme === 'light' || theme === 'dark') useUiStore.getState().setTheme(theme);
+      else if (theme === 'system') {
+        useUiStore.getState().setTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       }
       toast.success(t('settings.saveSuccess'));
     } catch (e) {
@@ -131,7 +146,7 @@ export function SettingsPage() {
           <p className="mb-4 text-sm text-gray-600 dark:text-slate-400">
             {t('settings.officeInfoDesc')}
           </p>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div>
               <label className="mb-2 block text-xs font-medium text-gray-600 dark:text-slate-400">
                 {t('settings.officeName')}
@@ -184,19 +199,19 @@ export function SettingsPage() {
           <p className="mb-4 text-sm text-gray-600 dark:text-slate-400">
             {t('settings.baseCurrencyDesc')}
           </p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
             {ALL_CURRENCIES.map((c) => (
               <button
                 key={c.code}
                 type="button"
                 onClick={() => setBaseCurrency(c.code)}
-                className={`flex flex-col items-center gap-1 rounded-lg border p-3 text-sm font-medium transition-all ${
+                className={`flex flex-col items-center gap-0.5 rounded-lg border p-2 text-sm font-medium transition-all ${
                   baseCurrency === c.code
                     ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-premium dark:bg-blue-950/40 dark:text-blue-300'
                     : 'border-gray-200 bg-white hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800'
                 }`}
               >
-                <span className="text-2xl">{c.flag}</span>
+                <span className="text-lg leading-none">{c.flag}</span>
                 <span className="font-bold">{c.code}</span>
                 <span className="text-[10px] text-gray-500">{t(c.labelKey, { defaultValue: c.defaultLabel })}</span>
               </button>
@@ -217,7 +232,7 @@ export function SettingsPage() {
           <p className="mb-4 text-sm text-gray-600 dark:text-slate-400">
             {t('settings.defaultPairDesc')}
           </p>
-          <div className="grid gap-4 md:grid-cols-[1fr_auto_1fr]">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr]">
             <div>
               <label className="mb-2 block text-xs font-medium text-gray-600 dark:text-slate-400">
                 {t('settings.baseLabel')}
@@ -331,6 +346,43 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ShieldAlert className="h-5 w-5 text-blue-600" />
+            {t('watchlist.kycThreshold')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-gray-600 dark:text-slate-400">{t('watchlist.kycSettingsDesc')}</p>
+          <input
+            type="number"
+            inputMode="decimal"
+            value={kycAmount}
+            onChange={(e) => setKycAmount(e.target.value)}
+            className="w-full max-w-xs rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800"
+          />
+          <Button
+            type="button"
+            disabled={kycSaving}
+            onClick={async () => {
+              setKycSaving(true);
+              try {
+                const { data } = await api.post('/compliance/kyc-threshold', { amount: Number(kycAmount) });
+                setKycAmount(String(data.amount));
+                toast.success(t('watchlist.thresholdSaved'));
+              } catch (e) {
+                toast.error((e as { response?: { data?: { message?: string } } }).response?.data?.message ?? t('common.error'));
+              } finally {
+                setKycSaving(false);
+              }
+            }}
+          >
+            {t('common.save')}
+          </Button>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

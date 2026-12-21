@@ -22,6 +22,11 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { QueueModule } from './modules/queue/queue.module';
 import { EmanetModule } from './modules/emanet/emanet.module';
 import { MoneyTransferModule } from './modules/money-transfer/money-transfer.module';
+import { ComplianceModule } from './modules/compliance/compliance.module';
+import { ArbitrageModule } from './modules/arbitrage/arbitrage.module';
+import { IncomingRemittanceModule } from './modules/incoming-remittance/incoming-remittance.module';
+import { GoldCounterModule } from './modules/gold-counter/gold-counter.module';
+import { JewelerModule } from './modules/jeweler/jeweler.module';
 
 @Module({
   imports: [
@@ -55,6 +60,11 @@ import { MoneyTransferModule } from './modules/money-transfer/money-transfer.mod
     QueueModule,
     EmanetModule,
     MoneyTransferModule,
+    ComplianceModule,
+    ArbitrageModule,
+    IncomingRemittanceModule,
+    GoldCounterModule,
+    JewelerModule,
   ],
 })
 export class AppModule implements NestModule {

@@ -28,7 +28,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useBranchId } from '@/hooks/use-branch-id';
+import { useReportBranch } from '@/hooks/use-report-branch';
+import { ReportBranchSelect } from '@/components/shared/ReportBranchSelect';
 
 interface P {
   id?: string;
@@ -55,7 +56,7 @@ const safeStr = (v: unknown, fallback = ''): string =>
 
 export function PersonnelReportPage() {
   const { t } = useTranslation();
-  const branchId = useBranchId() ?? '';
+  const { branchId, setBranchId, canQueryAll } = useReportBranch(true);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [userId, setUserId] = useState('');
@@ -66,7 +67,7 @@ export function PersonnelReportPage() {
     queryFn: () =>
       api
         .get('/reports/personnel', {
-          params: { branchId, startDate, endDate, userId: userId || undefined },
+          params: { branchId: branchId || undefined, startDate, endDate, userId: userId || undefined },
         })
         .then((r) => r.data?.items ?? r.data ?? []),
   });
@@ -126,6 +127,7 @@ export function PersonnelReportPage() {
   return (
     <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
+        <ReportBranchSelect value={branchId} onChange={setBranchId} allowAll={canQueryAll} />
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -170,7 +172,7 @@ export function PersonnelReportPage() {
         </div>
 
         {/* KPI */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <CardContent className="p-4">
               <div className="mb-3 flex items-center justify-between">
@@ -231,7 +233,7 @@ export function PersonnelReportPage() {
             <CardDescription>{t('reports.personnelFilterHint')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
               <div className="space-y-2">
                 <Label>{t('common.from')}</Label>
                 <Input
@@ -280,7 +282,7 @@ export function PersonnelReportPage() {
                   placeholder={t('reports.searchPersonnel')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="h-9 w-64 bg-gray-50 pl-9"
+                  className="h-10 w-full bg-gray-50 pl-9 lg:h-9 lg:w-64"
                 />
               </div>
             </div>

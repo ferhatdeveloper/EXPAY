@@ -236,7 +236,7 @@ export function VezneReceiptListPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
+                className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 onClick={() => exportToExcel('fis-listesi', items as never, [] as never)}
               >
                 <FileSpreadsheet className="mr-2 h-4 w-4" />
@@ -245,7 +245,7 @@ export function VezneReceiptListPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
+                className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 onClick={() => exportToCSV('fis-listesi', items as never)}
               >
                 <Download className="mr-2 h-4 w-4" />
@@ -254,7 +254,7 @@ export function VezneReceiptListPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
+                className="bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 onClick={() => {
                   const first = (items as ReceiptRow[])[0];
                   if (first) setPrintReceipt(first);
@@ -272,18 +272,19 @@ export function VezneReceiptListPage() {
         {/* Filter Bar */}
         <Card className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-gray-200 dark:border-slate-800">
           <CardContent className="p-4">
-            <div className="flex flex-wrap items-end gap-4">
-              <div className="flex items-center gap-2 text-gray-700 dark:text-slate-300">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end lg:gap-4">
+              <div className="col-span-2 flex items-center gap-2 text-gray-700 dark:text-slate-300 lg:col-span-1">
                 <Filter className="h-4 w-4 text-blue-600" />
                 <span className="text-sm font-medium">{t('common.filters')}</span>
               </div>
               <div className="space-y-1">
                 <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.currency')}</Label>
                 <Input
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white"
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                   placeholder="USD"
+                  autoCapitalize="characters"
                   value={filters.currencyCode}
-                  onChange={(e) => setFilters({ ...filters, currencyCode: e.target.value })}
+                  onChange={(e) => setFilters({ ...filters, currencyCode: e.target.value.toUpperCase() })}
                 />
               </div>
               <div className="space-y-1">
@@ -291,7 +292,7 @@ export function VezneReceiptListPage() {
                 <select
                   value={filters.status}
                   onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                  className="h-10 px-3 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white"
+                  className="h-10 w-full px-3 bg-gray-50 border border-gray-200 rounded-lg text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 lg:text-sm"
                 >
                   <option value="">{t('common.all')}</option>
                   <option value="POSTED">{t('status.posted')}</option>
@@ -304,7 +305,7 @@ export function VezneReceiptListPage() {
                 <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.from')}</Label>
                 <Input
                   type="date"
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white"
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                   value={filters.startDate}
                   onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
                 />
@@ -313,7 +314,7 @@ export function VezneReceiptListPage() {
                 <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.to')}</Label>
                 <Input
                   type="date"
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white"
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                   value={filters.endDate}
                   onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
                 />

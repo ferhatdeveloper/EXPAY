@@ -83,7 +83,7 @@ export function VezneTransferPage() {
 
   const balanceOf = (drawer: DrawerRow, currencyCode: string) => {
     if (drawer.balances && currencyCode in drawer.balances) {
-      return drawer.currencyCode === currencyCode ? Number(drawer.balances[currencyCode] ?? 0) : 0;
+      return Number(drawer.balances[currencyCode] ?? 0);
     }
     return drawer.currencyCode === currencyCode ? Number(drawer.balance ?? 0) : 0;
   };
@@ -105,7 +105,7 @@ export function VezneTransferPage() {
       </div>
 
       <div className="space-y-4 p-3 sm:space-y-6 sm:p-4 lg:p-6">
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-6">
           <Card className="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-gray-200 dark:border-slate-800">
             <CardHeader className="border-b border-gray-200 dark:border-slate-800 p-4">
               <CardTitle className="flex items-center gap-2 text-base text-gray-900 dark:text-slate-50">
@@ -130,7 +130,7 @@ export function VezneTransferPage() {
                   }),
                 )}
               >
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.currency')}</Label>
                     <select
@@ -149,6 +149,7 @@ export function VezneTransferPage() {
                     <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.amount')}</Label>
                     <Input
                       type="number"
+                      inputMode="decimal"
                       step="any"
                       className={`${inputClass} font-mono`}
                       {...register('amount', { valueAsNumber: true })}
@@ -158,7 +159,7 @@ export function VezneTransferPage() {
                     ['fromDrawerId', t('vezne.sourceDrawer')],
                     ['toDrawerId', t('vezne.targetDrawer')],
                   ].map(([name, label]) => (
-                    <div className="space-y-2" key={name}>
+                    <div className="space-y-2 sm:col-span-2" key={name}>
                       <Label className="text-xs text-gray-600 dark:text-slate-400">{label}</Label>
                       <select {...register(name, { required: true })} className={inputClass}>
                         <option value="">{t('common.select')}</option>
@@ -170,7 +171,7 @@ export function VezneTransferPage() {
                       </select>
                     </div>
                   ))}
-                  <div className="space-y-2 md:col-span-2">
+                  <div className="space-y-2 sm:col-span-2">
                     <Label className="text-xs text-gray-600 dark:text-slate-400">{t('common.description')}</Label>
                     <Input className={inputClass} {...register('description')} />
                   </div>
@@ -210,7 +211,7 @@ export function VezneTransferPage() {
                 >
                   {currencyOptions.map((code) => (
                     <option key={code} value={code}>
-                      {code} — {formatAmount(Number(drawers.find((drawer) => drawer.currencyCode === code)?.balances?.[code] ?? drawers.find((drawer) => drawer.currencyCode === code)?.balance ?? 0))}
+                      {code} — {formatAmount(drawers.reduce((sum, drawer) => sum + balanceOf(drawer, code), 0))}
                     </option>
                   ))}
                 </select>

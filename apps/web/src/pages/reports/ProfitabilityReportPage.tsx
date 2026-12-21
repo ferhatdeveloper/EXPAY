@@ -29,7 +29,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useBranchId } from '@/hooks/use-branch-id';
+import { useReportBranch } from '@/hooks/use-report-branch';
+import { ReportBranchSelect } from '@/components/shared/ReportBranchSelect';
 
 interface P {
   currency: string;
@@ -56,7 +57,7 @@ const PIE_COLORS = [
 
 export function ProfitabilityReportPage() {
   const { t } = useTranslation();
-  const branchId = useBranchId() ?? '';
+  const { branchId, setBranchId } = useReportBranch(false);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
@@ -113,6 +114,7 @@ export function ProfitabilityReportPage() {
   return (
     <div className="-mx-3 -my-3 min-h-[calc(100dvh-3.5rem)] bg-gray-50 p-3 dark:bg-slate-950 sm:-mx-4 sm:-my-4 sm:p-4 lg:-mx-6 lg:-my-6 lg:p-6">
       <div className="mx-auto max-w-[1600px] space-y-6">
+        <ReportBranchSelect value={branchId} onChange={setBranchId} />
         {/* HEADER */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -157,7 +159,7 @@ export function ProfitabilityReportPage() {
         </div>
 
         {/* KPI CARDS */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-4">
           <Card className="border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <CardContent className="p-4">
               <div className="mb-3 flex items-center justify-between">

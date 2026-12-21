@@ -260,7 +260,7 @@ export function AccountingAccountsPage() {
       />
 
       {/* STAT CARDS */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-4 lg:gap-4">
         <StatCard title={t('common.totalAccounts')} value={stats.total.toLocaleString(currentNumberLocale())} icon={<Wallet className="h-5 w-5" />} tone="blue" />
         <StatCard
           title={t('common.active')}

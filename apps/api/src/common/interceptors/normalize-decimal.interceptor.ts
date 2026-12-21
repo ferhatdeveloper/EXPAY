@@ -1,4 +1,4 @@
-import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
+import { CallHandler, ExecutionContext, Injectable, NestInterceptor, StreamableFile } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { normalizeDecimals } from '../../prisma/prisma.service';
@@ -12,6 +12,8 @@ import { normalizeDecimals } from '../../prisma/prisma.service';
 @Injectable()
 export class NormalizeDecimalInterceptor implements NestInterceptor {
   intercept(_ctx: ExecutionContext, next: CallHandler): Observable<unknown> {
-    return next.handle().pipe(map((data) => normalizeDecimals(data)));
+    return next.handle().pipe(
+      map((data) => (data instanceof StreamableFile ? data : normalizeDecimals(data))),
+    );
   }
 }

@@ -2,6 +2,7 @@ import { formatDateTime, formatFixed, formatIqd, formatRate } from '@/lib/format
 
 export interface PrintableReceipt {
   id?: string;
+  branchId?: string;
   receiptNo: string;
   receiptType: 'BUY' | 'SELL';
   currencyCode: string;
@@ -21,6 +22,12 @@ export interface PrintableReceipt {
   user?: { fullName?: string | null; username?: string | null } | null;
   cashDrawer?: { code?: string | null; name?: string | null } | null;
   customer?: { fullName?: string | null } | null;
+  purity?: string | number | null;
+  fineGrams?: string | number | null;
+  fireGrams?: string | number | null;
+  laborIqd?: string | number | null;
+  productLabel?: string | null;
+  quoteCurrency?: string | null;
 }
 
 export interface ReceiptOfficeInfo {
@@ -47,6 +54,14 @@ export interface Receipt80Labels {
   quantity: string;
   rate: string;
   equivalent: string;
+  grams?: string;
+  purity?: string;
+  unitPrice?: string;
+  total?: string;
+  fineGrams?: string;
+  fireGrams?: string;
+  labor?: string;
+  product?: string;
   fee: string;
   feeIncluded: string;
   feeExcluded: string;
@@ -80,12 +95,19 @@ export interface ReceiptSlipModel {
   dir: 'ltr' | 'rtl';
 }
 
+function isMetal(code: string) {
+  return code === 'XAU' || code === 'XAG';
+}
+
 function moneyFx(amount: number, currency: string) {
+  if (isMetal(currency)) return `${formatFixed(amount, 4)} g ${currency}`;
   return `${formatFixed(amount, 2)} ${currency}`;
 }
 
-function moneyIqd(amount: number) {
-  return `${formatIqd(amount)} IQD`;
+function moneyIqd(amount: number, currency = 'IQD') {
+  const code = String(currency || 'IQD').toUpperCase();
+  if (code === 'TRY') return `${formatFixed(amount, 2)} TRY`;
+  return `${formatIqd(amount)} ${code === 'IQD' ? 'IQD' : code}`;
 }
 
 export function buildReceiptSlip(
@@ -96,8 +118,10 @@ export function buildReceiptSlip(
 ): ReceiptSlipModel {
   const foreign = Number(receipt.foreignAmount) || 0;
   const rate = Number(receipt.rate) || 0;
-  const iqd = Math.round(Number(receipt.tryAmount) || 0);
-  const fee = Math.round(Number(receipt.feeTotal ?? 0) || 0);
+  const quote = String(receipt.quoteCurrency || 'IQD').toUpperCase();
+  const iqd = quote === 'TRY' ? Number(Number(receipt.tryAmount) || 0) : Math.round(Number(receipt.tryAmount) || 0);
+  const fee = quote === 'TRY' ? Number(Number(receipt.feeTotal ?? 0) || 0) : Math.round(Number(receipt.feeTotal ?? 0) || 0);
+  const money = (amount: number) => moneyIqd(amount, quote);
   const included = Boolean(receipt.feeIncluded);
   const isBuy = receipt.receiptType === 'BUY';
   const customer = receipt.customerName || receipt.customer?.fullName || labels.guest;
@@ -108,11 +132,11 @@ export function buildReceiptSlip(
   const given: string[] = [];
   if (isBuy) {
     received.push(moneyFx(foreign, receipt.currencyCode));
-    if (fee > 0 && !included) received.push(moneyIqd(fee));
-    given.push(moneyIqd(iqd));
+    if (fee > 0 && !included) received.push(money(fee));
+    given.push(money(iqd));
   } else {
-    received.push(moneyIqd(iqd));
-    if (fee > 0 && !included) received.push(moneyIqd(fee));
+    received.push(money(iqd));
+    if (fee > 0 && !included) received.push(money(fee));
     given.push(moneyFx(foreign, receipt.currencyCode));
   }
 
@@ -137,16 +161,38 @@ export function buildReceiptSlip(
         ? [{ label: labels.id, value: `${receipt.idType ?? ''} ${receipt.idNumber}`.trim() }]
         : []),
     ],
-    amounts: [
-      { label: labels.currency, value: receipt.currencyCode },
-      { label: labels.quantity, value: formatFixed(foreign, 2) },
-      { label: labels.rate, value: formatRate(rate) },
-      { label: labels.equivalent, value: moneyIqd(iqd) },
-      {
-        label: labels.fee,
-        value: fee > 0 ? `${moneyIqd(fee)} · ${included ? labels.feeIncluded : labels.feeExcluded}` : moneyIqd(0),
-      },
-    ],
+    amounts: isMetal(receipt.currencyCode)
+      ? [
+          { label: labels.currency, value: receipt.currencyCode },
+          ...(receipt.productLabel ? [{ label: labels.product ?? 'Product', value: receipt.productLabel }] : []),
+          { label: labels.grams ?? labels.quantity, value: `${formatFixed(foreign, 4)} g` },
+          {
+            label: labels.purity ?? 'Purity',
+            value: formatFixed(Number(receipt.purity ?? 1), 4),
+          },
+          ...(Number(receipt.fireGrams) > 0
+            ? [{ label: labels.fireGrams ?? 'Fire', value: `${formatFixed(Number(receipt.fireGrams), 4)} g` }]
+            : []),
+          {
+            label: labels.fineGrams ?? 'Fine g',
+            value: `${formatFixed(Number(receipt.fineGrams ?? foreign * Number(receipt.purity ?? 1)), 4)} g`,
+          },
+          { label: labels.unitPrice ?? labels.rate, value: `${formatRate(rate)} ${quote}/g` },
+          ...(Number(receipt.laborIqd) > 0
+            ? [{ label: labels.labor ?? 'Labor', value: money(Number(receipt.laborIqd)) }]
+            : []),
+          { label: labels.total ?? labels.equivalent, value: money(iqd) },
+        ]
+      : [
+          { label: labels.currency, value: receipt.currencyCode },
+          { label: labels.quantity, value: formatFixed(foreign, 2) },
+          { label: labels.rate, value: formatRate(rate) },
+          { label: labels.equivalent, value: money(iqd) },
+          {
+            label: labels.fee,
+            value: fee > 0 ? `${money(fee)} · ${included ? labels.feeIncluded : labels.feeExcluded}` : money(0),
+          },
+        ],
     received,
     given,
     description: receipt.description?.trim() || undefined,

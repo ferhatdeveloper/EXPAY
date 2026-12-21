@@ -247,7 +247,7 @@ export function FiscalYearsPage() {
       />
 
       {/* STAT CARDS */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-2 lg:grid-cols-4 lg:gap-4">
         <StatCard title={t('common.active')} value={stats.active.toString()} icon={<Calendar className="h-5 w-5" />} tone="green" />
         <StatCard title={t('common.total')} value={stats.total.toLocaleString(currentNumberLocale())} icon={<CalendarDays className="h-5 w-5" />} tone="blue" />
         <StatCard title={t('status.open')} value={stats.open.toString()} icon={<FileText className="h-5 w-5" />} tone="orange" />

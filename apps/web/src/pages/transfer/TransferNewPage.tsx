@@ -34,6 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
 import { formatNumber } from '@/lib/format';
 import { useBranchId } from '@/hooks/use-branch-id';
+import { IdCameraScanner } from '@/components/shared/IdCameraScanner';
 
 type Channel = 'CASH_PICKUP' | 'BANK_ACCOUNT' | 'WALLET';
 type KycType = 'PASSPORT' | 'ID_CARD' | 'DRIVER_LICENSE' | '';
@@ -489,7 +490,7 @@ export function TransferNewPage() {
                 size="sm"
                 variant="outline"
                 onClick={() => update({ quickCustomer: { ...state.quickCustomer, open: true } })}
-                className="bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200"
+                className="bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200 dark:hover:bg-blue-900/50"
               >
                 <UserPlus className="mr-2 h-4 w-4" />
                 {t('transfer.quickCustomer')}
@@ -726,6 +727,7 @@ export function TransferNewPage() {
                 <Label className="text-xs text-gray-600 dark:text-slate-400">{t('transfer.amount')} *</Label>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   step="0.01"
                   value={state.amount}
                   onChange={(e) => update({ amount: e.target.value })}
@@ -733,11 +735,11 @@ export function TransferNewPage() {
                 />
               </div>
             </div>
-            <div className="flex justify-end">
+            <div className="flex justify-stretch sm:justify-end">
               <Button
                 onClick={handleCalculateFee}
                 disabled={calcFee.isPending || Number(state.amount) <= 0}
-                className="bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+                className="h-10 w-auto bg-blue-600 text-white hover:bg-blue-700 transition-colors sm:w-auto"
               >
                 {calcFee.isPending ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -836,6 +838,7 @@ export function TransferNewPage() {
                 </Label>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   step="0.01"
                   value={state.feeFixed}
                   onChange={(e) => {
@@ -851,7 +854,7 @@ export function TransferNewPage() {
                       feeTotal: state.feeManuallyEdited ? state.feeTotal : String(expected),
                     });
                   }}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm"
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
               <div className="space-y-1">
@@ -860,6 +863,7 @@ export function TransferNewPage() {
                 </Label>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   step="0.01"
                   value={state.feePercent}
                   onChange={(e) => {
@@ -876,7 +880,7 @@ export function TransferNewPage() {
                       feeTotal: state.feeManuallyEdited ? state.feeTotal : String(expected),
                     });
                   }}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm"
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
               <div className="space-y-1">
@@ -888,11 +892,12 @@ export function TransferNewPage() {
                 </Label>
                 <Input
                   type="number"
+                  inputMode="decimal"
                   step="0.01"
                   value={state.feeTotal}
                   onChange={(e) => handleFeeCollectedChange(e.target.value)}
                   disabled={state.feeIncluded}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm disabled:opacity-60"
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -1014,6 +1019,18 @@ export function TransferNewPage() {
             </p>
           </CardHeader>
           <CardContent className="p-4 space-y-3">
+            <IdCameraScanner
+              onResult={(result) => {
+                update({
+                  senderName: result.fullName || state.senderName,
+                  kyc: {
+                    ...state.kyc,
+                    type: (result.idType === 'PASSPORT' || result.idType === 'DRIVER_LICENSE' ? result.idType : 'ID_CARD') as KycType,
+                    number: result.idNumber ?? state.kyc.number,
+                  },
+                });
+              }}
+            />
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="space-y-1">
                 <Label className="text-xs text-gray-600 dark:text-slate-400">{t('transfer.kycType')}</Label>
