@@ -25,6 +25,7 @@ RUN pnpm --filter @doviz/api build
 FROM node:20-alpine
 RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
 RUN apk add --no-cache openssl
+RUN npm install -g tsx@4.19.0
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PATH=/app/node_modules/.pnpm/node_modules/.bin:$PATH
@@ -37,5 +38,7 @@ COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
 COPY --from=builder /app/packages/i18n/dist ./packages/i18n/dist
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/api/prisma ./apps/api/prisma
+COPY docker/api-start.sh /app/docker/api-start.sh
+RUN chmod +x /app/docker/api-start.sh
 EXPOSE 4000
-CMD ["sh", "-c", "cd apps/api && prisma generate && prisma migrate deploy && node dist/main.js"]
+CMD ["/app/docker/api-start.sh"]

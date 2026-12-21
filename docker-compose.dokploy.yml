@@ -1,0 +1,71 @@
+# Dokploy compose — RetailEX / production altında EXPAY
+# Traefik, RetailEX ile aynı berqenas_net üzerinden web:80'e bağlanır.
+# Host port açılmaz; canlı Mac Docker (5180/4000/5433) ile çakışmaz.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: expay_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: doviz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: doviz_db
+    volumes:
+      - expay_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U doviz -d doviz_db']
+      interval: 10s
+      timeout: 5s
+      retries: 8
+    networks:
+      - expay_net
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    image: expay-api:latest
+    container_name: expay_api
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://doviz:${POSTGRES_PASSWORD}@postgres:5432/doviz_db?schema=public
+      API_PORT: 4000
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is required}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
+      JWT_ACCESS_TTL: 15m
+      JWT_REFRESH_TTL: 7d
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://expay.lanly.app}
+    networks:
+      expay_net:
+        aliases:
+          - api
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    image: expay-web:latest
+    container_name: expay_web
+    restart: always
+    depends_on:
+      - api
+    expose:
+      - '80'
+    networks:
+      - expay_net
+      - berqenas_net
+
+networks:
+  expay_net:
+    name: expay_net
+  berqenas_net:
+    external: true
+    name: berqenas_net
+
+volumes:
+  expay_postgres_data:
